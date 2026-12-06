@@ -290,7 +290,7 @@ function makeEngineDSP(sr){
   var P={w:0.05,tmax:0.0016,bodyK:1.6,bodyBase:70,body:1.5,mid:0.8,pres:0.22,presF:1150,lpBase:380,lpLoad:1500,lpRpm:0.05,
          fb:-0.32,rt:0.0064,hfb:-0.22,hrt:0.0027,noise:0.25,pop:0.003,level:1.0,intake:0.4,boom:0.35,boomF:105,drive:1.5,vt:1,cyl:4,inF1:300,inF2:720,inHi:0,bur:4,popA:1.1,popW:2.4,fire:null,kickG:1.4,kickW:1.5,kickT:0.075,kickPost:0,clunk:0,smooth:0,whine:0,whineK:0.583,air:0,howl:0,vtPunch:0,hum:0,humF:440,bark:0,idleClr:0,sing:0,whineWob:0,stK:0.8,catchG:0.3,stFm:880,stFs:380,stLow:0.14,stG:0.3,stSq:0.13,
          gains:[1,0.86,0.97,0.9]};
-  var T={rpm:0,load:0,thr:0,vol:0,starter:0,fire:0,vtec:0,pump:0,redline:13000,kick:0,kickAmp:1,clunk:0,burble:0,rain:0,spray:0,tunnel:0,pass:0,passV:0,passS:1,passB:0};
+  var T={rpm:0,load:0,thr:0,vol:0,starter:0,fire:0,vtec:0,pump:0,redline:13000,kick:0,kickAmp:1,clunk:0,burble:0,rain:0,spray:0,tunnel:0,lim:0,pass:0,passV:0,passS:1,passB:0};
   var rpm=0,load=0,thr=0,vol=0,starter=0,vtec=0,pump=0,prevSt=0,clk=0;
   var phase=0,sph=0,sph2=0,clkN=0;
   var cylAmp=[0,0,0,0,0,0],cylW=[1,1,1,1,1,1],lastP=[0,0,0,0,0,0],nc=4,lastKick=0,kickAmt=0,clus=1,kEnv=0,kA=0,kK1=0.999,lastClunk=0,cE=0,cPh=0,cT=0,kC=Math.exp(-1/(0.04*sr));
@@ -300,7 +300,7 @@ function makeEngineDSP(sr){
   var tL1=Math.round(0.0131*sr),tR1=Math.round(0.0193*sr),tL2=Math.round(0.0317*sr),tR2=Math.round(0.0389*sr);
   var lpz=0,nz=0,nzl=0,hx=0,hy=0,hx2=0,hy2=0,olp=0,env=0,rnS=0,spS=0,tick=0,tun=0;
   var lastPass=0,pT=-1,pTd=0.2,pAmp=0,pL=1,pR=1,pF0=760,pN=0;
-  var thrSl=0,wob=0,nzG=1,
+  var thrSl=0,wob=0,nzG=1,limPh=0,limB=0,lastFB=1,kLb=Math.exp(-1/(0.008*sr)),
       wph=0,wph2=0,vE=0,lastVt=0,catchE=0,lastFire=0,stN=0,kVe=Math.exp(-1/(0.22*sr)),kCa=Math.exp(-1/(0.3*sr));
   /* トンネル残響：壁と天井の反射に相当する4本のくし形フィルターと全通過フィルター（残響1.5秒ほど） */
   var cbN=[Math.round(0.0297*sr),Math.round(0.0371*sr),Math.round(0.0411*sr),Math.round(0.0537*sr)],cb=[],cbi=[0,0,0,0],cbl=[0,0,0,0];
@@ -339,6 +339,10 @@ function makeEngineDSP(sr){
       var gB=P.body,gM=P.mid*(0.45+0.55*ld)*(1+0.5*vt)*(1-0.45*sm),gP=P.pres*Math.pow(ld,1.5)*(0.4+0.6*rn)*(1+1.3*vt)*(1-0.6*sm);
       var eAmp=(0.55+0.45*Math.pow(ld,0.8))*(0.7+0.3*rn),xg=(0.95+0.4*rn)*(1+0.10*vt)*P.level*(1-0.1*sm)*(1+P.vtPunch*vE);
       var wBase=P.w*(1+0.45*sm)*(1-0.3*vt),fire=T.fire;
+      /* 細かいリミッターの作動中：1秒に20回ほど、点火が切れては戻る。戻った最初の数発は少し強い */
+      if(T.lim>0.5&&fire){limPh+=n*20/sr;limPh-=Math.floor(limPh);if(limPh<0.62)fire=0;}
+      if(fire&&!lastFB&&T.lim>0.5)limB=1;
+      lastFB=fire;
       var jit=(0.04+0.24*(1-ld)*Math.max(0.15,1-rpm/5000))*(1-0.7*sm);
       var gH=P.howl*vtec*(0.3+0.7*ld)*(0.5+0.5*rn)*(1+0.6*vE);
       var wA=P.whine*(0.4+0.6*ld)*Math.min(1,Math.max(0,(rpm-1500)/2500))*Math.max(0,1-Math.max(0,rpm-8500)/4500)*(1-0.6*vtec);
@@ -376,6 +380,7 @@ function makeEngineDSP(sr){
           if(p<lastP[c]){
             var a=P.gains[c]*(1+jit*(Math.random()*2-1));
             if(!fire)a*=(starter>0.3?0.3:0.08);else if(catchE>0.01)a*=1+P.catchG*catchE;
+            if(fire&&limB>0.02)a*=1+0.35*limB;
             else{
               /* 高負荷の直後にスロットルを閉じると、排気管内で未燃ガスが不規則に燃える。数発まとまって出やすい */
               cylW[c]=1;clus=1+(clus-1)*Math.exp(-1/(0.08*Math.max(f0,20)));
@@ -393,7 +398,7 @@ function makeEngineDSP(sr){
         /* 排気：脈動 → エキパイ → 集合〜マフラー。低域は爆発周波数に追従する本体、中域、張りの3系統 */
         var src=Math.tanh(ex*eAmp*(1+P.noise*nzG*nzl*6)*1.4);
         if(kEnv>0.002)kEnv*=kK1;
-        if(vE>0.002)vE*=kVe;if(catchE>0.002)catchE*=kCa;
+        if(vE>0.002)vE*=kVe;if(catchE>0.002)catchE*=kCa;if(limB>0.002)limB*=kLb;
         var h=src+P.hfb*d2[(i2-Lh+N2)&M2];d2[i2]=h;i2=(i2+1)&M2;
         lpz+=(d1[(i1-Lm+N1)&M1]-lpz)*0.35;
         var m=h+P.fb*lpz;d1[i1]=m;i1=(i1+1)&M1;
@@ -549,7 +554,7 @@ var BIKES=[{
   label:'CB400SF 2022',
   spec:'399cc 水冷DOHC直列4気筒 ・ 56PS/11,000rpm ・ 39N·m/9,500rpm ・ 6速 ・ PGM-FI',
   idle:1300,flare:600,redline:13000,limiter:13400,tachMax:14000,speedMax:180,vLimit:180,
-  inertia:0.013,fi:true,manualShift:0.28,crank:0.76,crankFree:212,startBurst:800,
+  inertia:0.013,fi:true,manualShift:0.28,limFine:true,crank:0.76,crankFree:212,startBurst:800,
   starter:{stK:1.5,stFm:1150,stFs:450,stLow:0.1,stG:0.27,stSq:0.1,catchG:0.25},   /* セル：軽く高めの回転音、なめらかにかかる */
   shiftCut:0.12,launchK:5200,eff:0.88,
   torque:[[0,6],[500,12],[1000,18],[2000,23],[3000,26],[4000,28],[5000,29.5],[6000,31],[6500,32.5],[7000,34.5],[8000,37],
@@ -576,7 +581,7 @@ function makeSim(b){
   var top=b.gears.length;
   var S={ign:false,running:false,starting:false,priming:0,tStart:0,sinceStart:99,rpm:0,v:0,dist:0,gear:0,locked:false,clutch:false,
     thrIn:0,thr:0,thrEff:0,brake:0,cut:false,spdCut:false,shiftCut:0,load:0,firing:false,starter:0,pump:0,lift:false,kick:0,kickAmp:1,clunk:0,heat:0,tOff:0,burble:0,grade:0,
-    idleNoise:0,idleNoiseT:0,vtec:false,blipT:0,blipTarget:0,eng:0,deny:0,clT:0,clDir:0,sync:false,reT:0,thrMul:1,thrDisp:0,shockN:0,shockAmt:0};
+    idleNoise:0,idleNoiseT:0,vtec:false,blipT:0,blipTarget:0,eng:0,deny:0,clT:0,clDir:0,sync:false,reT:0,thrMul:1,thrDisp:0,shockN:0,shockAmt:0,cutT:0,limT:0};
   function clamp(x,a,c){return x<a?a:x>c?c:x;}
   function smooth(a,c,x){var t=clamp((x-a)/(c-a),0,1);return t*t*(3-2*t);}
   function interp(t,rpm){
@@ -605,9 +610,14 @@ function makeSim(b){
       else Tst=stT*Math.max(0,1-S.rpm/(b.crankFree||420));
     }
     S.starter=S.starting?1:0;
-    if(S.rpm>b.limiter)S.cut=true;else if(S.rpm<b.limiter-220)S.cut=false;
+    if(b.limFine){
+      /* 細かいレブリミッター：上限に当たるたびに点火を約0.03秒だけ切り、回転がわずかに落ちたらすぐ戻す */
+      if(S.cut){S.cutT-=h;if(S.cutT<=0&&S.rpm<b.limiter-40)S.cut=false;}
+      else if(S.rpm>b.limiter){S.cut=true;S.cutT=0.03;}
+      S.limT=(S.cut||S.spdCut)?0.12:Math.max(0,S.limT-h);                   /* 音の側へ伝える「リミッター作動中」 */
+    }else{if(S.rpm>b.limiter)S.cut=true;else if(S.rpm<b.limiter-220)S.cut=false;}
     var kmh=S.v*3.6;
-    if(kmh>b.vLimit)S.spdCut=true;else if(kmh<b.vLimit-1.5)S.spdCut=false;
+    if(kmh>b.vLimit)S.spdCut=true;else if(kmh<b.vLimit-(b.limFine?0.4:1.5))S.spdCut=false;
     if(S.shiftCut>0){S.shiftCut-=h;if(S.shiftCut<=0&&b.qsPop)S.kick++;}
     var firing=S.running&&!S.cut&&!S.spdCut&&S.shiftCut<=0;
     S.firing=firing;
@@ -773,7 +783,7 @@ async function buildNode(){
 function sendAudio(){
   if(!post)return;
   const EV=scene.env();
-  post({rpm:S.rpm,load:S.load,thr:S.thrEff,fire:S.firing?1:0,starter:S.starter,pump:S.pump,vtec:S.vtec?1:0,kick:S.kick,kickAmp:S.kickAmp,clunk:S.clunk,burble:S.burble,rain:EV.rain,spray:EV.wet*Math.min(1,S.v/38),tunnel:EV.tunnel,pass:EV.pass,passV:EV.passV,passS:EV.passS,passB:EV.passB,
+  post({rpm:S.rpm,load:S.load,thr:S.thrEff,fire:(S.firing||(S.limT>0&&S.running&&S.shiftCut<=0))?1:0,lim:S.limT>0?1:0,starter:S.starter,pump:S.pump,vtec:S.vtec?1:0,kick:S.kick,kickAmp:S.kickAmp,clunk:S.clunk,burble:S.burble,rain:EV.rain,spray:EV.wet*Math.min(1,S.v/38),tunnel:EV.tunnel,pass:EV.pass,passV:EV.passV,passS:EV.passS,passB:EV.passB,
         vol:(S.rpm>20||S.pump||S.starter)?1:0});
 }
 
