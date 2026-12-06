@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>バイク加速シュミレーター</title>
-<meta name="description" content="YZF-R1・MT-09 SP・CB400SF の加速と排気音を、高速道路の走行ビューとメーターで体験できるシミュレーター。">
+<title>バイクシュミレーター</title>
+<meta name="description" content="YZF-R1・MT-09 SP・CB400SF の加速と排気音を、高速道路の走行ビューとメーターで体験できるバイクシュミレーター。">
 <meta name="theme-color" content="#0c0d0f">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="バイク加速">
+<meta name="apple-mobile-web-app-title" content="バイクシュミレーター">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,600;1,700&family=Michroma&display=swap">
 <style>
 :root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -404,7 +404,7 @@ function makeEngineDSP(sr){
           var p=phase+(P.fire?P.fire[c]:c/nc);if(p>=1)p-=1;
           if(p<lastP[c]){
             var a=P.gains[c]*(1+jit*(Math.random()*2-1));
-            if(!fire)a*=(starter>0.3?0.3:0.08);else if(catchE>0.01)a*=1+P.catchG*catchE;
+            if(!fire)a*=0.08;else if(catchE>0.01)a*=1+P.catchG*catchE;      /* 火が入る前の排気はごく弱い息だけ（セル中に太い「ブン」が出ないように） */
             if(fire&&limB>0.02)a*=1+0.35*limB;
             else{
               /* 高負荷の直後にスロットルを閉じると、排気管内で未燃ガスが不規則に燃える。数発まとまって出やすい */
@@ -442,21 +442,20 @@ function makeEngineDSP(sr){
         if(aA>0.0005){airF.run(nz*aA);o+=airF.bp;}
         /* セルモーター、リレー、燃料ポンプ */
         if(starter>0.002){
-          /* 圧縮上死点の手前でモーターが重くなって音程が落ち、越えた瞬間に軽くなって「キュッ」と鳴る。これが気筒ごとに繰り返す */
+          /* セルモーター：減速ギアの高い唸り。圧縮を越えた瞬間に軽くなって音程が跳ねて鋭く鳴り（キュ）、次の圧縮へ向けて重くなり音程が下がる（ル）。
+             低い成分は持たせず、粒と粒の間はほぼ無音にして歯切れよくする */
           var pcA=9,nxt=9;for(var c2=0;c2<nc;c2++){var pp=lastP[c2];if(pp<pcA)pcA=pp;if(1-pp<nxt)nxt=1-pp;}
           pcA*=nc;nxt*=nc;
-          var rel=Math.exp(-3.2*pcA),sq=nxt<0.35?1-nxt/0.35:0;sq*=sq;
-          var spd=(1-P.stSq*sq)*(0.93+0.07*(1-rel));
+          var rel=Math.exp(-5*pcA),sq=nxt<0.45?1-nxt/0.45:0;sq*=sq;
+          var spd=(1-P.stSq*sq)*(1+0.1*rel);
           sph+=P.stK*rpm*spd/sr;if(sph>=1)sph-=1;
-          sph2+=P.stK*3.1*rpm*spd/sr;if(sph2>=1)sph2-=1;
-          var g1=sph*2-1,g2=sph2*2-1;
-          /* 1回の圧縮ごとに「キュ」（高く鋭い）→「ル」（低くやわらかい）の2拍になる */
-          var k1=(pcA-0.1)/0.13,k2=(pcA-0.58)/0.2,k3=(pcA-0.42)/0.045,e1=Math.exp(-k1*k1),e2=Math.exp(-k2*k2);
-          var hiF=pcA<0.34?1:pcA<0.46?1-(pcA-0.34)/0.12:0;
-          var sv=(g1*0.36+g2*0.14+nz*(0.34+0.5*Math.abs(g1)))*starter*(0.2+0.8*e1+0.5*e2+0.12*sq)*(1-0.45*Math.exp(-k3*k3));
-          if((stN++&15)===0)stF.set(P.stFm*(0.6+0.4*hiF)+P.stFs*e1,1.7);
+          sph2+=P.stK*2.03*rpm*spd/sr;if(sph2>=1)sph2-=1;
+          var g1=Math.sin(sph*TAU),g2=Math.sin(sph2*TAU);
+          var k1=(pcA-0.07)/0.085,k2=(pcA-0.52)/0.17,e1=Math.exp(-k1*k1),e2=Math.exp(-k2*k2);
+          var sv=(g1*0.5+g2*0.3+nz*(0.3+0.45*Math.abs(g1)))*starter*(0.06+0.94*e1+0.34*e2);
+          if((stN++&15)===0)stF.set(P.stFm*(1-0.2*sq)+P.stFs*e1,2.4);
           stF.run(sv);st1.run(sv);st2.run(sv);
-          o+=stF.bp*P.stG+st1.bp*P.stLow+st2.bp*0.04;
+          o+=stF.bp*P.stG+st1.bp*P.stLow+st2.bp*0.07;
         }
         /* ギアが噛み合う音：低い打音に、ドッグが当たるざらついた響きが重なる */
         if(cE>0.003){
@@ -518,7 +517,7 @@ var BIKES=[{
   spec:'888cc 水冷DOHC直列3気筒 ・ 120PS/10,000rpm ・ 93N·m/7,000rpm ・ 6速 ・ クイックシフター',
   idle:1100,flare:500,redline:10500,limiter:10700,tachMax:12000,speedMax:260,speedLabel:40,vLimit:999,
   inertia:0.022,fi:true,crank:0.8,crankFree:276,startBurst:760,
-  starter:{stK:1.1,stFm:1000,stFs:420,stLow:0.13,stG:0.3,stSq:0.14,catchG:0.4},   /* セル：中高めの回転音、かかると太く立ち上がる */
+  starter:{stK:4.0,stFm:1450,stFs:520,stLow:0.16,stG:0.25,stSq:0.17,catchG:0.4},   /* セル：歯切れのいい中高めの音、かかると太く立ち上がる */
   shiftCut:0.07,qsPop:true,launchLo:1700,launchK:2800,eff:0.90,
   fricK:2.0,revRef:11500,clutchCap:150,clutchK:16,starterT:24,wheelieG:0.95,
   torque:[[0,10],[500,24],[1000,40],[1500,50],[2000,62],[2500,72],[3000,78],[4000,82],[5000,80],[5500,80],[6000,85],
@@ -549,7 +548,7 @@ var BIKES=[{
   label:'YZF-R1 2026',
   idle:1300,flare:500,redline:14000,limiter:14300,tachMax:16000,speedMax:320,speedLabel:40,vLimit:999,
   inertia:0.017,fi:true,crank:0.92,crankFree:196,startBurst:700,
-  starter:{stK:1.15,stFm:840,stFs:300,stLow:0.2,stG:0.3,stSq:0.19,catchG:0.45},  /* セル：圧縮が重く、不等間隔で回る低めの音 */
+  starter:{stK:5.6,stFm:1350,stFs:480,stLow:0.2,stG:0.25,stSq:0.22,catchG:0.45},  /* セル：圧縮が重く、不等間隔で回る。音程の落ち込みが大きい */
   shiftCut:0.05,qsPop:true,launchLo:2500,launchK:4500,eff:0.91,
   fricK:2.3,revRef:15500,clutchCap:220,clutchK:20,starterT:26,wheelieG:1.0,
   torque:[[0,10],[500,24],[1000,36],[2000,50],[3000,62],[4000,72],[5000,80],[6000,84],[7000,90],[8000,100],[9000,110],[9300,112],
@@ -580,7 +579,7 @@ var BIKES=[{
   spec:'399cc 水冷DOHC直列4気筒 ・ 56PS/11,000rpm ・ 39N·m/9,500rpm ・ 6速 ・ PGM-FI',
   idle:1300,flare:600,redline:13000,limiter:13400,tachMax:14000,speedMax:180,vLimit:180,
   inertia:0.013,fi:true,manualShift:0.28,limFine:true,crank:0.76,crankFree:212,startBurst:800,
-  starter:{stK:1.5,stFm:1150,stFs:450,stLow:0.1,stG:0.27,stSq:0.1,catchG:0.25},   /* セル：軽く高めの回転音、なめらかにかかる */
+  starter:{stK:5.4,stFm:1700,stFs:560,stLow:0.14,stG:0.24,stSq:0.13,catchG:0.25},   /* セル：軽く高めの音、なめらかにかかる */
   shiftCut:0.12,launchK:5200,eff:0.88,
   torque:[[0,6],[500,12],[1000,18],[2000,23],[3000,26],[4000,28],[5000,29.5],[6000,31],[6500,32.5],[7000,34.5],[8000,37],
           [9000,38.6],[9500,39],[10000,38.4],[11000,35.6],[12000,31.5],[13000,27],[14000,22]],

@@ -1,6 +1,6 @@
 {
-  "name": "バイク加速シュミレーター",
-  "short_name": "バイク加速",
+  "name": "バイクシュミレーター",
+  "short_name": "バイクシュミレーター",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0c0d0f",
