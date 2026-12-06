@@ -1665,11 +1665,20 @@ const scene=(function(){
         ctx.strokeStyle='rgba(255,255,255,'+(0.04+0.12*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.moveTo(X(0.303),H*0.8);ctx.quadraticCurveTo(X(0.25),H*0.815,X(0.186),H*0.798);ctx.lineTo(X(0.3),H*0.955);ctx.stroke();
       }
       ctx.lineJoin='miter';
+      /* スクリーンの内側に立つメーター：横長の箱で、上半分の両肩が斜めに落ちて上辺が少し狭い。上面と表示面の境い目で厚みを見せる */
+      {const mx0=W*0.403,mx1=W*0.597,my=H*0.866,ch=W*0.021,cy=my+H*0.046,tf=H*0.015;
+        ctx.fillStyle='#090a0c';ctx.beginPath();ctx.moveTo(mx0,H*1.9);ctx.lineTo(mx0,cy);ctx.lineTo(mx0+ch,my);ctx.lineTo(mx1-ch,my);ctx.lineTo(mx1,cy);ctx.lineTo(mx1,H*1.9);ctx.closePath();ctx.fill();
+        ctx.fillStyle=amb([17,18,21],[48,51,56]);ctx.beginPath();ctx.moveTo(mx0+ch,my);ctx.lineTo(mx1-ch,my);ctx.lineTo(mx1-ch*0.68,my+tf);ctx.lineTo(mx0+ch*0.68,my+tf);ctx.closePath();ctx.fill();
+        const fg=ctx.createLinearGradient(0,my+tf,0,H*0.96);fg.addColorStop(0,amb([9,10,13],[22,25,31]));fg.addColorStop(1,'#060709');
+        ctx.fillStyle=fg;ctx.beginPath();ctx.moveTo(mx0+W*0.008,H*1.9);ctx.lineTo(mx0+W*0.008,cy+H*0.004);ctx.lineTo(mx0+ch*0.68+W*0.006,my+tf+H*0.006);ctx.lineTo(mx1-ch*0.68-W*0.006,my+tf+H*0.006);ctx.lineTo(mx1-W*0.008,cy+H*0.004);ctx.lineTo(mx1-W*0.008,H*1.9);ctx.closePath();ctx.fill();
+        ctx.strokeStyle='rgba(255,255,255,'+(0.05+0.15*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.moveTo(mx0,cy);ctx.lineTo(mx0+ch,my);ctx.lineTo(mx1-ch,my);ctx.lineTo(mx1,cy);ctx.stroke();
+        ctx.strokeStyle='rgba(0,0,0,0.6)';ctx.beginPath();ctx.moveTo(mx0+ch*0.68,my+tf+H*0.001);ctx.lineTo(mx1-ch*0.68,my+tf+H*0.001);ctx.stroke();
+      }
       ctx.fillStyle='#07080a';ctx.beginPath();ctx.moveTo(-W*0.66,H*1.9);ctx.lineTo(W*0.13,H*1.02);ctx.lineTo(W*0.215,H*0.925);ctx.quadraticCurveTo(W*0.24,H*0.9,W*0.275,H*0.925);
       ctx.quadraticCurveTo(W*0.5,H*0.995,W*0.725,H*0.925);ctx.quadraticCurveTo(W*0.76,H*0.9,W*0.785,H*0.925);ctx.lineTo(W*0.87,H*1.02);ctx.lineTo(W*1.66,H*1.9);ctx.closePath();ctx.fill();
     }
     if(!scr)mirrors();
-    if(scr){drawRes(W*0.61,H*0.885,W*0.047,H*0.085,0);
+    if(scr){drawRes(W*0.626,H*0.882,W*0.047,H*0.085,0);
     }else if(vw.dash==='twin'){
       /* 砲弾型の二眼メーター：メッキのリングが付いた丸い胴の上側だけが見える */
       const r=W*0.118,yc=H*1.02+r*0.42;
