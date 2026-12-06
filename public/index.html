@@ -630,7 +630,8 @@ function makeSim(b){
     S.pump=(S.ign&&S.priming>0&&b.fi)?1:0;
     if(S.starting){
       S.tStart+=h;
-      if(S.tStart>b.crank&&!S.running){S.running=true;S.sinceStart=0;}
+      /* 走行中に入れ直したとき（後輪に回されてすでに回転が上がっている）は、セルを待たずにそのまま火が入る */
+      if((S.tStart>b.crank||S.rpm>850)&&!S.running){S.running=true;S.sinceStart=S.rpm>850?9:0;}
       if(S.rpm>850||S.tStart>2.2)S.starting=false;
       else Tst=stT*Math.max(0,1-S.rpm/(b.crankFree||420));
     }
@@ -1206,12 +1207,32 @@ const scene=(function(){
     {ic:[[9,'富士','Fuji',122],[7,'御殿場','Gotemba',84]],tn:null,rv:[['富士川','Fuji River',420],null,null],u:0.42,hl:0.1,mt:0.8,wat:[1,0,1200],fuji:2},
     {ic:[[5,'厚木','Atsugi',35],[4,'横浜町田','Yokohama-machida',20]],tn:['大和トンネル','Yamato Tunnel'],rv:[['酒匂川','Sakawa River',200],['相模川','Sagami River',330],null],u:0.88,hl:0.45,mt:0.9},
     {ic:[[3,'東名川崎','Tomei-kawasaki',8],[1,'東京','Tokyo',0]],tn:null,rv:[['鶴見川','Tsurumi River',90],null,['多摩川','Tama River',300]],u:1,hl:0.12,mt:0.3}];
+  /* 区間ごとの沿道の特徴（REGと同じ並び）
+     sp：地域らしい建物［種類, 始まり, 終わり, 出やすさ, 側(0両側,-1左,1右)］ wh物流倉庫 / saw のこぎり屋根の工場 / plant 煙突のある工場 / dan 団地 / gh ビニールハウス
+     fld：土地の使われ方［種類, 始まり, 終わり］ paddy 田んぼ / tea 茶畑 / orch みかん畑
+     lm：遠くの目印［種類, 位置, 横位置(m, 負が左), 高さ(m)］   rw：並走する高架の線路［始まり, 終わり, 側］   air：飛行機が横切る区間 */
+  const SCN=[
+    {sp:[['dan',0,2600,0.3,0],['wh',2600,6300,0.55,0]],rw:[8250,10350,1],uf:0.3},                                                          /* 大阪：団地、茨木・高槻の物流倉庫、山崎で線路と並走 */
+    {lm:[['pagoda',2600,-240,55]],op:[1300,3300],uf:0.25},                                                                                                  /* 京都：五重塔、トンネルの先は琵琶湖 */
+    {fld:[['paddy',1300,12000]],lm:[['cone',3300,-1900,330]],sp:[['wh',2300,3300,0.4,0],['plant',4900,6300,0.45,1]]},               /* 滋賀：田んぼと近江富士 */
+    {fld:[['paddy',0,5600]],lm:[['massif',11500,-3600,1150]],rw:[8300,10300,-1]},                                                     /* 関ヶ原：石灰の採掘跡がある伊吹山 */
+    {fld:[['paddy',0,9200]],sp:[['gh',500,3900,0.35,0],['saw',9300,12000,0.5,0]],lm:[['arch',9700,-460,138]]},                       /* 濃尾平野：田んぼ、ハウス、一宮ののこぎり屋根、木曽川のアーチの塔 */
+    {sp:[['wh',0,3300,0.5,0],['plant',5200,7700,0.55,-1],['dan',8200,12000,0.3,0]],lm:[['towers',11200,2800,230]],air:[200,4200],uf:0.5},    /* 名古屋：小牧の倉庫と飛行機、春日井の工場の煙突、遠くに高層ビル */
+    {fld:[['paddy',0,2500],['orch',8250,12000]],sp:[['wh',2300,4700,0.4,0]]},                                                        /* 三河：工場、トンネルの先は三ヶ日のみかん畑 */
+    {lm:[['wheel',2150,-170,62],['turbine',8300,1500,110],['turbine',8800,1750,110],['turbine',9500,1600,110]],fld:[['tea',8700,12000]],sp:[['wh',2300,4200,0.4,0],['gh',5300,8200,0.3,0]]},   /* 浜松：浜名湖の観覧車、遠州灘の風車、掛川の茶畑 */
+    {fld:[['tea',2000,6400]],sp:[['dan',9000,12000,0.25,0]]},                                                                        /* 静岡：牧之原の茶畑 */
+    {sp:[['plant',1900,6400,0.6,0]]},                                                                                               /* 富士：製紙工場の煙突と蒸気 */
+    {lm:[['pyramid',9000,-3800,1250]],sp:[['wh',2400,6400,0.5,0],['dan',8200,12000,0.45,0]],op:[0,2300],uf:0.5},                                        /* 神奈川：大山、厚木の倉庫、団地 */
+    {sp:[['dan',0,5200,0.4,0]],lm:[['towers',11900,-1500,260]],uf:0.7}];                                                                    /* 東京：団地と住宅、遠くに都心のビル群 */
+  REG.forEach((R,i)=>Object.assign(R,{uf:0},SCN[i]));     /* uf：大都市圏では、街の中心を離れても建物が途切れない */
   const NR=REG.length,regI=s=>((Math.floor(s/CYC)%NR)+NR)%NR,regAt=s=>REG[regI(s)];
   const MAJ=[['京都','Kyoto',486],['名古屋','Nagoya',326],['浜松','Hamamatsu',230],['静岡','Shizuoka',162],['横浜','Yokohama',20],['東京','Tokyo',0]];
   /* 区間の境目では、街の大きさや山の高さを前後の区間となめらかにつなぐ */
   const regMix=(s,k)=>{const c=cyc(s),i=regI(s),a=REG[i][k];if(c<1500)return a+(REG[(i+NR-1)%NR][k]-a)*(0.5-c/3000);if(c>10500)return a+(REG[(i+1)%NR][k]-a)*((c-10500)/3000);return a;};
-  const urb=s=>{const d=Math.abs(cyc(s)-1500);return ss(4800,1200,Math.min(d,CYC-d))*regMix(s,'u');};
+  const urb=s=>{const d=Math.abs(cyc(s)-1500);return Math.max(ss(4800,1200,Math.min(d,CYC-d)),regMix(s,'uf'))*regMix(s,'u');};
   const zone=s=>{const c=cyc(s);return c<3000?(regMix(s,'u')>0.6?0:1):c<6000?1:c<9000?2:1;};
+  const fldAt=s=>{const F=regAt(s).fld;if(!F)return null;const c=cyc(s);for(const q of F)if(c>=q[1]&&c<q[2])return q[0];return null;};
+  const fldW=(s,t)=>{const F=regAt(s).fld;if(!F)return 0;const c=cyc(s);let w=0;for(const q of F)if(q[0]===t)w=Math.max(w,ss(q[1]-150,q[1]+50,c)*(1-ss(q[2]-50,q[2]+150,c)));return w;};
   const watAt=(sd,s)=>{const w=regAt(s).wat;if(!w||w[0]!==sd)return false;const c=cyc(s);return c>=w[1]&&c<w[2];};
   /* 東京からのキロ程（キロポストと距離の案内に使う）：区間の2つの出口の間を直線でつなぐ */
   const kpAt=s=>{const R=regAt(s),a=R.ic[0][3],b=R.ic[1][3];return Math.max(0,a+(cyc(s)-3560)*(b-a)/7200);};
@@ -1246,13 +1267,18 @@ const scene=(function(){
   const lampSp=s=>{const zn=zone(s);return zn===0?40:zn===1?80:0;};          /* 山間部は照明なし */
   const lampOn=jp=>{const sp=lampSp(jp*40);return sp>0&&(jp*40)%sp===0;};
   function lampD(s){const sp=lampSp(s);if(!sp)return 99;const d=((s%sp)+sp)%sp;return Math.min(d,sp-d);}
-  const kindAt=j=>{if(watAt(-1,j*4))return 1;const zn=zone(j*4),sub=((Math.floor(j/60)%4)+4)%4;return zn===0?(sub<3?0:2):zn===1?(sub<2?2:1):1;};
+  const opAt=s=>{const o=regAt(s).op;if(!o)return false;const cp=cyc(s);return cp>=o[0]&&cp<o[1];};
+  const kindAt=j=>{if(watAt(-1,j*4)||fldAt(j*4)||opAt(j*4))return 1;const zn=zone(j*4),sub=((Math.floor(j/60)%4)+4)%4;return zn===0?(sub<3?0:2):zn===1?(sub<2?2:1):1;};
   /* 山間部の道路脇の山の高さ(m)：谷あいでは開け、トンネルの前後では山が立ち上がる */
   function hill(sd,s){
     if(watAt(sd,s))return 0;
     const m=cyc(s),tn=regAt(s).tn,d=m<6800?6800-m:m>=8000?m-8000:0,o=sd<0?17.3:91.7,tm=tn?36*ss(0,1,1-d/260):0;
-    const zw=Math.max(1-ss(0.02,0.3,urb(s)),tn?ss(0,1,1-d/200):0);if(zw<=0)return 0;
-    return Math.max(30*ss(0.3,0.68,vn(s/240+o))*(0.55+0.45*vn(s/70+o*2.1))*regMix(s,'hl'),tm)*zw;
+    const zw=Math.max(1-ss(0.02,0.3,urb(s)),tn?ss(0,1,1-d/200):0);
+    let h=zw<=0?0:Math.max(30*ss(0.3,0.68,vn(s/240+o))*(0.55+0.45*vn(s/70+o*2.1))*regMix(s,'hl'),tm)*zw;
+    /* 茶畑はなだらかな台地、みかん畑は段々の丘 */
+    const wt=fldW(s,'tea');if(wt>0)h+=(3.5+6*vn(s/180+o)-h)*wt;
+    const wo=fldW(s,'orch');if(wo>0)h+=(6+12*vn(s/200+o)-h)*wo;
+    return h;
   }
   const sec=j=>{const m=((j%3000)+3000)%3000;return m>=1700&&m<2000&&!!regAt(j*4).tn;};       /* トンネル区間（4m単位、山間部の中） */
   const skyl=[];for(let i=0;i<44;i++){const l=[];for(let n=0;n<5;n++)l.push([hash(i*9+n),0.15+0.8*hash(i*4+n*7)]);skyl.push({x:i/44,w:0.012+0.02*hash(i+50),h:0.3+0.7*hash(i+90)*hash(i+17),l:l});}
@@ -1269,6 +1295,7 @@ const scene=(function(){
     ctx.beginPath();ctx.moveTo(PX(X,z0),PY(Y0,z0));ctx.lineTo(PX(X,z0),PY(Y1,z0));
     ctx.lineTo(PX(X,z1),PY(Y1,z1));ctx.lineTo(PX(X,z1),PY(Y0,z1));ctx.closePath();ctx.fillStyle=fill;ctx.fill();
   }
+  function q3w(p,fill){ctx.beginPath();for(let i=0;i<p.length;i++){const x=PX(p[i][0],p[i][2]),y=PY(p[i][1],p[i][2]);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);}ctx.closePath();ctx.fillStyle=fill;ctx.fill();}
   function wallX(Xa,Xb,Y0,Y1,z0,z1,fill){                                        /* 斜めに走る壁（z0でXa、z1でXb） */
     ctx.beginPath();ctx.moveTo(PX(Xa,z0),PY(Y0,z0));ctx.lineTo(PX(Xa,z0),PY(Y1,z0));ctx.lineTo(PX(Xb,z1),PY(Y1,z1));ctx.lineTo(PX(Xb,z1),PY(Y0,z1));ctx.closePath();ctx.fillStyle=fill;ctx.fill();
   }
@@ -1327,6 +1354,9 @@ const scene=(function(){
   const GSP={},GH={};
   function gspr(k){let s=GSP[k];if(!s){s=document.createElement('canvas');s.width=s.height=64;const g=s.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
     gr.addColorStop(0,'rgba('+k+',1)');gr.addColorStop(0.22,'rgba('+k+',0.5)');gr.addColorStop(0.55,'rgba('+k+',0.13)');gr.addColorStop(1,'rgba('+k+',0)');g.fillStyle=gr;g.fillRect(0,0,64,64);GSP[k]=s;}return s;}
+  let stSp=null;
+  function steamSp(){if(!stSp){stSp=document.createElement('canvas');stSp.width=stSp.height=64;const g=stSp.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
+    gr.addColorStop(0,'rgba(246,248,250,0.5)');gr.addColorStop(0.55,'rgba(246,248,250,0.32)');gr.addColorStop(1,'rgba(246,248,250,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);}return stSp;}
   function glow(x,y,r,core,halo){
     ctx.globalCompositeOperation='lighter';
     let hh=GH[halo];if(!hh){const m=/rgba\(([^)]+),([^,)]+)\)/.exec(halo);hh=GH[halo]=m?{c:m[1].replace(/\s/g,''),a:+m[2]}:{c:'255,255,255',a:0.1};}
@@ -1774,6 +1804,61 @@ const scene=(function(){
       const rp='rgba(235,244,250,'+(0.04+0.1*A).toFixed(2)+')';
       for(let i=0;i<16;i++){const zr=za+hash(i*3.3+w[1])*Math.min(zb-za,380),Xr=w[0]*(60+hash(i*5.1)*420);if(zr>3)bandZ(Xr,Xr+20+40*hash(i*7.7),-1.47,rp,zr,zr+0.4+zr*0.004);}
     }
+    /* 遠くの目印：その土地の山や塔を実際の位置に置く。近づくにつれて大きくなり、横へ流れて通り過ぎる。遠いほど空の色に霞む */
+    {const zm=(NZ-1)*DZ,offL=z=>z<=zm?offAt(z):off[NZ-1]+(z-zm)*(off[NZ-1]-off[NZ-2])/DZ,vs=[];
+     for(let cb=Math.floor(pos/CYC)*CYC;cb<=pos+9500;cb+=CYC){const lm=regAt(cb+10).lm;if(lm)for(const L of lm){const z=cb+L[1]-pos;if(z>70&&z<9500)vs.push([z,L]);}}
+     vs.sort((p,q2)=>q2[0]-p[0]);
+     for(const e of vs){
+      const z=e[0],L=e[1],sc=f/z,x=cx+(L[2]-CAMX+offL(z))*sc,y0=PY(0,Math.min(z,zm)),h=L[3]*sc,hzf=clamp(z/9000,0,1),fade=clamp((9500-z)/1500,0,1)*clamp((z-70)/80,0,1);
+      if(x<-W*0.8||x>W*1.8||h<1.5)continue;
+      const col=(n,d)=>rgb(mix3(mix3(n,d,A),cHor,0.12+0.72*hzf),1),t=L[0];
+      ctx.globalAlpha=fade*clamp(1-0.5*cloud-0.6*rain*hzf,0.2,1);
+      if(t==='cone'){                                                              /* きれいな円錐の山（近江富士） */
+        ctx.beginPath();ctx.moveTo(x-h*1.3,y0);ctx.quadraticCurveTo(x-h*0.32,y0-h*0.74,x-h*0.07,y0-h);ctx.quadraticCurveTo(x,y0-h*1.04,x+h*0.07,y0-h);ctx.quadraticCurveTo(x+h*0.32,y0-h*0.74,x+h*1.3,y0);ctx.closePath();ctx.fillStyle=col([5,10,8],[44,84,52]);ctx.fill();
+      }else if(t==='massif'){                                                      /* どっしりした山と、斜面の石灰の採掘跡（伊吹山） */
+        ctx.beginPath();ctx.moveTo(x-h*2.7,y0);ctx.lineTo(x-h*1.5,y0-h*0.5);ctx.lineTo(x-h*0.7,y0-h*0.87);ctx.lineTo(x-h*0.15,y0-h);ctx.lineTo(x+h*0.5,y0-h*0.93);ctx.lineTo(x+h*1.1,y0-h*0.62);ctx.lineTo(x+h*2.2,y0-h*0.3);ctx.lineTo(x+h*3,y0);ctx.closePath();ctx.fillStyle=col([6,10,10],[72,98,80]);ctx.fill();
+        ctx.fillStyle=col([8,12,10],[112,132,96]);ctx.beginPath();ctx.moveTo(x-h*0.9,y0-h*0.8);ctx.lineTo(x-h*0.15,y0-h);ctx.lineTo(x+h*0.5,y0-h*0.93);ctx.lineTo(x+h*0.7,y0-h*0.8);ctx.closePath();ctx.fill();
+        ctx.fillStyle=col([20,20,20],[198,192,172]);for(let i=0;i<5;i++){const yy=y0-h*(0.28+0.065*i),xl=x+h*(0.95-0.08*i),xr=x+h*(1.7-0.2*i);ctx.fillRect(xl,yy,xr-xl,Math.max(1,h*0.034));}
+      }else if(t==='pyramid'){                                                     /* 三角にとがった山（大山と丹沢） */
+        ctx.beginPath();ctx.moveTo(x-h*2.2,y0);ctx.lineTo(x-h*1.2,y0-h*0.55);ctx.lineTo(x-h*0.6,y0-h*0.5);ctx.lineTo(x,y0-h);ctx.lineTo(x+h*0.7,y0-h*0.56);ctx.lineTo(x+h*1.5,y0-h*0.44);ctx.lineTo(x+h*2.6,y0);ctx.closePath();ctx.fillStyle=col([5,8,12],[64,88,98]);ctx.fill();
+        ctx.strokeStyle=col([8,12,16],[86,110,118]);ctx.lineWidth=Math.max(1,h*0.012);ctx.beginPath();ctx.moveTo(x,y0-h);ctx.lineTo(x-h*0.28,y0-h*0.28);ctx.moveTo(x,y0-h);ctx.lineTo(x+h*0.35,y0-h*0.3);ctx.stroke();
+      }else if(t==='pagoda'){                                                      /* 五重塔 */
+        ctx.fillStyle=col([6,6,8],[60,48,42]);const bw=h*0.2;
+        for(let i=0;i<5;i++){const yy=y0-h*(0.13+0.15*i),rw=bw*(1.9-0.2*i);ctx.fillRect(x-bw*(0.5-0.05*i),yy-h*0.11,bw*(1-0.1*i),h*0.12);ctx.beginPath();ctx.moveTo(x-rw,yy);ctx.lineTo(x-rw*0.55,yy-h*0.04);ctx.lineTo(x+rw*0.55,yy-h*0.04);ctx.lineTo(x+rw,yy);ctx.closePath();ctx.fill();}
+        ctx.fillRect(x-bw*0.5,y0-h*0.13,bw,h*0.13);ctx.fillRect(x-Math.max(0.5,h*0.008),y0-h,Math.max(1,h*0.016),h*0.2);
+      }else if(t==='wheel'){                                                       /* 湖畔の観覧車 */
+        const r=h*0.46,yc=y0-h*0.52,a0=tt*0.05;ctx.strokeStyle=col([20,22,26],[214,218,222]);ctx.lineWidth=Math.max(1,h*0.016);ctx.beginPath();ctx.arc(x,yc,r,0,6.283);ctx.stroke();
+        ctx.lineWidth=Math.max(0.6,h*0.006);ctx.beginPath();for(let i=0;i<12;i++){const a=a0+i*0.5236;ctx.moveTo(x,yc);ctx.lineTo(x+r*Math.cos(a),yc+r*Math.sin(a));}ctx.stroke();
+        ctx.lineWidth=Math.max(1,h*0.02);ctx.beginPath();ctx.moveTo(x-r*0.45,y0);ctx.lineTo(x,yc);ctx.lineTo(x+r*0.45,y0);ctx.stroke();
+        for(let i=0;i<12;i++){const a=a0+i*0.5236;ctx.fillStyle=rgb(mix3(mix3([40,30,30],SIGNC[i%5],A),cHor,0.1+0.5*hzf),1);ctx.fillRect(x+r*Math.cos(a)-h*0.02,yc+r*Math.sin(a),h*0.04,h*0.045);}
+      }else if(t==='turbine'){                                                     /* 海沿いの風車 */
+        ctx.strokeStyle=col([24,26,30],[232,234,236]);ctx.lineWidth=Math.max(1,h*0.03);ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y0-h*0.62);ctx.stroke();
+        ctx.lineWidth=Math.max(1,h*0.022);ctx.beginPath();for(let i=0;i<3;i++){const a=tt*1.3+L[1]+i*2.094;ctx.moveTo(x,y0-h*0.62);ctx.lineTo(x+h*0.38*Math.cos(a),y0-h*0.62+h*0.38*Math.sin(a));}ctx.stroke();
+      }else if(t==='arch'){                                                        /* 川べりの2本のアーチと展望塔 */
+        ctx.strokeStyle=col([24,26,30],[226,228,230]);ctx.lineWidth=Math.max(1,h*0.035);ctx.beginPath();ctx.moveTo(x-h*0.42,y0);ctx.quadraticCurveTo(x-h*0.14,y0-h*1.95,x+h*0.1,y0);ctx.moveTo(x-h*0.1,y0);ctx.quadraticCurveTo(x+h*0.14,y0-h*1.5,x+h*0.42,y0);ctx.stroke();
+        ctx.lineWidth=Math.max(1,h*0.03);ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y0-h*0.74);ctx.stroke();ctx.fillStyle=col([24,26,30],[226,228,230]);ctx.fillRect(x-h*0.07,y0-h*0.77,h*0.14,h*0.07);
+      }else if(t==='towers'){                                                      /* 遠くの都心の高層ビル群 */
+        for(let i=0;i<11;i++){const hh=hash(i*3.7+L[1]),bw=h*(0.1+0.1*hash(i*5.1)),bh=h*(0.35+0.65*hh*hh+(i===4?0.3:0)),bx=x+h*(i-5.5)*0.26+h*0.1*hash(i*9.3);
+          ctx.fillStyle=col([8,10,16],[122,134,152]);ctx.fillRect(bx,y0-bh,bw,bh);
+          if(NL>0.3){ctx.fillStyle='rgba(255,226,170,'+(0.5*NL).toFixed(2)+')';for(let q=0;q<5;q++)ctx.fillRect(bx+bw*hash(i+q*2.3),y0-bh*hash(i*1.3+q*4.1),1.2,1.2);if(bh>h*0.7&&Math.sin(tt*2.2+i)>0){ctx.fillStyle='#ff4030';ctx.fillRect(bx+bw/2-1,y0-bh-2,2,2);}}}
+      }
+      ctx.globalAlpha=1;
+     }}
+    /* 空港の近く：着陸していく飛行機がときどき空を横切る */
+    {const ar=regAt(pos).air,cp=cyc(pos),u=(tt/34+0.2)%1;
+     if(ar&&cp>=ar[0]&&cp<ar[1]&&u<0.4&&cloud<0.75){const k=u/0.4,x=W*(1.12-1.3*k),y=hy-H*(0.36-0.13*k),s=Math.max(5,WB*0.014),pc=mix3(mix3([30,32,40],[236,238,242],A),cMid,0.25);
+      ctx.strokeStyle=rgb(pc,1);ctx.lineCap='round';ctx.lineWidth=s*0.26;ctx.beginPath();ctx.moveTo(x-s,y-s*0.1);ctx.lineTo(x+s,y+s*0.1);ctx.stroke();
+      ctx.lineWidth=s*0.16;ctx.beginPath();ctx.moveTo(x-s*0.1,y);ctx.lineTo(x+s*0.5,y-s*0.55);ctx.moveTo(x-s*0.1,y);ctx.lineTo(x+s*0.25,y+s*0.4);ctx.moveTo(x+s*0.85,y+s*0.08);ctx.lineTo(x+s*1.1,y-s*0.35);ctx.stroke();ctx.lineCap='butt';
+      if(NL>0.3&&Math.sin(tt*7)>0){ctx.fillStyle='#ff5040';ctx.fillRect(x-1,y-s*0.3,2,2);}}}
+    /* 田んぼ：あぜで区切られた区画が道路の両側に広がる。稲の緑、刈り跡、水を張った田がまじる */
+    for(let jp=Math.floor((pos+440)/40);jp*40-pos>-40;jp--){
+      const sP=jp*40;if(fldAt(sP)!=='paddy'||sec(jp*10)||river(sP+20))continue;const za=Math.max(sP-pos,2),zb=sP+40-pos;if(zb<3.5)continue;
+      for(let sd=-1;sd<=1;sd+=2){if(watAt(sd,sP)||hill(sd,sP+20)>1.2)continue;
+        for(let q=0;q<3;q++){const hq=hash(jp*3.1+q*7.7+sd),Xa=sd<0?-(81+q*70):30+q*70;
+          const cc=hq<0.7?mix3([5,9,6],[70+44*hq,128,60],A):hq<0.85?mix3([8,8,6],[170,152,98],A):mix3([5,7,8],[98,122,124],A);
+          bandZ(Xa,Xa+68,0.02,rgb(mix3(cc,cHor,clamp(za/800,0,0.55)),1),za,zb-0.9);}
+      }
+    }
     tintCrowns(((A*24)|0)+'|'+(cHor[0]>>3)+'|'+(cHor[1]>>3)+'|'+(cHor[2]>>3),(1-A)*0.95,cHor);
     /* 山間部：トンネルの抜ける山と、道路脇の山。斜面は道路から外へ立ち上がり、手前は樹冠が見え、遠くは霞む */
     if(urb(pos)<0.3||urb(pos+900)<0.3){
@@ -1802,10 +1887,24 @@ const scene=(function(){
         for(let sd=-1;sd<=1;sd+=2){
           const hA=hill(sd,s0),hB=hill(sd,s0+SG);if(hA<0.6&&hB<0.6)continue;
           const Xb=sd<0?-10.5:22,hz=clamp(zs/1000,0,1)*hzK,sh=0.86+0.26*vn(jt/5+sd*3.7),nearK=clamp((200-zs)/60,0,1);
-          ctx.beginPath();ctx.moveTo(PX(Xb,z0),PY(0,z0));ctx.lineTo(PX(Xb+sd*hA*1.1,z0),PY(hA,z0));ctx.lineTo(PX(Xb+sd*hB*1.1,z1),PY(hB,z1));ctx.lineTo(PX(Xb,z1),PY(0,z1));ctx.closePath();
-          ctx.fillStyle=tone(mix3(fa,fd,nearK),sh,hz);ctx.fill();
+          const fl=fldAt(s0+6),sl=fl==='tea'?3.4:fl==='orch'?1.6:1.1;                /* 茶畑はゆるい斜面、みかん畑は段々の丘 */
+          ctx.beginPath();ctx.moveTo(PX(Xb,z0),PY(0,z0));ctx.lineTo(PX(Xb+sd*hA*sl,z0),PY(hA,z0));ctx.lineTo(PX(Xb+sd*hB*sl,z1),PY(hB,z1));ctx.lineTo(PX(Xb,z1),PY(0,z1));ctx.closePath();
+          ctx.fillStyle=fl==='tea'?tone(mix3([5,10,6],[72,124,58],A),sh,hz):fl==='orch'?tone(mix3([5,9,6],[66,104,52],A),sh,hz):tone(mix3(fa,fd,nearK),sh,hz);ctx.fill();
           const ta=Math.min(0.12,2/Math.max(hA,1)),tb=Math.min(0.12,2/Math.max(hB,1));                 /* 法尻の草地 */
           ctx.beginPath();ctx.moveTo(PX(Xb,z0),PY(0,z0));ctx.lineTo(PX(Xb+sd*hA*1.1*ta,z0),PY(hA*ta,z0));ctx.lineTo(PX(Xb+sd*hB*1.1*tb,z1),PY(hB*tb,z1));ctx.lineTo(PX(Xb,z1),PY(0,z1));ctx.closePath();ctx.fillStyle=tone(gv,sh,hz);ctx.fill();
+          if(fl==='tea'){                                                         /* 茶畑：斜面に沿って茶の木の畝が並び、防霜ファンの柱が立つ */
+            if(zs<320){ctx.strokeStyle=tone(mix3([3,7,5],[36,74,38],A),sh,hz);ctx.lineWidth=Math.max(1,0.55*f/Math.max(zs,6));ctx.beginPath();
+              for(let r=1;r<=7;r++){const t=r/8;ctx.moveTo(PX(Xb+sd*hA*sl*t,z0),PY(hA*t,z0));ctx.lineTo(PX(Xb+sd*hB*sl*t,z1),PY(hB*t,z1));}ctx.stroke();}
+            if(jt%4===0&&zs>5&&zs<260){const t=0.5+0.3*hash(jt*1.7+sd),xf=Xb+sd*hA*sl*t,yf=hA*t,fx=PX(xf,zs),fy=PY(yf+6.5,zs),fr=0.6*f/zs,a=tt*8+jt;
+              ctx.strokeStyle=amb([30,32,34],[182,186,190]);ctx.lineWidth=Math.max(1,0.13*f/zs);ctx.beginPath();ctx.moveTo(fx,PY(yf,zs));ctx.lineTo(fx,fy);ctx.stroke();
+              ctx.lineWidth=Math.max(1,0.11*f/zs);ctx.beginPath();ctx.moveTo(fx-fr*Math.cos(a),fy-fr*0.35*Math.sin(a));ctx.lineTo(fx+fr*Math.cos(a),fy+fr*0.35*Math.sin(a));ctx.stroke();}
+            continue;
+          }
+          if(fl==='orch'){                                                        /* みかん畑：段々に植えた丸い木。近くでは実の色が見える */
+            if(zs<300)for(let r=1;r<=3;r++)for(let i=0;i<3;i++){const hh=hash(jt*3.7+r*5.1+i*9.3+sd),zc=zs+SG*(i+hh)/3;if(zc<3)continue;const t=(r-0.3+0.3*hh)/3.3,hc=hA+(hB-hA)*(zc-zs)/SG,x=PX(Xb+sd*hc*sl*t,zc),y=PY(hc*t+0.9,zc),rr2=1.25*f/zc;
+              crown(x,y,rr2,(hh*3)|0,hz);if(zc<110&&A>0.2){ctx.fillStyle='rgba(240,150,40,'+(0.85*A).toFixed(2)+')';for(let q=0;q<4;q++)ctx.fillRect(x+rr2*(hash(q*3.1+i+jt)-0.5)*1.3,y+rr2*(hash(q*5.7+r+jt)-0.5)*1.1,Math.max(1,rr2*0.14),Math.max(1,rr2*0.14));}}
+            continue;
+          }
           if(zs<520){                                                             /* 稜線に並ぶ樹冠 */
             for(let i=0;i<4;i++){const hh=hash(jt*3.1+i*7.7+sd),zc=zs+SG*(i+hh)/4;if(zc<3)continue;const hc=hA+(hB-hA)*(zc-zs)/SG;if(hc<1.5)continue;
               crown(PX(Xb+sd*hc*1.1,zc),PY(hc+0.6+hh,zc),(2.3+1.4*hh)*f/zc,stand(s0,sd,hh),hz);}
@@ -1873,12 +1972,64 @@ const scene=(function(){
         ctx.fillStyle=ac(wc,0.86);ctx.fillRect(x0+pw*0.08,yT+ph*0.44,pw*0.84,ph*0.035);                  /* 1階と2階の境の帯 */
       }
     };
+    /* 地域らしい建物 */
+    const spAt=(sB,sd,jb)=>{const sp=regAt(sB).sp;if(!sp)return null;const cp=cyc(sB);for(const p of sp)if(cp>=p[1]&&cp<p[2]&&(!p[4]||p[4]===sd)&&hash(jb*6.7+sd*2.9+p[1])<p[3])return p[0];return null;};
+    const special=(kd,sd,jb,z)=>{
+      const g=hash(jb*4.9+sd*3.1),g2=hash(jb*7.3+sd*5.7),side=(wd,setb)=>sd<0?-(9.5+setb+wd):27+setb;
+      if(kd==='wh'){                                                               /* 物流倉庫：大きな箱形、上端に色帯、トラックの着く開口が並ぶ */
+        const wd=46+g*26,ht=13+g2*8,dep=21,X0=side(wd,14+g2*26),Xs=sd<0?X0+wd:X0,wc=[226,228,228],bc=SHOPC[(g*SHOPC.length)|0],sk2=0.4+0.6*A;
+        wall(Xs,0,ht,z,z+dep,ac(wc,0.72));wall(Xs,ht-2.2,ht-0.6,z,z+dep,rgb(bc,sk2*0.75));face(X0,X0+wd,0,ht,z,ac(wc,1));face(X0,X0+wd,ht-2.2,ht-0.6,z,rgb(bc,sk2));
+        const x0=PX(X0,z),pw=PX(X0+wd,z)-x0,y0=PY(4.6,z),ph=PY(1.2,z)-y0,n=Math.max(3,Math.round(wd/7));
+        if(ph>2&&z<320){ctx.fillStyle=amb([6,7,9],[52,58,66]);for(let i=0;i<n;i++)ctx.fillRect(x0+pw*(i+0.2)/n,y0,pw*0.6/n,ph);
+          ctx.fillStyle=ac([150,154,158],1);ctx.fillRect(x0,PY(5.3,z),pw,Math.max(1,PY(4.9,z)-PY(5.3,z)));
+          if(ltK>0.15){ctx.fillStyle='rgba(255,236,200,'+(0.35*ltK).toFixed(2)+')';for(let i=0;i<n;i++)if(hash(jb+i*3.3)<0.5)ctx.fillRect(x0+pw*(i+0.2)/n,y0,pw*0.6/n,ph);}}
+      }else if(kd==='saw'){                                                        /* のこぎり屋根の織物工場 */
+        const n=3+((g*3)|0),tw=7.5,wd=n*tw,eh=5.2,rh=8.3,dep=20,X0=side(wd,10+g2*22),Xs=sd<0?X0+wd:X0,wc=[178,172,160],pts=[[X0,0,z],[X0,eh,z]];
+        for(let i=0;i<n;i++){pts.push([X0+i*tw+0.2,rh,z]);pts.push([X0+(i+1)*tw,eh,z]);}pts.push([X0+wd,0,z]);
+        wall(Xs,0,eh,z,z+dep,ac(wc,0.7));q3(pts,ac(wc,1));
+        if(z<260){for(let i=0;i<n;i++)q3([[X0+i*tw+0.2,eh+0.5,z],[X0+i*tw+0.2,rh-0.3,z],[X0+i*tw+2.1,rh-1.1,z],[X0+i*tw+2.1,eh+0.5,z]],ltK>0.15&&hash(jb+i)<0.4?litW:amb([10,13,18],[70,84,98]));
+          face(X0+wd*0.4,X0+wd*0.6,0,3.4,z,ac([92,96,100],1));face(X0,X0+wd,eh-0.25,eh,z,ac(wc,0.8));}
+      }else if(kd==='plant'){                                                      /* 工場：建屋とタンク、紅白の高い煙突から蒸気が流れる */
+        const setb=40+g*70,wd=40+g2*30,ht=14+g*10,X0=side(wd,setb),Xs=sd<0?X0+wd:X0,wc=[170,174,172],cX=X0+wd*(0.25+0.5*g2),chH=55+g*45,zc=z+12,xa=PX(cX-1.4,zc),xb=PX(cX+1.4,zc),xm=(xa+xb)/2;
+        for(let i=0;i<7;i++){const ya=PY(chH*(i+1)/7,zc),yb=PY(chH*i/7,zc),tp=1-0.28*(i+0.5)/7;ctx.fillStyle=(i&1)?ac([228,228,224],1):ac([198,62,48],1);ctx.fillRect(xm-(xb-xa)/2*tp,ya,(xb-xa)*tp,yb-ya+0.6);}
+        {const py=PY(chH,zc),sc=f/zc,va=(0.5*A+0.1)*(1-0.4*rain),dr=g2>0.5?1:-1;
+         for(let i=0;i<9;i++){const u=(tt*0.05+i/9+g)%1,r=(4+30*u)*sc,dx=(3+95*u)*sc*dr*0.6,dy=-(3+34*Math.sqrt(u))*sc;ctx.globalAlpha=va*(1-u*u);ctx.drawImage(steamSp(),xm+dx-r,py+dy-r,2*r,2*r);}
+         ctx.globalAlpha=1;if(NL>0.4&&Math.sin(tt*2.6+jb)>0)glow(xm,py,Math.max(0.8,0.5*sc),'#ff4030','rgba(255,50,30,0.2)');}
+        wall(Xs,0,ht,z,z+20,ac(wc,0.7));face(X0,X0+wd,0,ht,z,ac(wc,1));face(X0,X0+wd,ht*0.62,ht*0.7,z,ac([120,128,136],1));
+        for(let i=0;i<2;i++){const tX=(sd<0?X0+wd+3:X0-12.6)+i*5.2,th=9+3*g,x0=PX(tX,z+2),x1=PX(tX+4.4,z+2);face(tX,tX+4.4,0,th,z+2,ac([208,210,206],1));
+          ctx.fillStyle=ac([192,194,190],1);ctx.beginPath();ctx.ellipse((x0+x1)/2,PY(th,z+2),(x1-x0)/2,(x1-x0)*0.18,0,Math.PI,0);ctx.fill();}
+      }else if(kd==='dan'){                                                        /* 団地：同じ形の5階建てが並ぶ */
+        for(let r=1;r>=0;r--){const wd=38,fl=5,ht=fl*2.9+1,X0=side(wd,12+r*30+g*6),Xs=sd<0?X0+wd:X0,wc=HWALL[((g*3)|0)%HWALL.length],zz=z+r*3;
+          wall(Xs,0,ht,zz,zz+9,ac(wc,0.7));face(X0,X0+wd,0,ht,zz,ac(wc,1));face(X0+wd*0.45,X0+wd*0.55,ht,ht+2.2,zz,ac([200,200,196],1));
+          const x0=PX(X0,zz),y0=PY(ht,zz),pw=PX(X0+wd,zz)-x0,ph=PY(0.4,zz)-y0,chh=ph/fl,un=8,cw=pw/un;
+          if(chh>2&&z<280){for(let fr=0;fr<fl;fr++){ctx.fillStyle=ac(wc,0.84);ctx.fillRect(x0,y0+chh*(fr+0.7),pw,chh*0.3);
+            for(let u=0;u<un;u++){const lit=ltK>0.15&&hash(jb*7+sd+fr*13+u*31+r)<0.34;if(!lit&&A<0.15)continue;ctx.fillStyle=lit?litW:glassD;ctx.fillRect(x0+cw*(u+0.16),y0+chh*(fr+0.18),cw*0.68,chh*0.5);}}
+            ctx.fillStyle=ac(wc,0.9);for(let u=2;u<un;u+=4)ctx.fillRect(x0+cw*u-cw*0.12,y0,cw*0.24,ph);}}
+      }else if(kd==='gh'){                                                         /* ビニールハウス：かまぼこ形が並ぶ */
+        const n=3+((g*3)|0),tw=6.5,dep=22,X0=side(n*tw,6+g2*20),hc=amb([30,33,36],[228,234,234]),hc2=amb([22,25,28],[198,206,208]);
+        for(let i=sd<0?0:n-1;sd<0?i<n:i>=0;i+=sd<0?1:-1){const xa=X0+i*tw,xm=xa+tw/2,x0=PX(xa,z),x1=PX(xa+tw,z),yb=PY(0,z);
+          q3([[xa,0,z],[xm,2.9,z],[xm,2.9,z+dep],[xa,0,z+dep]],hc2);q3([[xa+tw,0,z],[xm,2.9,z],[xm,2.9,z+dep],[xa+tw,0,z+dep]],hc2);
+          ctx.fillStyle=hc;ctx.beginPath();ctx.ellipse((x0+x1)/2,yb,(x1-x0)/2,yb-PY(2.9,z),0,Math.PI,0);ctx.fill();}
+      }
+    };
+    /* 並走する高架の線路と、走り抜ける列車 */
+    const railway=(sd,sB,z,rw)=>{
+      const X=sd<0?-52:46,Xf=X-sd*0.3,pc=amb([22,23,25],[168,168,162]),cb=Math.floor(sB/CYC)*CYC,span=rw[1]-rw[0]+1900,sT=cb+rw[0]-700+((tt*72+cb*0.37)%span),za=Math.max(z,2),zb=z+25;
+      wall(X,0,7.6,z+10,z+12.4,amb([16,17,19],[140,140,134]));wall(X,7.6,9.0,za,zb,pc);
+      const ta=Math.max(sB,sT-400),tb=Math.min(sB+25,sT);
+      if(tb>ta){const t0=Math.max(ta-pos,2),t1=tb-pos;if(t1>t0){wall(Xf,9.2,12.5,t0,t1,amb([34,36,40],[236,238,240]));wall(Xf,11.0,11.7,t0,t1,amb([10,12,16],[40,50,62]));wall(Xf,10.4,10.6,t0,t1,amb([12,18,30],[52,92,160]));
+        if(ltK>0.1)wall(Xf,11.05,11.65,t0,t1,'rgba(255,238,200,'+(0.5*NL).toFixed(2)+')');}}
+      wall(X,9.0,9.9,za,zb,amb([24,26,28],[192,194,190]));
+      if(z>3&&((sB/25)&1)===0){ctx.strokeStyle=amb([24,26,28],[120,124,128]);ctx.lineWidth=Math.max(1,0.2*f/z);ctx.beginPath();ctx.moveTo(PX(X,z),PY(9,z));ctx.lineTo(PX(X,z),PY(15.4,z));ctx.lineTo(PX(X+sd*3,z),PY(15.4,z));ctx.stroke();}
+    };
     for(let jb=Math.floor((pos+380)/25);jb*25-pos>10;jb--){
       const z=jb*25-pos,sB=jb*25,U=urb(sB);if(sec(Math.floor(jb*6.25))||river(sB-22)||river(sB+12)||river(sB+42))continue;
       for(let sd=-1;sd<=1;sd+=2){
         if(watAt(sd,sB))continue;
         const h1=hash(jb*2.13+sd),h2=hash(jb*3.7+sd*5),h3=hash(jb*5.9+sd*11);
+        {const rw=regAt(sB).rw,cp=cyc(sB);if(rw&&rw[2]===sd&&cp>=rw[0]&&cp<rw[1]){railway(sd,sB,z,rw);continue;}}
         if(hill(sd,sB+10)>1.5||(sd<0&&(icAt(sB-20)||icAt(sB+45))))continue;         /* 山の斜面と、インターチェンジの左側には建てない */
+        {const kd=spAt(sB,sd,jb);if(kd){special(kd,sd,jb,z);continue;}}
         if(hash(jb*8.3+sd*1.7)<ss(0.6,0.92,U)){                                    /* 都会に近いほどビルが増え、背も高くなる */
           if(h1<0.2)continue;
           const wd=14+h2*22,ht=(18+h1*h3*85)*(0.3+0.7*ss(0.6,1,U)),setb=12+h3*50,dep=14+h2*10,X0=sd<0?-(9.5+setb+wd):27+setb,Xs=sd<0?X0+wd:X0,ty=(hash(jb*9.7+sd*3)*4)|0,bc=BD[(h2*3)|0],fh=ty===3?3:3.5;
@@ -2100,19 +2251,20 @@ const scene=(function(){
         const rc=sh3(GR,GR2,GRd,b,k);wall(-8.2,0.62,0.69,z0,z1,rc);wall(-8.2,1.0,1.08,z0,z1,rc);
         if(zs>1.3)wall(-8.2,0.25,1.08,z0,z0+0.1,rc);
         if(rv.t===1&&!(j&1)){                                                      /* トラス橋：両側の斜材・上弦材と、頭上の横梁 */
-          const tc=amb([15,21,25],[126,168,184]),za=Math.max(zs,1.4),zb=zs+8,Yt=8.4;
+          /* 鋼のトラス：区間ごとに水色か赤さび色の塗装。部材は細めにして、頭上を覆って見えないようにする */
+          const tc=(regI(j*4)&1)?amb([20,12,10],[168,84,60]):amb([13,18,24],[112,146,178]),za=Math.max(zs,1.4),zb=zs+8,Yt=9.2;
           ctx.strokeStyle=tc;ctx.lineCap='butt';
           for(const Xt of [-8.7,6.7]){
-            ctx.lineWidth=clamp(0.42*f/Math.max(zs,2),1,H*0.04);ctx.beginPath();
+            ctx.lineWidth=clamp(0.34*f/Math.max(zs,2),1,H*0.022);ctx.beginPath();
             if(zs>1.4){ctx.moveTo(PX(Xt,zs),PY(0,zs));ctx.lineTo(PX(Xt,zs),PY(Yt,zs));}
             ctx.moveTo(PX(Xt,za),PY(Yt,za));ctx.lineTo(PX(Xt,zb),PY(Yt,zb));
-            if(zs>1.4){const up=(j>>1)&1;ctx.moveTo(PX(Xt,zs),PY(up?0.6:Yt,zs));ctx.lineTo(PX(Xt,zb),PY(up?Yt:0.6,zb));}
+            if(zs>1.4&&zs<170){const up=(j>>1)&1;ctx.moveTo(PX(Xt,zs),PY(up?0.6:Yt,zs));ctx.lineTo(PX(Xt,zb),PY(up?Yt:0.6,zb));}
             ctx.stroke();
           }
-          if(zs>1.4){ctx.lineWidth=clamp(0.38*f/zs,1,H*0.04);ctx.beginPath();ctx.moveTo(PX(-8.7,zs),PY(Yt,zs));ctx.lineTo(PX(6.7,zs),PY(Yt,zs));ctx.stroke();}
+          if(zs>6&&zs<110){ctx.lineWidth=clamp(0.3*f/zs,1,H*0.018);ctx.beginPath();ctx.moveTo(PX(-8.7,zs),PY(Yt,zs));ctx.lineTo(PX(6.7,zs),PY(Yt,zs));ctx.stroke();}
         }
       }else if(kind===1){
-        if(zn!==2&&zs>1.3&&!watAt(-1,j*4)){                                        /* 沿道の植え込みと並木（水辺では視界を開ける） */
+        if(zn!==2&&zs>1.3&&!watAt(-1,j*4)&&!fldAt(j*4)&&vn(j/45+3.3)>0.52){          /* 沿道の植え込みと並木：ところどころにまとまって現れる（水辺や田畑のわきでは視界を開ける） */
           const ha=2.2+2.6*vn(j/4+5),hb=2.2+2.6*vn((j+1)/4+5);
           wallT(-10.5,ha*0.7,hb*0.7,z0,z1+0.3,sh3([5,9,8],[26,46,31],[32,56,37],b*0.8,0.86+0.22*vn(j/3+9)));
           if(zs<260){const hz=clamp(zs/1000,0,1)*0.6;for(let i=0;i<2;i++){const hh=hash(j*3.3+i*5.1),zc=zs+2*i+2*hh,hc=ha+(hb-ha)*(zc-zs)/4;if(zc>3)crown(PX(-11.2-hh,zc),PY(hc*(0.62+0.2*hh),zc),hc*(0.5+0.12*hh)*f/zc,(hh*3)|0,hz);}}
@@ -2120,7 +2272,8 @@ const scene=(function(){
         wall(-8.2,0.45,0.82,z0,z1,sh3(GR,GR2,GRd,b,k));
         if(near){wall(-8.2,0.62,0.65,z0,z1,'rgba(0,0,0,0.3)');if(zs>1.3)wall(-8.22,0,0.8,z0,z0+0.14,sh3([30,32,34],[90,94,98],[150,154,158],b,1));}
       }else{
-        const hw=kind===0?5:3,hm=hw*0.6;
+        const tall=kind===0&&(regI(j*4)===11||(regI(j*4)===10&&cyc(j*4)>8000)),hw=tall?7:kind===0?5:3,hm=hw*0.6;
+        if(tall){ctx.globalAlpha=0.75;q3w([[-8.2,hw,z0],[-6.6,hw+1.3,z0],[-6.6,hw+1.3,z1],[-8.2,hw,z1]],sh3(WUP,WUP2,WUPd,b,k*1.06));ctx.globalAlpha=1;}   /* 首都圏の高い遮音壁：上端が内側へ張り出す */
         wall(-8.2,0,0.9,z0,z1,sh3(CB,CB2,CBd,b,k));                                                       /* コンクリート壁高欄 */
         wall(-8.2,0.9,hm,z0,z1,sh3(WLO,WLO2,WLOd,b,k));wall(-8.2,hm,hw,z0,z1,sh3(WUP,WUP2,WUPd,b,k));              /* 吸音パネルと透光板 */
         if(near){
