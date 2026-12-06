@@ -158,7 +158,8 @@ button,select{font-family:inherit;color:inherit}
 .rc-led.b.on{fill:var(--blue)}
 .rc-gear{font-size:40px}
 .rc-pk{fill:none;stroke:var(--ink);stroke-width:18}
-.dg-lit.z1,.dg-glow.z1{stroke:var(--green)}
+.dg-lit.z1,.dg-glow.z1{stroke:var(--ink)}
+.rc-arc{fill:none;stroke:var(--chrome-lo);stroke-width:1}
 .dg-lit.z2,.dg-glow.z2{stroke:var(--amber)}
 .dg-lit.z3,.dg-glow.z3{stroke:var(--needle)}
 .rc-spd{font:italic 700 76px var(--f-display);fill:var(--ink);text-anchor:middle;font-variant-numeric:tabular-nums}
@@ -645,15 +646,17 @@ function makeSim(b){
       var ratio=ratioOf(S.gear);
       var wE=S.rpm*Math.PI/30,wW=S.v/b.wheelR*ratio,wRpm=wW*30/Math.PI;
       if(S.clutch||S.blipT>0||S.clT>0){eng=0;S.locked=false;}
-      else if(S.locked){eng=1;if(S.rpm<1450)S.locked=false;}
-      else if(S.sync&&wRpm>1300){                                           /* 変速後：クラッチをつなぎ直し、回転が合ったら直結 */
+      /* ギアが入っている間はアイドリング回転まで直結のまま（エンジンブレーキが効き、アイドリングでゆっくり進む）。
+         それより回転が落ちるときだけ、エンストしないようクラッチが切れる */
+      else if(S.locked){eng=1;if(S.rpm<b.idle*0.78)S.locked=false;}
+      else if(S.sync&&wRpm>b.idle*0.8){                                           /* 変速後：クラッチをつなぎ直し、回転が合ったら直結 */
         S.reT+=h;eng=Math.min(1,S.reT/0.14);
         if(Math.abs(S.rpm-wRpm)<40){S.locked=true;S.sync=false;}
       }
       else{
         var lo=lLo+S.thr*b.launchK;
         eng=smooth(lo,lo+1400,S.rpm);
-        if(wRpm>S.rpm-300)eng=Math.max(eng,smooth(1500,1900,wRpm));
+        if(wRpm>S.rpm-300)eng=Math.max(eng,smooth(b.idle*0.72,b.idle*0.92,wRpm));     /* 惰性で転がり出したら、アイドリング付近でつながる */
         S.sync=false;
         if(eng>0.9&&Math.abs(S.rpm-wRpm)<40)S.locked=true;
       }
@@ -817,7 +820,7 @@ function buildRace(host,b){
   h+='<path id="rcGlow" class="dg-glow z1" d="'+D+'" filter="url(#rcB)" stroke-dasharray="0 999"/>'
     +'<g mask="url(#rcM)"><path class="dg-track" d="'+D+'"/><path id="rcRedT" class="dg-redt" d="'+D+'"/>'
     +'<path id="rcLit" class="dg-lit z1" d="'+D+'" stroke-dasharray="0 999"/><path id="rcPeak" class="rc-pk" d="'+D+'" stroke-dasharray="3 9999"/></g>'
-    +'<g id="rcNums"></g><text class="dg-unit" x="374" y="22">×1000 r/min</text>'
+ +'<g id="rcNums"></g><text class="dg-unit" x="340" y="66">×1000 r/min</text>'
     +'<text class="rc-spd" id="rcSpd" x="215" y="150">0</text><text class="dg-kmh" x="290" y="150">km/h</text>'
     +'<rect class="dg-box" x="189" y="158" width="52" height="43" rx="8"/><text class="dg-gear rc-gear n" id="rcGear" x="214" y="194">N</text>'
     +'<rect class="rc-slot" x="84" y="132" width="52" height="8" rx="2"/><rect id="rcGp" class="rc-gpos" x="110" y="132" width="0" height="8"/><rect id="rcGn" class="rc-gneg" x="110" y="132" width="0" height="8"/>'
@@ -837,9 +840,15 @@ function buildRace(host,b){
   for(let k=0;k<=b.tachMax/1000;k+=2){
     const f=k*1000/b.tachMax,a=at(f-0.004),c=at(f+0.004),pp=at(f);
     let tx=c.x-a.x,ty=c.y-a.y;const ln=Math.hypot(tx,ty)||1;tx/=ln;ty/=ln;
-    nh+='<text class="dg-num'+(k*1000>=b.redline?' hot':'')+'" x="'+(pp.x-ty*21).toFixed(1)+'" y="'+(pp.y+tx*21+4.5).toFixed(1)+'">'+k+'</text>';
+    nh+='<text class="dg-num'+(k*1000>=b.redline?' hot':'')+'" x="'+(pp.x+ty*22).toFixed(1)+'" y="'+(pp.y-tx*22+4.5).toFixed(1)+'">'+k+'</text>';
   }
-  q('rcNums').innerHTML=nh;
+  /* 数字とバーのあいだを、バーに沿って走る目盛り線（1000rpmごとに短い刻み） */
+  let ap='';
+  for(let i=0;i<=64;i++){const f=i/64,a=at(f-0.004),c=at(f+0.004),pp=at(f);let tx=c.x-a.x,ty=c.y-a.y;const ln=Math.hypot(tx,ty)||1;tx/=ln;ty/=ln;
+    ap+=(i?'L':'M')+(pp.x+ty*12.5).toFixed(1)+','+(pp.y-tx*12.5).toFixed(1);}
+  for(let k=0;k<=b.tachMax/1000;k++){const f=k*1000/b.tachMax,a=at(f-0.004),c=at(f+0.004),pp=at(f);let tx=c.x-a.x,ty=c.y-a.y;const ln=Math.hypot(tx,ty)||1;tx/=ln;ty/=ln;
+    const t1=k%2?10.5:9.5;ap+='M'+(pp.x+ty*t1).toFixed(1)+','+(pp.y-tx*t1).toFixed(1)+'L'+(pp.x+ty*12.5).toFixed(1)+','+(pp.y-tx*12.5).toFixed(1);}
+  q('rcNums').innerHTML='<path class="rc-arc" d="'+ap+'"/>'+nh;
   return {race:true,host:host,len:L,lit:lit,glow:q('rcGlow'),peak:q('rcPeak'),leds:[].slice.call(host.querySelectorAll('.rc-led')),gear:q('rcGear'),
           spd:q('rcSpd'),up:q('rcUp'),dn:q('rcDn'),warn:q('rcWarn'),gp:q('rcGp'),gn:q('rcGn'),gt:q('rcG2'),thr:q('rcThr'),brk:q('rcBrk'),clk:q('rcClk'),tmp:q('rcTmp'),trip:q('rcTrip')};
 }
@@ -1118,19 +1127,26 @@ const scene=(function(){
   const PX=(X,z)=>cx+(X+offAt(z))*f/z;
   function offYAt(z){const i=z/DZ;if(i>=NZ-1)return offY[NZ-1];if(i<=0)return 0;const k=i|0,fr=i-k;return offY[k]+(offY[k+1]-offY[k])*fr;}
   const PY=(Y,z)=>hy+(CH-Y-offYAt(z))*f/z;
-  const ZL=3000,zone=s=>((Math.floor(s/ZL)%3)+3)%3;                          /* 0:都会 1:地方の街 2:山間部 */
-  function wZone(zn,s){const c=((s%(3*ZL))+3*ZL)%(3*ZL),cd=((c-(zn+0.5)*ZL+4.5*ZL)%(3*ZL))-1.5*ZL;return clamp(1-Math.max(0,Math.abs(cd)-ZL/2)/300,0,1);}
+  /* 12kmで一巡：都会(0-3km) → 地方の街(3-6km) → 山間部(6-9km、トンネル6.8-8.0km) → 地方の街(9-12km) → 都会…
+     街の密度は「都会の中心からの距離」でなめらかに変わる（urb: 1=都会の中心 … 0=山の中） */
+  const CYC=12000,cyc=s=>((s%CYC)+CYC)%CYC,zone=s=>{const c=cyc(s);return c<3000?0:c<6000?1:c<9000?2:1;};
+  const urb=s=>{const d=Math.abs(cyc(s)-1500);return ss(4800,1200,Math.min(d,CYC-d));};
+  /* 川と橋（1巡の中の位置・川幅・橋の形式 0:桁橋 1:トラス橋） */
+  const RIV=[{s:1360,w:90,t:0},{s:4300,w:230,t:0,rail:1},{s:10220,w:170,t:1}];
+  const river=s=>{const c=cyc(s);for(const r of RIV)if(c>=r.s&&c<r.s+r.w)return r;return null;};
+  /* トンネル断面：側壁は2.4mまで垂直、その上が半円に近いアーチ */
+  const AX=-0.9,AR=7.3,AY=2.4,AH=5,ARC=[0,22,45,68,90,112,135,158,180].map(d=>[Math.cos(d*Math.PI/180),Math.sin(d*Math.PI/180)]),ASH=[1.3,1.12,0.95,0.84,0.84,0.95,1.12,1.3];
   const lampSp=s=>{const zn=zone(s);return zn===0?40:zn===1?80:0;};          /* 山間部は照明なし */
   const lampOn=jp=>{const sp=lampSp(jp*40);return sp>0&&(jp*40)%sp===0;};
   function lampD(s){const sp=lampSp(s);if(!sp)return 99;const d=((s%sp)+sp)%sp;return Math.min(d,sp-d);}
   const kindAt=j=>{const zn=zone(j*4),sub=((Math.floor(j/60)%4)+4)%4;return zn===0?(sub<3?0:2):zn===1?(sub<2?2:1):1;};
   /* 山間部の道路脇の山の高さ(m)：谷あいでは開け、トンネルの前後では山が立ち上がる */
   function hill(sd,s){
-    const zw=wZone(2,s);if(zw<=0)return 0;
-    const m=((s%9000)+9000)%9000,d=m<6800?6800-m:m>=8000?m-8000:0,o=sd<0?17.3:91.7;
+    const zw=1-ss(0.02,0.3,urb(s));if(zw<=0)return 0;
+    const m=cyc(s),d=m<6800?6800-m:m>=8000?m-8000:0,o=sd<0?17.3:91.7;
     return Math.max(30*ss(0.3,0.68,vn(s/240+o))*(0.55+0.45*vn(s/70+o*2.1)),36*ss(0,1,1-d/260))*zw;
   }
-  const sec=j=>{const m=((j%2250)+2250)%2250;return m>=1700&&m<2000;};       /* トンネル区間（4m単位、山間部の中） */
+  const sec=j=>{const m=((j%3000)+3000)%3000;return m>=1700&&m<2000;};       /* トンネル区間（4m単位、山間部の中） */
   const skyl=[];for(let i=0;i<44;i++){const l=[];for(let n=0;n<5;n++)l.push([hash(i*9+n),0.15+0.8*hash(i*4+n*7)]);skyl.push({x:i/44,w:0.012+0.02*hash(i+50),h:0.3+0.7*hash(i+90)*hash(i+17),l:l});}
   const BCOL=['#0a0d15','#0c0f17','#0e1016'],BILL=['#c9412c','#2c74c4','#d8d2c0','#2a9c60'];
   function bandZ(X0,X1,Y,fill,za,zb){
@@ -1181,6 +1197,12 @@ const scene=(function(){
   function crown(x,y,r,v,hz){
     if(r<1)return;const t=SPT[Math.min(5,Math.round(hz/0.12))*5+v];
     if(v>=3)ctx.drawImage(t,x-r*0.95,y-r*2.3,r*1.9,r*3.4);else ctx.drawImage(t,x-r*1.2,y-r*1.3,r*2.4,r*2.65);
+  }
+  /* トンネル断面の輪郭（g:外側への広げ幅、cx0:中心、sc:大きさの比） */
+  function archPath(z,g,cx0,sc){
+    const R=(AR+g)*sc,Hh=(AH+g)*sc,Y0=AY*sc;ctx.beginPath();ctx.moveTo(PX(cx0+R,z),PY(0,z));
+    for(let i=0;i<=16;i++){const a=Math.PI*i/16;ctx.lineTo(PX(cx0+R*Math.cos(a),z),PY(Y0+Hh*Math.sin(a),z));}
+    ctx.lineTo(PX(cx0-R,z),PY(0,z));ctx.closePath();
   }
   function face(X0,X1,Y0,Y1,z,fill){
     const x0=PX(X0,z),x1=PX(X1,z),y0=PY(Y1,z),y1=PY(Y0,z);
@@ -1333,8 +1355,8 @@ const scene=(function(){
     else{const g=ctx.createLinearGradient(0,-gh*0.5,0,hym);g.addColorStop(0,rgb(skM,1));g.addColorStop(1,rgb(skH,1));ctx.fillStyle=g;ctx.fillRect(-gw,-gh,2*gw,gh+hym);}
     ctx.fillStyle=tun?'#17150f':amb([12,13,16],[86,88,92],1-0.32*wet);ctx.fillRect(-gw,hym,2*gw,gh);
     /* 山間部：後ろへ遠ざかる山の斜面と、抜けてきたトンネルの山 */
-    if(!tun&&wZone(2,pos)>0){
-      const fc=amb([4,8,7],[38,70,43]),sd=sg<0?-1:1,Xb=sd<0?-10.5:22,m=((pos%9000)+9000)%9000,dx=m-8000;
+    if(!tun&&urb(pos)<0.3){
+      const fc=amb([4,8,7],[38,70,43]),sd=sg<0?-1:1,Xb=sd<0?-10.5:22,m=cyc(pos),dx=m-8000;
       if(dx>6&&dx<700){
         ctx.fillStyle=fc;ctx.fillRect(mx(-300,dx),my(58,dx),mx(300,dx)-mx(-300,dx),my(0,dx)-my(58,dx));
         ctx.fillStyle=amb([7,8,10],[112,113,108]);ctx.fillRect(mx(-11.6,dx),my(9.8,dx),mx(23.6,dx)-mx(-11.6,dx),my(0,dx)-my(9.8,dx));
@@ -1458,7 +1480,7 @@ const scene=(function(){
     const shake=reduce?0:(Math.sin(tt*23)+Math.sin(tt*14.7))*0.0016*H*sp*sp+bY;
     cx=W/2;hy=H*0.42+f*Math.tan((reduce?0:pitch)*0.01745)+shake;
     vibA=reduce?0:H*(0.0003+0.0009*sp);     /* 車体の微振動：エンジン回転と速度に比例 */
-    const n0=Math.floor((pos+1.3-8000)/9000)+1,tS=6800+9000*n0-pos,tza=Math.max(1.3,tS),tzb=Math.min(400,tS+1200),hasT=tza<tzb;
+    const n0=Math.floor((pos+1.3-8000)/CYC)+1,tS=6800+CYC*n0-pos,tza=Math.max(1.3,tS),tzb=Math.min(400,tS+1200),hasT=tza<tzb;
 
     ctx.setTransform(1,0,0,1,0,0);
     ctx.translate(cx,hy);ctx.rotate(roll+buf);ctx.translate(-cx,-hy);
@@ -1471,7 +1493,7 @@ const scene=(function(){
     const inTun=sec(Math.floor(pos/4));rainAud=inTun?0:rain;tunG=inTun?1:0;
     const sunEl=62*Math.sin(Math.PI*(hour-6)/12),mhh=(hour+12)%24,moonEl=46*Math.sin(Math.PI*(mhh-6.5)/11),dl=clamp((sunEl+7)/17,0,1);
     A=dl*dl*(3-2*dl)*(1-0.4*cloud)+(moonEl>3?0.03*(1-cloud):0);NL=1-A;lampLv=clamp((0.42-A)/0.2,0,1);
-    const uw=wZone(0,pos+150),tw=wZone(1,pos+150),mwt=wZone(2,pos+150),cz=uw+0.45*tw,cg=cz*NL;
+    const Uc=urb(pos+150),uw=ss(0.55,1,Uc),tw=ss(0.08,0.5,Uc)*(1-uw),mwt=1-ss(0,0.5,Uc),cz=uw+0.45*tw,cg=cz*NL;
     /* 空：太陽高度で色を決め、雲量ぶん灰色に寄せる。街の上は夜でも少し明るい */
     const sk=skyAt(sunEl),gl=0.1+0.9*A,gy=[132*gl,138*gl,148*gl],cm=cloud*0.85;
     const cTop=mix3(sk[0],gy,cm),cMid=mix3(sk[1],gy,cm),cHor=mix3(mix3(sk[2],[78,56,70],cg*clamp(1-A*3,0,1)*0.8),gy,cm);
@@ -1527,7 +1549,7 @@ const scene=(function(){
     ctx.fillStyle=amb([5,6,7],[66,80,60]);ctx.fillRect(-W,hy,3*W,2*H);
     tintCrowns(((A*24)|0)+'|'+(cHor[0]>>3)+'|'+(cHor[1]>>3)+'|'+(cHor[2]>>3),(1-A)*0.95,cHor);
     /* 山間部：トンネルの抜ける山と、道路脇の山。斜面は道路から外へ立ち上がり、手前は樹冠が見え、遠くは霞む */
-    if(wZone(2,pos)>0||wZone(2,pos+900)>0){
+    if(urb(pos)<0.3||urb(pos+900)<0.3){
       const fd=mix3([4,8,7],[28,52,33],A),fa=mix3([4,8,7],[42,72,45],A),gv=mix3([5,9,7],[62,88,52],A),hzK=0.5+0.45*cloud+0.3*rain;
       const tone=(b,sh,hz)=>rgb(mix3([b[0]*sh,b[1]*sh,b[2]*sh],cHor,hz),1);
       const stand=(s,sd,h)=>vn(s/55+sd*13.3)>0.58?3+(h>0.5?1:0):(h*3)|0;       /* 杉・檜の植林はまとまって現れる */
@@ -1549,7 +1571,7 @@ const scene=(function(){
       const SG=12,jt0=Math.floor(pos/SG);
       for(let jt=jt0+75;jt>=jt0;jt--){
         const s0=jt*SG,zs=s0-pos,z0=Math.max(zs,1.4),z1=zs+SG+0.7;if(z1<=1.6)continue;
-        const m=((s0%9000)+9000)%9000;if(m>=6800&&m<8000-SG)continue;
+        const m=cyc(s0);if(m>=6800&&m<8000-SG)continue;
         for(let sd=-1;sd<=1;sd+=2){
           const hA=hill(sd,s0),hB=hill(sd,s0+SG);if(hA<0.6&&hB<0.6)continue;
           const Xb=sd<0?-10.5:22,hz=clamp(zs/1000,0,1)*hzK,sh=0.86+0.26*vn(jt/5+sd*3.7),nearK=clamp((200-zs)/60,0,1);
@@ -1573,6 +1595,30 @@ const scene=(function(){
           }
         }
       }
+    }
+    /* 川：水面は路面より2mあまり低い。奥の岸の護岸、砂州、並行する鉄道のトラス橋を描き、手前の地面で水面の手前側を隠す */
+    for(let cb=Math.floor(pos/CYC)*CYC;cb<=pos+900;cb+=CYC)for(const r of RIV){
+      const z0=cb+r.s-pos,z1=z0+r.w;if(z1<1.6||z0>900)continue;
+      const za=Math.max(z0,1.5),zc=Math.min(z1,za+396),yF=PY(-2.2,zc),yN=Math.min(PY(-2.2,za),H*3);
+      /* 水面：遠くは空を映して明るく、手前ほど深い色。さざ波の筋が流れていく */
+      const wg=ctx.createLinearGradient(0,yF,0,yN),wFar=mix3(mix3([9,12,18],[104,138,156],A),cHor,0.4),wNr=mix3(mix3([4,7,11],[34,66,86],A),cHor,0.12);
+      wg.addColorStop(0,rgb(wFar,1));wg.addColorStop(0.35,rgb(mix3(wFar,wNr,0.7),1));wg.addColorStop(1,rgb(wNr,1));
+      bandZ(-700,700,-2.2,wg,za,zc);if(z1>zc)face(-700,700,-2.2,0,zc,rgb(wFar,1));
+      const rp='rgba(235,244,250,'+(0.05+0.13*A).toFixed(2)+')';
+      for(let i=0;i<22;i++){const zr=z0+hash(i*3.1+r.s)*r.w;if(zr<za+0.5||zr>zc-1)continue;const Xr2=(hash(i*5.7+r.s)-0.5)*520,ln=14+hash(i*7.3)*46;bandZ(Xr2,Xr2+ln,-2.17,rp,zr,zr+0.35+zr*0.004);}
+      if(z0+r.w*0.55>1.6)bandZ(-420,-40,-2.15,amb([11,12,11],[170,166,148]),Math.max(za,z0+r.w*0.55),Math.min(z1,z0+r.w*0.8));   /* 砂州 */
+      face(-700,700,-2.2,-0.9,z1,amb([9,10,10],[142,144,138]));face(-700,700,-0.9,0.2,z1,amb([6,10,8],[84,112,70]));          /* 対岸の護岸と草 */
+      face(-700,700,0.2,3.4,z1+14,amb([6,10,8],[72,100,62]));face(-700,700,3.3,3.6,z1+14,amb([8,11,9],[112,124,96]));        /* 対岸の堤防 */
+      if(r.rail){
+        const Xr=-78,zA=Math.max(1.6,z0-18),zB=z1+18,tc=amb([16,20,24],[120,128,136]);
+        for(let zp=z0+r.w*0.25;zp<z1;zp+=r.w*0.25)if(zp>2)wall(Xr,-2.2,1.6,zp,zp+3.5,amb([9,10,10],[150,150,144]));
+        wall(Xr,1.6,3,zA,zB,tc);
+        ctx.strokeStyle=tc;ctx.lineWidth=Math.max(1,0.5*f/Math.max(za,40));ctx.beginPath();
+        ctx.moveTo(PX(Xr,zA),PY(11,zA));ctx.lineTo(PX(Xr,zB),PY(11,zB));
+        for(let zt=Math.ceil((pos+zA)/14)*14-pos,i=0;zt<zB;zt+=14,i++){ctx.moveTo(PX(Xr,zt),PY(3,zt));ctx.lineTo(PX(Xr,zt),PY(11,zt));if(zt+14<zB){ctx.moveTo(PX(Xr,zt),PY(i&1?3:11,zt));ctx.lineTo(PX(Xr,zt+14),PY(i&1?11:3,zt+14));}}
+        ctx.stroke();
+      }
+      if(z0>1.5){ctx.fillStyle=amb([5,6,7],[66,80,60]);ctx.fillRect(-W,PY(0,z0),3*W,2*H);}
     }
     /* 沿道の建物：都会はオフィス・ガラス張り・マンションなどのビル、地方の街は戸建て・アパート・店舗・倉庫 */
     const ltK=NL*((hour>=17&&hour<23)?1:(hour>=23||hour<5)?0.4:0.7);
@@ -1600,12 +1646,13 @@ const scene=(function(){
       }
     };
     for(let jb=Math.floor((pos+380)/25);jb*25-pos>10;jb--){
-      const z=jb*25-pos,zn=zone(jb*25);if(zn===2||sec(Math.floor(jb*6.25)))continue;
+      const z=jb*25-pos,sB=jb*25,U=urb(sB);if(sec(Math.floor(jb*6.25))||river(sB-22)||river(sB+12)||river(sB+42))continue;
       for(let sd=-1;sd<=1;sd+=2){
         const h1=hash(jb*2.13+sd),h2=hash(jb*3.7+sd*5),h3=hash(jb*5.9+sd*11);
-        if(zn===0){
+        if(hill(sd,sB+10)>1.5)continue;                                            /* 山の斜面には建てない */
+        if(hash(jb*8.3+sd*1.7)<ss(0.6,0.92,U)){                                    /* 都会に近いほどビルが増え、背も高くなる */
           if(h1<0.2)continue;
-          const wd=14+h2*22,ht=18+h1*h3*85,setb=12+h3*50,dep=14+h2*10,X0=sd<0?-(9.5+setb+wd):27+setb,Xs=sd<0?X0+wd:X0,ty=(hash(jb*9.7+sd*3)*4)|0,bc=BD[(h2*3)|0],fh=ty===3?3:3.5;
+          const wd=14+h2*22,ht=(18+h1*h3*85)*(0.3+0.7*ss(0.6,1,U)),setb=12+h3*50,dep=14+h2*10,X0=sd<0?-(9.5+setb+wd):27+setb,Xs=sd<0?X0+wd:X0,ty=(hash(jb*9.7+sd*3)*4)|0,bc=BD[(h2*3)|0],fh=ty===3?3:3.5;
           const rows=Math.min(16,Math.max(2,Math.floor((ht-1)/fh))),lr=(ty===3?0.3:0.22);
           wall(Xs,0,ht,z,z+dep,ac(bc,ty===1?0.5:0.66));
           if(z<200){                                                                 /* 道路側の壁の窓 */
@@ -1640,9 +1687,9 @@ const scene=(function(){
         }else{
           for(let row=1;row>=0;row--){
             const k=hash(jb*4.3+sd*7+row*13.7),g=hash(jb*6.1+sd*3+row*5.3),setb=(row?40:9)+g*(row?30:22);
-            if(k<(row?0.35:0.22))continue;
+            if(hash(jb*7.9+sd*2.3+row*3.1)>(0.07+0.75*ss(0.02,0.5,U))*(row?0.8:1))continue;      /* 山に近いほど家はまばら */
             const side=(wd)=>sd<0?-(9.5+setb+wd):27+setb;
-            if(row||k<0.62){const wd=7.5+g*3;house(side(wd),wd,8+g*2,z,sd,jb*3+row*7+sd);if(g>0.55&&!row){const w2=7+g*2;house(side(w2)+sd*(wd+3.5),w2,8,z+11,sd,jb*5+sd+40);}}
+            if(row||k<0.62||U<0.22){const wd=7.5+g*3;house(side(wd),wd,8+g*2,z,sd,jb*3+row*7+sd);if(g>0.55&&!row){const w2=7+g*2;house(side(w2)+sd*(wd+3.5),w2,8,z+11,sd,jb*5+sd+40);}}
             else if(k<0.74){                                                         /* アパート・団地 */
               const wd=20+g*10,fl=3+((g*3)|0),ht=fl*3+0.6,X0=side(wd),Xs=sd<0?X0+wd:X0,wc=HWALL[(g*HWALL.length)|0];
               wall(Xs,0,ht,z,z+11,ac(wc,0.7));face(X0,X0+wd,0,ht,z,ac(wc,1));face(X0-0.2,X0+wd+0.2,ht,ht+0.4,z,ac(wc,0.8));
@@ -1697,12 +1744,10 @@ const scene=(function(){
     }
     /* トンネル坑口と天井 */
     if(hasT){
-      if(tS>1.3){                                                                  /* 坑口のコンクリート壁（面壁）と笠石、対向車線の坑口 */
-        const pc=amb([7,8,10],[112,113,108]),pk=amb([9,10,12],[136,137,131]);
-        face(-11.6,-8.2,0,9.4,tS,pc);face(6.4,23.6,0,9.4,tS,pc);face(-8.2,6.4,6.2,9.4,tS,pc);face(-12,24,9.4,10,tS,pk);
-        face(8.6,19.6,0,6.2,tS,'#0e0d0b');
+      if(tS>1.3){                                                                  /* 坑口：半円アーチの開口と、手前に張り出したコンクリートの巻き立て。対向車線も同じ形 */
+        const pc=amb([9,10,12],[196,196,188]),pin=amb([7,8,9],[150,150,143]);
+        for(const t2 of [[14.1,0.84],[AX,1]]){archPath(tS,1.25,t2[0],t2[1]);ctx.fillStyle=pc;ctx.fill();archPath(tS,0.35,t2[0],t2[1]);ctx.fillStyle=pin;ctx.fill();archPath(tS,0,t2[0],t2[1]);ctx.fillStyle='#0d0c0a';ctx.fill();}
       }
-      bandZ(-8.2,6.4,6.2,'#14120e',tza,tzb);
       ctx.globalCompositeOperation='lighter';bandZ(-8.2,6.4,0.005,'rgba(255,176,90,0.06)',tza,tzb);ctx.globalCompositeOperation='source-over';
     }
     /* 自車のヘッドライトと、照明柱が路面に落とす光 */
@@ -1760,21 +1805,45 @@ const scene=(function(){
     }
     /* 路側：遮音壁・ガードレール・中央分離帯（防眩板）・トンネル内壁 */
     const j0=Math.floor(pos/4);
+    if(sec(j0+90)){archPath((j0+91)*4-pos,0.3,AX,1);ctx.fillStyle='#0b0a08';ctx.fill();}      /* トンネルの奥は暗がり */
     for(let j=j0+90;j>=j0;j--){
       const zs=j*4-pos,z0=Math.max(zs,1.3),z1=zs+4;if(z1<=1.35)continue;
       const k=0.9+0.1*hash(j*1.7),lm=Math.max(0,1-lampD(j*4+2)/15),near=z0<52,
             b=Math.min(1,lm*lampLv+(ign?clamp((z0-10)/22,0,1)*clamp(1-(z0-30)/45,0,1)*0.3:0));
       if(sec(j)){
-        for(const X of [-8.2,6.4]){
-          wall(X,0,2.6,z0,z1,rgb(TLO,k));wall(X,2.6,6.2,z0,z1,rgb(TUP,k));
-          if(near){wall(X,1.3,1.33,z0,z1,'rgba(0,0,0,0.22)');wall(X,2.57,2.63,z0,z1,'rgba(0,0,0,0.35)');wall(X,4.1,4.32,z0,z1,'#17150f');
-            if(zs>1.3)wall(X,0,2.6,z0,z0+0.05,'rgba(0,0,0,0.25)');}
+        const ze=z1+0.4;
+        for(let q2=0;q2<8;q2++){                                                   /* アーチの覆工 */
+          const a=ARC[q2],a2=ARC[q2+1];
+          ctx.beginPath();ctx.moveTo(PX(AX+AR*a[0],z0),PY(AY+AH*a[1],z0));ctx.lineTo(PX(AX+AR*a2[0],z0),PY(AY+AH*a2[1],z0));
+          ctx.lineTo(PX(AX+AR*a2[0],ze),PY(AY+AH*a2[1],ze));ctx.lineTo(PX(AX+AR*a[0],ze),PY(AY+AH*a[1],ze));ctx.closePath();
+          ctx.fillStyle=rgb(TUP,k*ASH[q2]);ctx.fill();
+        }
+        for(const X of [-8.2,6.4]){                                                /* 側壁の内装板 */
+          wall(X,0,AY,z0,ze,rgb(TLO,k));
+          if(near){wall(X,1.2,1.23,z0,z1,'rgba(0,0,0,0.22)');wall(X,AY-0.06,AY,z0,z1,'rgba(0,0,0,0.35)');
+            if(zs>1.3)wall(X,0,AY,z0,z0+0.05,'rgba(0,0,0,0.25)');}
         }
         bandZ(-8.2,-7.45,0.9,rgb([98,96,88],k),z0,z1);wall(-7.45,0,0.9,z0,z1,rgb([62,61,55],k));          /* 監査路 */
         continue;
       }
-      const kind=kindAt(j),zn=zone(j*4);
-      if(kind===1){
+      const kind=kindAt(j),zn=zone(j*4),rv=river(j*4+2);
+      if(rv){                                                                      /* 橋の上：コンクリートの地覆と鋼製の高欄 */
+        wall(-8.2,0,0.25,z0,z1,sh3(CB,CB2,CBd,b,k));
+        const rc=sh3(GR,GR2,GRd,b,k);wall(-8.2,0.62,0.69,z0,z1,rc);wall(-8.2,1.0,1.08,z0,z1,rc);
+        if(zs>1.3)wall(-8.2,0.25,1.08,z0,z0+0.1,rc);
+        if(rv.t===1&&!(j&1)){                                                      /* トラス橋：両側の斜材・上弦材と、頭上の横梁 */
+          const tc=amb([15,21,25],[126,168,184]),za=Math.max(zs,1.4),zb=zs+8,Yt=8.4;
+          ctx.strokeStyle=tc;ctx.lineCap='butt';
+          for(const Xt of [-8.7,6.7]){
+            ctx.lineWidth=clamp(0.42*f/Math.max(zs,2),1,H*0.04);ctx.beginPath();
+            if(zs>1.4){ctx.moveTo(PX(Xt,zs),PY(0,zs));ctx.lineTo(PX(Xt,zs),PY(Yt,zs));}
+            ctx.moveTo(PX(Xt,za),PY(Yt,za));ctx.lineTo(PX(Xt,zb),PY(Yt,zb));
+            if(zs>1.4){const up=(j>>1)&1;ctx.moveTo(PX(Xt,zs),PY(up?0.6:Yt,zs));ctx.lineTo(PX(Xt,zb),PY(up?Yt:0.6,zb));}
+            ctx.stroke();
+          }
+          if(zs>1.4){ctx.lineWidth=clamp(0.38*f/zs,1,H*0.04);ctx.beginPath();ctx.moveTo(PX(-8.7,zs),PY(Yt,zs));ctx.lineTo(PX(6.7,zs),PY(Yt,zs));ctx.stroke();}
+        }
+      }else if(kind===1){
         if(zn!==2&&zs>1.3){                                                        /* 沿道の植え込みと並木 */
           const ha=2.2+2.6*vn(j/4+5),hb=2.2+2.6*vn((j+1)/4+5);
           wallT(-10.5,ha*0.7,hb*0.7,z0,z1+0.3,sh3([5,9,8],[26,46,31],[32,56,37],b*0.8,0.86+0.22*vn(j/3+9)));
@@ -1805,7 +1874,7 @@ const scene=(function(){
       for(let j=j0+75;j>=j0;j--){
         if((j&1)||!sec(j))continue;const z=j*4-pos;if(z<2.5)continue;
         const r=clamp(0.11*f/z,0.7,H*0.02),a='rgba(255,170,80,'+(0.05+0.08*clamp(1-z/300,0,1)).toFixed(2)+')';
-        glow(PX(-7.9,z),PY(5.5,z),r,'#ffe2b0',a);glow(PX(6.1,z),PY(5.5,z),r,'#ffe2b0',a);
+        glow(PX(AX-5.6,z),PY(5.6,z),r,'#ffe2b0',a);glow(PX(AX+5.6,z),PY(5.6,z),r,'#ffe2b0',a);
       }
     }
     /* 視線誘導標 */
