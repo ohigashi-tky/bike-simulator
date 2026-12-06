@@ -438,7 +438,7 @@ function makeEngineDSP(sr){
         if(pT>=0){
           pT+=1/sr;var px=(pT-1.6*pTd)/pTd,pe=Math.exp(-px*px*(px<0?1.2:3.5));
           if((pN++&15)===0)pF.set(pF0*(1+2.6*pe),1.5);
-          pF.run((Math.random()*2-1)*pe*pAmp);pz=pF.bp*0.28;if(px>2.4)pT=-1;
+          pF.run((Math.random()*2-1)*pe*pAmp);pz=pF.bp*0.2;if(px>2.4)pT=-1;
         }
         tun+=(T.tunnel-tun)*kV;
         var rin=(z+pz)*tun*0.22,rv=0;
@@ -1292,8 +1292,10 @@ const scene=(function(){
   }
   /* ミラーに映る後方：路面・白線・壁・照明・後続車が遠ざかっていく */
   function drawRear(sg,gw,gh){
-    const fm=gw*1.5,hym=-gh*0.1,Xc=sg*2.6,CM=1.15,jn=Math.floor((pos-8)/4),tun=sec(jn);
-    const mx=(X,d)=>(X-Xc+0.5*c0g*d*d)*fm/d,my=(Y,d)=>hym+(CM-Y)*fm/d;
+    /* 鏡はハンドルの外側（車体中心から約0.5m）にあり、少し外向き。真後ろの消失点は鏡の内側寄りに来て、
+       隣の車線の車は近づくにつれて外側へ流れて鏡から抜けていく */
+    const fm=gw*1.5,hym=-gh*0.1,Xc=sg*0.5,vpx=-sg*gw*0.3,CM=1.15,jn=Math.floor((pos-8)/4),tun=sec(jn);
+    const mx=(X,d)=>vpx+(X-Xc+0.5*c0g*d*d)*fm/d,my=(Y,d)=>hym+(CM-Y)*fm/d;
     const quad=(X0,Y0,X1,Y1,d0,d1,fill)=>{ctx.beginPath();ctx.moveTo(mx(X0,d0),my(Y0,d0));ctx.lineTo(mx(X1,d0),my(Y1,d0));ctx.lineTo(mx(X1,d1),my(Y1,d1));ctx.lineTo(mx(X0,d1),my(Y0,d1));ctx.closePath();ctx.fillStyle=fill;ctx.fill();};
     ctx.rotate(-roll);
     if(tun){ctx.fillStyle='#15130f';ctx.fillRect(-gw,-gh,2*gw,2*gh);}
@@ -1853,7 +1855,7 @@ function render(dt){
     const L=digi.len;
     put('dlit',Math.round(L*clamp(dRpm/bike.tachMax,0,1)*2)/2,v=>{const da=v+' '+(L+20).toFixed(0);
       digi.lit.setAttribute('stroke-dasharray',da);digi.glow.setAttribute('stroke-dasharray',da);});
-    put('kmh',Math.round(S.v*3.6),v=>digi.spd.textContent=v);
+    UI.spdT+=dt;if(UI.spdT>=0.25){UI.spdT=0;put('kmh',Math.round(S.v*3.6),v=>digi.spd.textContent=v);}   /* 速度の数字は1秒に4回更新 */
     put('doff',!S.ign,v=>digi.host.classList.toggle('dg-off',v));
     put('dshift',S.ign&&S.rpm>bike.redline-300,v=>digi.host.classList.toggle('dg-shift',v));
     put('dlift',!!S.lift,v=>digi.warn.classList.toggle('on',v));
