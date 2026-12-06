@@ -578,7 +578,7 @@ var BIKES=[{
     ['実測の目安','0–96km/h 3.10秒、0–400m 10.12秒（終速248km/h）、最高速 約307km/h']
   ]
 },{
-  id:'cb400sf-nc42',view:{mirror:'rect',dash:'twin',pos:[1.38,1.28,0.045,0.05]},
+  id:'cb400sf-nc42',view:{mirror:'round',chrome:1,dash:'twin',pos:[1.38,1.28,0.045,0.05]},
   label:'CB400SF 2022',
   spec:'399cc 水冷DOHC直列4気筒 ・ 56PS/11,000rpm ・ 39N·m/9,500rpm ・ 6速 ・ PGM-FI',
   idle:1300,flare:600,redline:13000,limiter:13400,tachMax:14000,speedMax:180,vLimit:180,
@@ -1535,6 +1535,7 @@ const scene=(function(){
   }
   /* ライダーから見える車体：左右のミラー（後方が映る）とメーターまわりの縁 */
   function mshape(w,h,sg,k){
+    if(mSt==='round'){ctx.beginPath();ctx.ellipse(0,0,w*0.5*k,h*0.5*k,0,0,6.283);ctx.closePath();return;}
     if(mSt==='tear'){
       /* カウルミラー：腕の付く内側が細く尖り、直線的な辺で外側へ広がるくさび形 */
       const t=[[-0.58,0.12],[-0.16,-0.36],[0.40,-0.46],[0.57,-0.20],[0.49,0.24],[0.16,0.44],[-0.32,0.40]],m=t.length,u=t.map(a=>[a[0]*w*sg*k,a[1]*h*k]);
@@ -1621,7 +1622,7 @@ const scene=(function(){
       ctx.strokeStyle='rgba(255,255,255,'+(0.05+0.13*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.ellipse(rx,ry-rh*0.1,rw*0.36,ey*0.7,0,0,6.283);ctx.stroke();
   }
   function drawBike(){
-    const SCY=0.875,vw=bike.view||{},scr=vw.dash==='screen',chrome=vw.mirror==='rect',stc=chrome?amb([56,60,66],[186,192,200]):'#0a0b0d';mSt=vw.mirror||'angular';
+    const SCY=0.875,CBY=0.965,vw=bike.view||{},tw=vw.dash==='twin',kc=0.001005*WB,scr=vw.dash==='screen',chrome=vw.mirror==='rect'||!!vw.chrome,stc=chrome?amb([56,60,66],[186,192,200]):'#0a0b0d';mSt=vw.mirror||'angular';
     /* 車体はエンジンと路面の振動で小さく震え、継ぎ目の突き上げにも少し遅れて揺れる */
     ctx.save();ctx.translate((Math.sin(tt*17)+Math.sin(tt*29.3))*vibA*0.5,(Math.sin(tt*21.7)+Math.sin(tt*12.1))*vibA*0.5-bY*0.35);
     /* 車体はスマホと同じ縦横比の枠の中に描き、横長の画面ではその枠を中央に置く */
@@ -1631,13 +1632,19 @@ const scene=(function(){
     /* ミラーとステー。フルカウル車ではステーはカウルに付く：付け根はカウルの帯の向こう側に隠れ、帯の外の縁から出てくる（カウルより先に描く） */
     const mirrors=()=>{
     for(let sg=-1;sg<=1;sg+=2){
-      const mw=W*0.2,mh=mw*(mSt==='tear'?0.48:0.44),mxc=cx+sg*W*(scr?0.39:0.375),myc=H*(scr?SCY-0.022:0.815);
+      const mw=tw?104*kc:W*0.2,mh=tw?96*kc:mw*(mSt==='tear'?0.48:0.44),mxc=tw?cx+sg*365*kc:cx+sg*W*(scr?0.39:0.375),myc=tw?H*CBY-101.5*kc:H*(scr?SCY-0.022:0.815);
       /* ステー：ハンドルから斜め外側へ伸びる */
       const ax=cx+sg*W*(scr?0.193:0.165),ay=H*(scr?SCY-0.002:1.04),bx=mxc-sg*mw*(scr?0.4:0.2),by=myc+mh*(scr?-0.06:0.4),dx=bx-ax,dy=by-ay,ln=Math.hypot(dx,dy),nx=-dy/ln,ny=dx/ln,wb=H*(scr?0.011:0.02),wt=H*(scr?0.03:0.013);
       const qx=ax-(scr?0:dx*0.9),qy=ay-(scr?0:dy*0.9);
+      if(tw){
+        const X=px=>cx+sg*(px-312)*kc,Y=py=>H*CBY+(py-271.5)*kc,st=()=>{ctx.beginPath();ctx.moveTo(X(527),Y(240));ctx.lineTo(X(529),Y(182));ctx.lineTo(X(546),Y(170));ctx.lineTo(X(590),Y(161));ctx.lineTo(X(636),Y(155.5));};
+        ctx.lineJoin='round';ctx.lineCap='round';if(chrome){ctx.strokeStyle='#050607';ctx.lineWidth=Math.max(2.5,12.5*kc);st();ctx.stroke();}ctx.strokeStyle=stc;ctx.lineWidth=Math.max(2,chrome?9.5*kc:10.5*kc);st();ctx.stroke();
+        ctx.strokeStyle='rgba(255,255,255,'+(chrome?0.1+0.4*A:0.04+0.1*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,2*kc);ctx.beginPath();ctx.moveTo(X(548),Y(166.5));ctx.lineTo(X(590),Y(158.5));ctx.lineTo(X(628),Y(154));ctx.stroke();ctx.lineJoin='miter';ctx.lineCap='butt';
+      }else{
       ctx.fillStyle=stc;ctx.beginPath();ctx.moveTo(qx+nx*wb,qy+ny*wb);ctx.lineTo(bx+nx*wt,by+ny*wt);ctx.lineTo(bx-nx*wt,by-ny*wt);ctx.lineTo(qx-nx*wb,qy-ny*wb);ctx.closePath();ctx.fill();
       ctx.strokeStyle='rgba(255,255,255,0.07)';ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.moveTo(ax-sg*nx*wb*sg,ay-ny*wb);ctx.lineTo(bx-nx*wt,by-ny*wt);ctx.stroke();
       ctx.fillStyle=stc;ctx.beginPath();ctx.arc(bx,by,H*0.02,0,6.283);ctx.fill();
+      }
       ctx.save();ctx.translate(mxc+Math.sin(tt*26+sg)*vibA*0.4,myc+Math.sin(tt*33.3+sg*2)*vibA*0.4);ctx.rotate(-sg*0.07);
       mshape(mw,mh,sg,1);
       if(chrome){const cg2=ctx.createLinearGradient(0,-mh/2,0,mh/2);cg2.addColorStop(0,amb([74,80,88],[214,220,226]));cg2.addColorStop(0.55,amb([40,44,50],[150,156,164]));cg2.addColorStop(1,amb([22,24,28],[92,98,106]));ctx.fillStyle=cg2;}
@@ -1694,15 +1701,45 @@ const scene=(function(){
     if(!scr)mirrors();
     if(scr){drawRes(cx+70*0.00159*W,H*SCY+25*0.00159*W,W*0.05,H*0.085,0);
     }else if(vw.dash==='twin'){
-      /* 砲弾型の二眼メーター：メッキのリングが付いた丸い胴の上側だけが見える */
-      const r=W*0.118,yc=H*1.02+r*0.42;
-      ctx.fillStyle='#08090b';ctx.fillRect(cx-W*0.07,H*0.955,W*0.14,H*0.9);
-      for(let sg=-1;sg<=1;sg+=2){
-        const x=cx+sg*W*0.128;
-        ctx.fillStyle='#0a0b0d';ctx.beginPath();ctx.arc(x,yc,r,0,6.283);ctx.fill();
-        const rg3=ctx.createLinearGradient(0,yc-r,0,yc);rg3.addColorStop(0,amb([96,102,110],[226,230,236]));rg3.addColorStop(1,amb([40,44,50],[120,126,134]));
-        ctx.strokeStyle=rg3;ctx.lineWidth=Math.max(2,r*0.085);ctx.beginPath();ctx.arc(x,yc,r,0,6.283);ctx.stroke();
+      /* 二眼メーターのネイキッド（線画B案）。写真の配置を同じ比率で写す：px,py は線画の座標、ハンドルバーの中央 (312,271.5) が基準。
+         メッキのバーが中央のクランプから左右へ同じ形で伸びてスイッチボックスに入り、その上の柱からミラーステーが立つ。
+         右だけマスターシリンダーの箱。メーターはメッキのリング付きの丸が2つ、間に黒いパネル、下にシルバーのプレート */
+      const Y=py=>H*CBY+(py-271.5)*kc,XR=px=>cx+(px-312)*kc,XL=px=>cx-(px-312)*kc;
+      const P=(X,pts)=>{ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(X(p[0]),Y(p[1])):ctx.moveTo(X(p[0]),Y(p[1])));ctx.closePath();};
+      const chr=amb([62,67,74],[196,202,210]),chrD=amb([30,33,38],[112,118,126]),hl='rgba(255,255,255,'+(0.08+0.4*A).toFixed(2)+')';
+      /* タンク（伏せたときに下から見えてくる） */
+      ctx.fillStyle='#07080a';ctx.beginPath();ctx.moveTo(XL(520),H*1.9);ctx.lineTo(XL(500),Y(440));ctx.quadraticCurveTo(cx,Y(318),XR(500),Y(440));ctx.lineTo(XR(520),H*1.9);ctx.closePath();ctx.fill();
+      /* トップブリッジとキーシリンダー */
+      ctx.fillStyle='#0a0b0e';P(XR,[[258,292],[366,292],[352,345],[272,345]]);ctx.fill();
+      /* ステーの柱 */
+      for(const X of [XR,XL]){ctx.fillStyle='#0b0c0f';P(X,[[516,205],[540,207],[540,260],[514,258]]);ctx.fill();}
+      /* ハンドルバー（メッキ） */
+      const bar=()=>{ctx.beginPath();ctx.moveTo(XL(500),Y(287));ctx.lineTo(XL(440),Y(271));ctx.lineTo(XR(440),Y(271));ctx.lineTo(XR(500),Y(287));};
+      ctx.lineJoin='round';ctx.strokeStyle='#050607';ctx.lineWidth=15*kc;bar();ctx.stroke();ctx.strokeStyle=chr;ctx.lineWidth=11.5*kc;bar();ctx.stroke();
+      ctx.strokeStyle=hl;ctx.lineWidth=Math.max(1,2.4*kc);ctx.beginPath();ctx.moveTo(XL(438),Y(268));ctx.lineTo(XR(438),Y(268));ctx.stroke();ctx.lineJoin='miter';
+      /* マスターシリンダー（右だけ） */
+      ctx.fillStyle='#0b0c0f';P(XR,[[452,246],[498,250],[500,284],[458,280]]);ctx.fill();
+      ctx.fillStyle='#0d0e12';P(XR,[[425,205],[470,200],[507,226],[505,256],[430,250],[422,226]]);ctx.fill();
+      ctx.fillStyle=amb([20,22,26],[56,60,68]);P(XR,[[425,205],[470,200],[507,226],[460,231]]);ctx.fill();
+      /* グリップとスイッチボックス */
+      for(const X of [XR,XL]){
+        ctx.strokeStyle='#0a0b0d';ctx.lineWidth=36*kc;ctx.beginPath();ctx.moveTo(X(540),Y(298));ctx.lineTo(X(650),Y(324.5));ctx.stroke();
+        ctx.fillStyle='#0d0e11';P(X,[[482,254],[542,258],[546,330],[486,328]]);ctx.fill();
+        ctx.strokeStyle='rgba(255,255,255,'+(0.03+0.08*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,1.6*kc);ctx.beginPath();ctx.moveTo(X(482),Y(254));ctx.lineTo(X(542),Y(258));ctx.stroke();
       }
+      ctx.fillStyle=amb([78,14,14],[204,36,36]);ctx.fillRect(XR(497),Y(270),25*kc,24*kc);
+      /* メーターまわり */
+      ctx.fillStyle=chrD;P(XR,[[257,224],[367,224],[352,264],[272,264]]);ctx.fill();
+      ctx.fillStyle='#08090b';P(XR,[[294,160],[330,160],[332,234],[292,234]]);ctx.fill();
+      for(const mx of [257,367]){
+        const x=XR(mx),y=Y(185),r=45*kc;
+        ctx.fillStyle='#0a0b0d';ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill();
+        const rg3=ctx.createLinearGradient(0,y-r,0,y+r);rg3.addColorStop(0,amb([96,102,110],[226,230,236]));rg3.addColorStop(1,amb([36,40,46],[110,116,124]));
+        ctx.strokeStyle=rg3;ctx.lineWidth=Math.max(1.5,7*kc);ctx.beginPath();ctx.arc(x,y,r-3.5*kc,0,6.283);ctx.stroke();
+        ctx.strokeStyle='rgba(255,255,255,'+(0.03+0.07*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,1.5*kc);ctx.beginPath();ctx.arc(x,y,r*0.62,3.6,5.8);ctx.stroke();
+      }
+      for(const px of [266,336]){const x=XR(px),y=Y(254),w2=22*kc,h2=48*kc,rr=8*kc;ctx.fillStyle=chr;ctx.beginPath();ctx.moveTo(x+rr,y);ctx.arcTo(x+w2,y,x+w2,y+h2,rr);ctx.arcTo(x+w2,y+h2,x,y+h2,rr);ctx.arcTo(x,y+h2,x,y,rr);ctx.arcTo(x,y,x+w2,y,rr);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=Math.max(1,1.4*kc);ctx.stroke();}
+      ctx.fillStyle=chrD;ctx.beginPath();ctx.arc(cx,Y(318),13*kc,0,6.283);ctx.fill();
     }else{
       /* ネイキッド（MT-09 SP）：ハンドルの奥に立つ横長のメーターの上の縁が少しだけ見える。右にスモークのリザーバータンク */
       ctx.fillStyle='#060709';ctx.beginPath();ctx.moveTo(W*0.02,H*1.9);ctx.quadraticCurveTo(W*0.2,H*1.16,W*0.3,H*1.03);ctx.lineTo(W*0.7,H*1.03);ctx.quadraticCurveTo(W*0.8,H*1.16,W*0.98,H*1.9);ctx.closePath();ctx.fill();
