@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23272d"/><stop offset="1" stop-color="#0b0c0e"/></linearGradient>
+    <linearGradient id="bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3c"/><stop offset="1" stop-color="#f2481a"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- 路面 -->
+  <g transform="translate(-2 -22) translate(256 256) scale(1.06) translate(-256 -256)">
+  <!-- スイングアームとフォーク -->
+  <path d="M236 300 L138 328" stroke="#c9ced5" stroke-width="16" stroke-linecap="round"/>
+  <path d="M352 214 L378 328" stroke="#c9ced5" stroke-width="15" stroke-linecap="round"/>
+  <!-- 車輪 -->
+  <circle cx="136" cy="330" r="66" fill="none" stroke="#f0f1f3" stroke-width="24"/>
+  <circle cx="380" cy="330" r="66" fill="none" stroke="#f0f1f3" stroke-width="24"/>
+  <circle cx="136" cy="330" r="13" fill="#c9ced5"/><circle cx="380" cy="330" r="13" fill="#c9ced5"/>
+  <!-- 車体：テール → シート → タンク → カウル -->
+  <path d="M92 214 Q150 206 236 216 Q258 180 300 172 Q344 166 372 186 Q398 204 406 226 Q372 232 350 246 Q326 286 296 306 L222 310 Q232 268 214 250 L134 244 Q110 236 92 214 Z" fill="url(#bd)"/>
+  <!-- スクリーン -->
+  <path d="M330 170 Q352 140 372 136 Q380 160 376 188 Q356 172 330 170 Z" fill="#8fd0ff" opacity=".9"/>
+  <!-- シートの切れ込み -->
+  <path d="M150 226 Q196 220 232 228" stroke="#0b0c0e" stroke-width="8" stroke-linecap="round" fill="none" opacity=".55"/>
+  </g>
+</svg>

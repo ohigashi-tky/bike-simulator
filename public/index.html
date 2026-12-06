@@ -6,6 +6,13 @@
 <title>バイク加速シュミレーター</title>
 <meta name="description" content="YZF-R1・MT-09 SP・CB400SF の加速と排気音を、高速道路の走行ビューとメーターで体験できるシミュレーター。">
 <meta name="theme-color" content="#0c0d0f">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="バイク加速">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,600;1,700&family=Michroma&display=swap">
 <style>
 :root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1072,7 +1079,7 @@ document.addEventListener('visibilitychange',()=>{
 /* ---------- 走行ビュー：夜の高速道路（左側通行・片側3車線の中央車線）。都会 → 地方の街 → 山間部（トンネル）を3kmずつ繰り返す ---------- */
 const scene=(function(){
   const cv=$('road'),ctx=cv.getContext('2d');
-  let W=2,H=2,WB=2,rdP=0,rdY=0,rdZ=0,pos=0,aS=0,rdB=0,vPrev=0,roll=0,tt=0,wh=0,cx=1,hy=1,f=1,CH=1.35,pitch=0,pV=0,bY=0,bV=0,jLast=0,c0g=0,mSt='angular',vibA=0,tunG=0,simT=0,A=0,NL=1,lampLv=1,cloud=0,rain=0,wet=0,envHour=15,rainAud=0,kfG=0,passN=0,passV=0,passS=1,passB=0,gLast=0,shN=0,q=2,emaDt=0.016,skM=[6,10,24],skH=[20,24,44];
+  let W=2,H=2,WB=2,rdP=0,rdY=0,rdZ=0,pos=0,aS=0,rdB=0,fK=0,vPrev=0,roll=0,tt=0,wh=0,cx=1,hy=1,f=1,CH=1.35,pitch=0,pV=0,bY=0,bV=0,jLast=0,c0g=0,mSt='angular',vibA=0,tunG=0,simT=0,A=0,NL=1,lampLv=1,cloud=0,rain=0,wet=0,envHour=15,rainAud=0,kfG=0,passN=0,passV=0,passS=1,passB=0,gLast=0,shN=0,q=2,emaDt=0.016,skM=[6,10,24],skH=[20,24,44];
   const NZ=101,DZ=4,off=new Float32Array(NZ),offY=new Float32Array(NZ);
   const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   const curv=s=>0.00042*Math.sin(s/1300)+0.00022*Math.sin(s/470+1.7);
@@ -1636,7 +1643,8 @@ const scene=(function(){
     const sp=Math.min(1,v/75);
     roll+=((reduce?0:-Math.atan(v*v*c0/9.81)*0.9)-roll)*(1-Math.exp(-dt/0.25));
     const buf=reduce?0:Math.sin(tt*2.3)*0.004*sp*sp;                 /* 高速域の風によるふらつき */
-    f=WB*(0.95-0.24*sp);                                  /* 速度が上がるほど視野が広がる */
+    /* 速度が上がると視野がわずかに広がる。加減速のたびに景色が左右へ寄ったり離れたりして見えないよう、変化は小さく・ゆっくりにする */
+    fK+=(sp-fK)*(1-Math.exp(-dt/3));f=WB*(0.95-0.06*fK);
     const shake=reduce?0:(Math.sin(tt*23)+Math.sin(tt*14.7))*0.0022*H*sp*sp+bY;
     cx=W/2;hy=H*0.42+f*Math.tan((reduce?0:pitch)*0.01745)+shake;
     vibA=reduce?0:H*(0.0004+0.0013*sp);     /* 車体の微振動：エンジン回転と速度に比例 */
@@ -1661,7 +1669,7 @@ const scene=(function(){
     const sky=ctx.createLinearGradient(0,hy-H*0.8,0,hy);
     sky.addColorStop(0,rgb(cTop,1));sky.addColorStop(0.55,rgb(cMid,1));sky.addColorStop(1,rgb(cHor,1));
     ctx.fillStyle=sky;ctx.fillRect(-W,-H,3*W,H+hy);
-    const mw=2*WB,nT=Math.ceil((W+0.6*WB)/mw),ms=mw/48,mo=((-wh*f)%mw+mw)%mw,sa=NL*(1-cloud)*(0.3+0.7*mwt);
+    const mw=2*WB,nT=Math.ceil((W+0.6*WB)/mw),ms=mw/48,mo=((-wh*WB*0.95)%mw+mw)%mw,sa=NL*(1-cloud)*(0.3+0.7*mwt);
     if(sa>0.03)for(const s of stars){ctx.fillStyle='rgba(255,255,255,'+(s.a*sa).toFixed(2)+')';for(let t=0;t<nT;t++)ctx.fillRect(-WB*0.5+t*mw+((s.x*mw+mo*0.6)%mw),hy-H*0.12-s.y*H*0.62,1.4,1.4);}
     /* 太陽と月（見かけの大きさはほぼ実寸） */
     const orb=(el,azDeg,r,core,gc,ga)=>{
