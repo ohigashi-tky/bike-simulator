@@ -313,7 +313,7 @@ td{font-variant-numeric:tabular-nums}
 function makeEngineDSP(sr){
   var TAU=Math.PI*2;
   var P={w:0.05,tmax:0.0016,bodyK:1.6,bodyBase:70,body:1.5,mid:0.8,pres:0.22,presF:1150,lpBase:380,lpLoad:1500,lpRpm:0.05,
-         fb:-0.32,rt:0.0064,hfb:-0.22,hrt:0.0027,noise:0.25,pop:0.003,level:1.0,intake:0.4,boom:0.35,boomF:105,drive:1.5,vt:1,cyl:4,inF1:300,inF2:720,inHi:0,bur:4,popA:1.1,popW:2.4,fire:null,kickG:1.4,kickW:1.5,kickT:0.075,kickPost:0,clunk:0,smooth:0,whine:0,whineK:0.583,air:0,howl:0,vtPunch:0,hum:0,humF:440,bark:0,idleClr:0,sing:0,whineWob:0,stK:900,stRate:3,catchG:0.3,stFm:880,stFs:380,stLow:0.14,stG:0.3,stSq:0.13,
+         fb:-0.32,rt:0.0064,hfb:-0.22,hrt:0.0027,noise:0.25,pop:0.003,level:1.0,intake:0.4,boom:0.35,boomF:105,drive:1.5,vt:1,cyl:4,inF1:300,inF2:720,inHi:0,bur:4,popA:1.1,popW:2.4,fire:null,kickG:1.4,kickW:1.5,kickT:0.075,kickPost:0,clunk:0,smooth:0,whine:0,whineK:0.583,air:0,howl:0,vtPunch:0,hum:0,humF:440,bark:0,idleClr:0,sing:0,whineWob:0,stK:900,stRate:3,stHiN:2,stHp:750,stSub:0.22,catchG:0.3,stFm:880,stFs:380,stLow:0.14,stG:0.3,stSq:0.13,
          gains:[1,0.86,0.97,0.9]};
   var T={rpm:0,load:0,thr:0,vol:0,starter:0,fire:0,vtec:0,pump:0,redline:13000,kick:0,kickAmp:1,clunk:0,burble:0,rain:0,spray:0,tunnel:0,lim:0,pass:0,passV:0,passS:1,passB:0};
   var rpm=0,load=0,thr=0,vol=0,starter=0,vtec=0,pump=0,prevSt=0,clk=0;
@@ -384,7 +384,7 @@ function makeEngineDSP(sr){
       thrSl+=(T.thr-thrSl)*(1-Math.exp(-n/(0.22*sr)));
       var bk=Math.min(1,Math.max(0,T.thr-thrSl)*2.2)*P.bark;
       gM*=1+0.5*bk;gP*=1+0.6*bk;
-      if(T.starter>0.5&&prevSt<=0.5){clk=1;stUp=0;stCp=0;stCn=0;stLive=1;}else if(T.starter<=0.5&&prevSt>0.5)clk=0.5;
+      if(T.starter>0.5&&prevSt<=0.5){clk=1;stUp=0;stCp=1-0.03*P.stRate;stCn=-1;stLive=0;}else if(T.starter<=0.5&&prevSt>0.5)clk=0.5;
       prevSt=T.starter;
       if(T.kick!==lastKick){lastKick=T.kick;kEnv=1;kA=T.kickAmp;}
       if(T.clunk!==lastClunk){lastClunk=T.clunk;if(P.clunk>0){cE=1;cPh=0;cT=0;clk=Math.max(clk,0.55*P.clunk);}}
@@ -444,18 +444,18 @@ function makeEngineDSP(sr){
         if(starter>0.002){
           /* セルモーター：音の主役は減速ギアの噛み合い音（モーター側のピニオンと、クランク側の大きなギア）。
              クランキング中は圧縮のたびに回転が周期的に変わるので、圧縮を越えて回転が跳ね上がる瞬間に噛み合い音が鋭く上がって「キュ」と鳴る。
-             これを小さめの音で3回。3回目はエンジンがかかりかけて回転が上がるぶん、少し高い */
+             これを小さめの音で、間を置かずに素早く3回。3回目はエンジンがかかりかけて回転が上がるぶん、少し高い。3回目の直後に火が入る */
           stUp+=1/sr;stCp+=P.stRate/sr;if(stCp>=1){stCp-=1;stCn++;stLive=fire?0:1;}
-          var tc=stCp/P.stRate,hi=stCn>=2?1.12:1;
-          var sg=1-Math.exp(-tc/0.022),dr=Math.exp(-Math.max(0,tc-0.07)/0.09);
-          var fa=P.stK*(0.8+0.2*sg)*(0.82+0.18*dr)*hi;
-          var chE=(1-Math.exp(-tc/0.004))*Math.exp(-Math.max(0,tc-0.055)/0.032)*stLive;
+          var tc=stCp/P.stRate,hi=stCn>=P.stHiN?1.12:1;
+          var sg=1-Math.exp(-tc/0.012);
+          var fa=P.stK*(0.8+0.2*sg)*hi;
+          var chE=(1-Math.exp(-tc/0.003))*Math.exp(-Math.max(0,tc-0.03)/0.013)*stLive;      /* 1回は0.05秒ほどの短い「キュ」。余韻を残さず、すぐ次が続く */
           sph+=fa/sr;if(sph>=1)sph-=1;sph2+=fa*0.31/sr;if(sph2>=1)sph2-=1;
           stRf+=(wn-stRf)*0.02;
-          var a1=sph*TAU,raw=(Math.sin(a1)+0.32*Math.sin(2*a1+0.6)+0.12*Math.sin(3*a1+1.1))*(0.5+2.2*stRf)+(sph2*2-1)*0.22+wn*0.1;
+          var a1=sph*TAU,raw=(Math.sin(a1)+0.32*Math.sin(2*a1+0.6)+0.12*Math.sin(3*a1+1.1))*(0.5+2.2*stRf)+(sph2*2-1)*P.stSub+wn*0.1;
           stLp+=(raw-stLp)*kStHp;
           var sv=(raw-stLp)*starter*(0.08+0.92*chE);
-          if((stN++&15)===0)stF.set(P.stFm*hi,1.0);
+          if((stN++&15)===0){stF.set(P.stFm*hi,1.0);kStHp=1-Math.exp(-TAU*P.stHp/sr);}
           stF.run(sv);
           o+=(stF.bp*0.6+sv*0.4)*P.stG;
         }
@@ -465,7 +465,7 @@ function makeEngineDSP(sr){
           gb.run(nz*(0.35+0.65*Math.abs(Math.sin(cT*TAU*85)))*cE);
           o+=(Math.sin(cPh*TAU)*0.5*cE+gb.bp*1.6)*P.clunk*0.55;cE*=kC;
         }
-        if(clk>0||clkN>0){if(clk>0)clkN=Math.round(0.05*sr);clkN--;ck.run(clk*8);clk=0;o+=ck.bp*0.16;}
+        if(clk>0||clkN>0){if(clk>0)clkN=Math.round(0.05*sr);clkN--;ck.run(clk*8);clk=0;o+=ck.bp*0.1;}
         var hp=o-hx+kHP*hy;hx=o;hy=hp;
         var hp2=hp-hx2+kHP2*hy2;hx2=hp;hy2=hp2;
         var ax=hp2<0?-hp2:hp2;env+=(ax-env)*(ax>env?kEa:kEr);
@@ -518,8 +518,8 @@ var BIKES=[{
   label:'MT-09 SP 2024',
   spec:'888cc 水冷DOHC直列3気筒 ・ 120PS/10,000rpm ・ 93N·m/7,000rpm ・ 6速 ・ クイックシフター',
   idle:1100,flare:500,redline:10500,limiter:10700,tachMax:12000,speedMax:260,speedLabel:40,vLimit:999,
-  inertia:0.022,fi:true,crank:0.8,crankFree:276,startBurst:760,
-  starter:{stK:800,stFm:1400,stRate:3.1,stG:0.065,catchG:0.4},   /* セル：ギアの噛み合い音が小さく3回。stK＝噛み合い音の高さ(Hz)、stRate＝1秒あたりの回数 */
+  inertia:0.022,fi:true,crank:0.29,crankFree:276,startBurst:760,
+  starter:{stK:800,stFm:1400,stRate:10.5,stG:0.065,catchG:0.4},   /* セル：ギアの噛み合い音が小さく3回。stK＝噛み合い音の高さ(Hz)、stRate＝1秒あたりの回数 */
   shiftCut:0.07,qsPop:true,launchLo:1700,launchK:2800,eff:0.90,
   fricK:2.0,revRef:11500,clutchCap:150,clutchK:16,starterT:24,wheelieG:0.95,
   torque:[[0,10],[500,24],[1000,40],[1500,50],[2000,62],[2500,72],[3000,78],[4000,82],[5000,80],[5500,80],[6000,85],
@@ -549,8 +549,8 @@ var BIKES=[{
   id:'yzf-r1-2026',display:'race',tachZones:[7500,10800],view:{mirror:'tear',dash:'screen',pos:[1.29,1.17,0.045,0.045]},   /* pos：目の高さ[通常,伏せる]m と、頭の前への移動[伏せる,ブレーキ]m */
   label:'YZF-R1 2026',
   idle:1300,flare:500,redline:14000,limiter:14300,tachMax:16000,speedMax:320,speedLabel:40,vLimit:999,
-  inertia:0.017,fi:true,crank:0.84,crankFree:196,startBurst:700,
-  starter:{stK:740,stFm:1300,stRate:3.0,stG:0.065,catchG:0.45},  /* セル：少し低めで、間隔もわずかに広い */
+  inertia:0.017,fi:true,crank:0.42,crankFree:196,startBurst:700,
+  starter:{stK:610,stFm:1060,stRate:9.6,stHiN:3,stHp:560,stSub:0.3,stG:0.07,catchG:0.45},  /* セル：少し低めで、間隔もわずかに広い */
   shiftCut:0.05,qsPop:true,launchLo:2500,launchK:4500,eff:0.91,
   fricK:2.3,revRef:15500,clutchCap:220,clutchK:20,starterT:26,wheelieG:1.0,
   torque:[[0,10],[500,24],[1000,36],[2000,50],[3000,62],[4000,72],[5000,80],[6000,84],[7000,90],[8000,100],[9000,110],[9300,112],
@@ -580,8 +580,8 @@ var BIKES=[{
   label:'CB400SF 2022',
   spec:'399cc 水冷DOHC直列4気筒 ・ 56PS/11,000rpm ・ 39N·m/9,500rpm ・ 6速 ・ PGM-FI',
   idle:1300,flare:600,redline:13000,limiter:13400,tachMax:14000,speedMax:180,vLimit:180,
-  inertia:0.013,fi:true,manualShift:0.28,limFine:true,crank:0.76,crankFree:212,startBurst:800,
-  starter:{stK:880,stFm:1520,stRate:3.3,stG:0.068,catchG:0.25},   /* セル：軽く高めで、間隔が詰まる */
+  inertia:0.013,fi:true,manualShift:0.28,limFine:true,crank:0.275,crankFree:212,startBurst:800,
+  starter:{stK:880,stFm:1520,stRate:11.2,stG:0.068,catchG:0.25},   /* セル：軽く高めで、間隔が詰まる */
   shiftCut:0.12,launchK:5200,eff:0.88,
   torque:[[0,6],[500,12],[1000,18],[2000,23],[3000,26],[4000,28],[5000,29.5],[6000,31],[6500,32.5],[7000,34.5],[8000,37],
           [9000,38.6],[9500,39],[10000,38.4],[11000,35.6],[12000,31.5],[13000,27],[14000,22]],
