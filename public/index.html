@@ -1287,9 +1287,14 @@ const scene=(function(){
     ctx.fillStyle=fill;ctx.fillRect(x0,y0,x1-x0,y1-y0);
   }
   function rr(x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+  /* 灯りのにじみ：輪郭のある円ではなく、中心から外へなめらかに消えていく光として描く（色ごとに1枚用意して使い回す） */
+  const GSP={},GH={};
+  function gspr(k){let s=GSP[k];if(!s){s=document.createElement('canvas');s.width=s.height=64;const g=s.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
+    gr.addColorStop(0,'rgba('+k+',1)');gr.addColorStop(0.22,'rgba('+k+',0.5)');gr.addColorStop(0.55,'rgba('+k+',0.13)');gr.addColorStop(1,'rgba('+k+',0)');g.fillStyle=gr;g.fillRect(0,0,64,64);GSP[k]=s;}return s;}
   function glow(x,y,r,core,halo){
     ctx.globalCompositeOperation='lighter';
-    ctx.fillStyle=halo;ctx.beginPath();ctx.arc(x,y,r*3.2,0,6.283);ctx.fill();
+    let hh=GH[halo];if(!hh){const m=/rgba\(([^)]+),([^,)]+)\)/.exec(halo);hh=GH[halo]=m?{c:m[1].replace(/\s/g,''),a:+m[2]}:{c:'255,255,255',a:0.1};}
+    const R=r*4.4,ga=ctx.globalAlpha;ctx.globalAlpha=ga*Math.min(1,hh.a*2.4);ctx.drawImage(gspr(hh.c),x-R,y-R,2*R,2*R);ctx.globalAlpha=ga;
     ctx.fillStyle=core;ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill();
     ctx.globalCompositeOperation='source-over';
   }
@@ -1386,7 +1391,10 @@ const scene=(function(){
       const bx=c.blk<0?lx+lw*(T.vert?0.5:0.22):x1-(lx-x0)-lw*(T.vert?0.5:0.22),by=ly+lh*(T.vert?0.22:0.5),br=Math.max(1.2,Math.min(lw,lh)*0.62);
       ctx.fillStyle='#ffb424';ctx.beginPath();ctx.arc(bx,by,br,0,6.283);ctx.fill();glow(bx,by,br*1.2,'#ffc850','rgba(255,170,30,0.32)');
     }
-    if(wet>0.1&&kfG>0.3&&h>6){ctx.fillStyle='rgba(176,184,196,'+(0.13*wet*kfG).toFixed(3)+')';ctx.beginPath();ctx.ellipse((x0+x1)/2,yg-h*0.1,w*0.8,h*0.28,0,0,6.283);ctx.fill();}   /* 水しぶき */
+    if(wet>0.1&&kfG>0.3&&h>6){                                                    /* 水しぶき：後輪の後ろに立つ、輪郭のない霧 */
+      const sr=w*0.95,sg3=ctx.createRadialGradient(0,0,0,0,0,sr);sg3.addColorStop(0,'rgba(176,184,196,'+(0.17*wet*kfG).toFixed(3)+')');sg3.addColorStop(0.5,'rgba(176,184,196,'+(0.07*wet*kfG).toFixed(3)+')');sg3.addColorStop(1,'rgba(176,184,196,0)');
+      ctx.save();ctx.translate((x0+x1)/2,yg-h*0.14);ctx.scale(1,0.45);ctx.fillStyle=sg3;ctx.beginPath();ctx.arc(0,0,sr,0,6.283);ctx.fill();ctx.restore();
+    }
     if(h>10){
       ctx.globalCompositeOperation='lighter';
       const rg2=ctx.createLinearGradient(0,yg,0,yg+h*0.7);rg2.addColorStop(0,'rgba(255,30,14,'+(0.08*NL*(1+3*wet)).toFixed(3)+')');rg2.addColorStop(1,'rgba(255,30,14,0)');
@@ -1920,7 +1928,16 @@ const scene=(function(){
       const z=jp*40-pos;if(z>300||sec(jp*10)||!lampOn(jp)||icAt(jp*40))continue;
       pool(-2.4,z+1.5,10,12,'255,214,160',0.11*lampLv*clamp((z-3)/8,0,1)*(1-z/330));
     }
-    for(const c of cars)if(c.z>-30&&c.z<300)pool(c.x,c.z+c.t.L+9,2.8,9,'255,236,205',0.055*NL);
+    /* 周りの車のロービーム：車の前の路面を、手前は車幅ほど、先へ行くほど広がる扇形に淡く照らす（丸い光だまりにはしない） */
+    if(NL>0.08)for(const c of cars){
+      if(c.off||c.z<-30||c.z>260)continue;
+      const zc=c.z+c.t.L,za=Math.max(zc+1.5,1.6),zb=zc+46;if(zb<3)continue;
+      const ya=PY(0,za),yb=PY(0,zb);if(ya-yb<1)continue;
+      const g=ctx.createLinearGradient(0,yb,0,ya),a=(0.03*NL*(1-0.4*wet)).toFixed(3);
+      g.addColorStop(0,'rgba(255,238,210,0)');g.addColorStop(clamp((PY(0,Math.max(zc+16,za))-yb)/(ya-yb),0.05,0.9),'rgba(255,238,210,'+a+')');g.addColorStop(1,'rgba(255,238,210,0)');
+      ctx.fillStyle=g;
+      for(let q=0;q<3;q++){const w0=0.55+0.2*q,w1=1.7+0.75*q;ctx.beginPath();ctx.moveTo(PX(c.x-w0,za),ya);ctx.lineTo(PX(c.x-w1,zb),yb);ctx.lineTo(PX(c.x+w1,zb),yb);ctx.lineTo(PX(c.x+w0,za),ya);ctx.closePath();ctx.fill();}
+    }
     ctx.globalCompositeOperation='source-over';
     /* 白線と継ぎ目 */
     band(5.15,5.35,0.01,amb([201,205,209],[236,237,237]),300);
