@@ -537,7 +537,7 @@ var BIKES=[{
   label:'CB400SF 2022',
   spec:'399cc 水冷DOHC直列4気筒 ・ 56PS/11,000rpm ・ 39N·m/9,500rpm ・ 6速 ・ PGM-FI',
   idle:1300,flare:600,redline:13000,limiter:13400,tachMax:14000,speedMax:180,vLimit:180,
-  inertia:0.013,fi:true,crank:0.76,crankFree:212,startBurst:800,
+  inertia:0.013,fi:true,manualShift:0.28,crank:0.76,crankFree:212,startBurst:800,
   starter:{stK:1.5,stFm:1150,stFs:450,stLow:0.1,stG:0.27,stSq:0.1,catchG:0.25},   /* セル：軽く高めの回転音、なめらかにかかる */
   shiftCut:0.12,launchK:5200,eff:0.88,
   torque:[[0,6],[500,12],[1000,18],[2000,23],[3000,26],[4000,28],[5000,29.5],[6000,31],[6500,32.5],[7000,34.5],[8000,37],
@@ -564,7 +564,7 @@ function makeSim(b){
   var top=b.gears.length;
   var S={ign:false,running:false,starting:false,priming:0,tStart:0,sinceStart:99,rpm:0,v:0,dist:0,gear:0,locked:false,clutch:false,
     thrIn:0,thr:0,thrEff:0,brake:0,cut:false,spdCut:false,shiftCut:0,load:0,firing:false,starter:0,pump:0,lift:false,kick:0,kickAmp:1,clunk:0,heat:0,tOff:0,burble:0,grade:0,
-    idleNoise:0,idleNoiseT:0,vtec:false,blipT:0,blipTarget:0,eng:0,deny:0};
+    idleNoise:0,idleNoiseT:0,vtec:false,blipT:0,blipTarget:0,eng:0,deny:0,clT:0,clDir:0,sync:false,reT:0};
   function clamp(x,a,c){return x<a?a:x>c?c:x;}
   function smooth(a,c,x){var t=clamp((x-a)/(c-a),0,1);return t*t*(3-2*t);}
   function interp(t,rpm){
@@ -605,6 +605,9 @@ function makeSim(b){
       S.blipT-=h;
       if(S.rpm<S.blipTarget-120)thr=Math.max(thr,0.6);else S.blipT=0;
     }
+    /* クイックシフターのない車種：変速のあいだクラッチを切る。シフトアップではアクセルも一瞬戻す */
+    if(S.clT>0){S.clT-=h;if(S.clDir>0)thr=0;if(S.clT<=0){S.sync=true;S.reT=0;}}
+    else if(S.sync&&S.clDir>0)thr*=Math.min(1,S.reT/0.14);              /* つなぎながらアクセルを戻す */
     S.thrEff=thr;
     if(b.vtec){
       var on=(S.gear===top)?b.vtec.high:(thr>b.vtec.wide?b.vtec.low:b.vtec.high);
@@ -630,12 +633,17 @@ function makeSim(b){
     if(S.gear>0){
       var ratio=ratioOf(S.gear);
       var wE=S.rpm*Math.PI/30,wW=S.v/b.wheelR*ratio,wRpm=wW*30/Math.PI;
-      if(S.clutch||S.blipT>0){eng=0;S.locked=false;}
+      if(S.clutch||S.blipT>0||S.clT>0){eng=0;S.locked=false;}
       else if(S.locked){eng=1;if(S.rpm<1450)S.locked=false;}
+      else if(S.sync&&wRpm>1300){                                           /* 変速後：クラッチをつなぎ直し、回転が合ったら直結 */
+        S.reT+=h;eng=Math.min(1,S.reT/0.14);
+        if(Math.abs(S.rpm-wRpm)<40){S.locked=true;S.sync=false;}
+      }
       else{
         var lo=lLo+S.thr*b.launchK;
         eng=smooth(lo,lo+1400,S.rpm);
         if(wRpm>S.rpm-300)eng=Math.max(eng,smooth(1500,1900,wRpm));
+        S.sync=false;
         if(eng>0.9&&Math.abs(S.rpm-wRpm)<40)S.locked=true;
       }
       var cap=eng*cCap;
@@ -666,12 +674,13 @@ function makeSim(b){
     var g=S.gear,ng=dir>0?(g===0?2:Math.min(top,g+1)):(g===0?1:Math.max(1,g-1));
     if(ng===g||wheelRpm(ng)>b.limiter+200){S.deny++;return false;}
     if(g>0&&!S.clutch&&S.running&&S.v>1.5){
-      if(dir>0){if(S.thr>0.05){S.shiftCut=b.shiftCut;S.kickAmp=0.3+0.7*Math.min(1,S.thr*1.5)*Math.min(1,S.rpm/b.redline*1.3);}}
+      if(b.manualShift){S.clT=b.manualShift;S.clDir=dir;if(dir<0){S.blipTarget=Math.min(b.limiter-300,wheelRpm(ng));S.blipT=b.manualShift;}}
+      else if(dir>0){if(S.thr>0.05){S.shiftCut=b.shiftCut;S.kickAmp=0.3+0.7*Math.min(1,S.thr*1.5)*Math.min(1,S.rpm/b.redline*1.3);}}
       else{S.blipTarget=Math.min(b.limiter-300,wheelRpm(ng));S.blipT=0.3;}
     }
     S.gear=ng;S.clunk++;return true;
   }
-  function neutral(){S.gear=0;S.locked=false;S.blipT=0;}
+  function neutral(){S.gear=0;S.locked=false;S.blipT=0;S.clT=0;S.sync=false;}
   function ignition(){
     if(!S.ign){S.ign=true;S.running=false;S.starting=false;S.priming=b.fi?0.55:0.12;}
     else{S.ign=false;S.running=false;S.starting=false;S.priming=0;}
