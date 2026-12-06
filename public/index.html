@@ -1002,7 +1002,7 @@ document.addEventListener('visibilitychange',()=>{
 /* ---------- 走行ビュー：夜の高速道路（左側通行・片側3車線の中央車線）。都会 → 地方の街 → 山間部（トンネル）を3kmずつ繰り返す ---------- */
 const scene=(function(){
   const cv=$('road'),ctx=cv.getContext('2d');
-  let W=2,H=2,pos=0,aS=0,vPrev=0,roll=0,tt=0,wh=0,cx=1,hy=1,f=1,CH=1.35,pitch=0,pV=0,bY=0,bV=0,jLast=0,c0g=0,mSt='angular',vibA=0,tunG=0,simT=0,A=0,NL=1,lampLv=1,cloud=0,rain=0,wet=0,envHour=15,rainAud=0,kfG=0,passN=0,passV=0,passS=1,passB=0,q=2,emaDt=0.016,skM=[6,10,24],skH=[20,24,44];
+  let W=2,H=2,pos=0,aS=0,vPrev=0,roll=0,tt=0,wh=0,cx=1,hy=1,f=1,CH=1.35,pitch=0,pV=0,bY=0,bV=0,jLast=0,c0g=0,mSt='angular',vibA=0,tunG=0,simT=0,A=0,NL=1,lampLv=1,cloud=0,rain=0,wet=0,envHour=15,rainAud=0,kfG=0,passN=0,passV=0,passS=1,passB=0,gLast=0,q=2,emaDt=0.016,skM=[6,10,24],skH=[20,24,44];
   const NZ=101,DZ=4,off=new Float32Array(NZ),offY=new Float32Array(NZ);
   const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   const curv=s=>0.00042*Math.sin(s/1300)+0.00022*Math.sin(s/470+1.7);
@@ -1423,6 +1423,9 @@ const scene=(function(){
     aS+=(clamp(acc,-14,14)-aS)*(1-Math.exp(-dt/0.06));
     /* ピッチ：加速で前上がり（0.9Gで約1.5°）、1Gの制動でフォークが沈み約4°前下がり。リフト中はさらに前が浮く。バネ・ダンパーで揺り戻す */
     const tgt=(aS>0?0.17*aS:0.40*aS)+(st.lift?2.2:0);
+    /* 加速中のシフトアップ：駆動が一瞬抜けて加速Gが消え、伸びていたフォークが戻って前が少し沈む。加速が強いほど大きい */
+    if(st.gear>gLast&&gLast>0&&v>2&&aS>0.5)pV-=9*clamp(aS/8,0,1.2);
+    gLast=st.gear;
     pV+=(114*(tgt-pitch)-11.8*pV)*dt;pitch+=pV*dt;
     /* 路面の継ぎ目（50mごと）を踏んだときの突き上げ */
     const jn=Math.floor(pos/50);if(jn!==jLast){jLast=jn;bV-=H*0.25*clamp(v/30,0,1);}
