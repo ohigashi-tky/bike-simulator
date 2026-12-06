@@ -121,7 +121,18 @@ button,select{font-family:inherit;color:inherit}
 .dg-gear{font:italic 700 68px var(--f-display);fill:var(--ink);text-anchor:middle}
 .dg-gear.n{fill:var(--green)}
 .dg-gear.deny{fill:var(--red)}
-.dg-spd{font:italic 700 90px var(--f-display);fill:var(--ink);text-anchor:end;font-variant-numeric:tabular-nums}
+.dg-spd{font:700 74px var(--f-display);fill:var(--ink);text-anchor:middle;font-variant-numeric:tabular-nums}
+.dgm text{font-style:normal}
+.dgm .dg-gear{font-size:38px}
+.dgm .dg-num{font-size:12px}
+.dg-cap{font:600 9px var(--f-display);fill:var(--dim);letter-spacing:.14em}
+.dg-val{font:600 21px var(--f-display);fill:var(--ink);font-variant-numeric:tabular-nums}
+.dg-val .u{font-size:11px;fill:var(--dim)}
+.dg-sep{fill:none;stroke:var(--line);stroke-width:1}
+.dg-cur{fill:var(--ink)}
+.dg-fuel{fill:var(--line)}
+.dg-fuel.on{fill:var(--chrome)}
+.dg-fuel.on.low{fill:var(--amber)}
 .dg-kmh{font:500 16px var(--f-display);fill:var(--dim)}
 .dg-clk{font:500 18px var(--f-display);fill:var(--chrome);font-variant-numeric:tabular-nums}
 .dg-trip{font:500 11px var(--f-display);fill:var(--dim);text-anchor:end;letter-spacing:.06em;font-variant-numeric:tabular-nums}
@@ -872,41 +883,46 @@ function renderRace(dt,dRpm){
 }
 function buildDigi(host,b){
   if(b.display==='race')return buildRace(host,b);
-  const D='M26,152 C52,72 120,40 374,40',n=Math.round(b.tachMax/250);
-  host.innerHTML='<svg viewBox="0 0 400 206" role="img" aria-label="デジタルメーター"><defs>'
-    +'<linearGradient id="dgG" gradientUnits="userSpaceOnUse" x1="26" y1="0" x2="374" y2="0"><stop id="dgS0" offset="0"/><stop id="dgS1" offset=".5"/>'
+  /* 上段：左上にギア、中央に速度。中段：横一直線のバー式タコメーター（右へ行くほど背が高い）。下段：水温・トリップ・燃料 */
+  const X0=24,XW=352,D='M'+X0+',107 H'+(X0+XW),n=Math.round(b.tachMax/250);
+  let fu='';for(let i=0;i<8;i++)fu+='<rect class="dg-fuel" x="'+(287+i*10)+'" y="184" width="8.4" height="12" rx="1.5"/>';
+  host.innerHTML='<svg class="dgm" viewBox="0 0 400 206" role="img" aria-label="デジタルメーター"><defs>'
+    +'<linearGradient id="dgG" gradientUnits="userSpaceOnUse" x1="'+X0+'" y1="0" x2="'+(X0+XW)+'" y2="0"><stop id="dgS0" offset="0"/><stop id="dgS1" offset=".5"/>'
     +'<stop id="dgS2" offset=".55"/><stop id="dgS3" offset=".8"/><stop id="dgS4" offset=".8"/></linearGradient>'
-    +'<filter id="dgB" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>'
-    +'<mask id="dgM" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="206"><path id="dgMp" d="'+D+'" fill="none" stroke="#fff" stroke-width="18"/></mask>'
+    +'<linearGradient id="dgSh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/>'
+    +'<stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient>'
+    +'<filter id="dgB" x="-10%" y="-200%" width="120%" height="500%"><feGaussianBlur stdDeviation="5"/></filter>'
+    +'<clipPath id="dgW"><path d="M'+X0+',125 H'+(X0+XW)+' V89 L'+X0+',109 Z"/></clipPath>'
+    +'<mask id="dgM" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="206"><path id="dgMp" d="'+D+'" fill="none" stroke="#fff" stroke-width="44"/></mask>'
     +'<radialGradient id="dgBg" cx="50%" cy="110%" r="95%"><stop offset="0" class="dg-bg0"/><stop offset="1" class="dg-bg1"/></radialGradient></defs>'
     +'<rect class="dg-bgr" x="0" y="0" width="400" height="206" fill="url(#dgBg)"/>'
-    +'<path id="dgGlow" class="dg-glow" d="'+D+'" stroke="url(#dgG)" filter="url(#dgB)" stroke-dasharray="0 999"/>'
-    +'<g mask="url(#dgM)"><path class="dg-track" d="'+D+'"/><path id="dgRedT" class="dg-redt" d="'+D+'"/>'
-    +'<path id="dgLit" class="dg-lit" d="'+D+'" stroke="url(#dgG)" stroke-dasharray="0 999"/></g>'
-    +'<g id="dgNums"></g><text class="dg-unit" x="374" y="22">×1000 r/min</text>'
-    +'<text class="dg-clk" id="dgClk" x="22" y="32"></text>'
-    +'<rect class="dg-box" x="84" y="112" width="70" height="80" rx="10"/><text class="dg-gear n" id="dgGear" x="117" y="176">N</text>'
-    +'<text class="dg-spd" id="dgSpd" x="334" y="184">0</text><text class="dg-kmh" x="340" y="184">km/h</text>'
-    +'<path id="dgUp" class="dg-qs" d="M350,104 l10,-11 l10,11"/><path id="dgDn" class="dg-qs" d="M350,116 l10,11 l10,-11"/>'
-    +'<g id="dgWarn" class="dg-warn"><path d="M360,136 l10,17 h-20 z"/><path d="M360,142 v5 M360,150 v.4"/></g>'
-    +'<text class="dg-trip" x="376" y="200">TRIP <tspan id="dgTrip">0.0</tspan> km</text></svg>';
-  const q=id=>host.querySelector('#'+id),lit=q('dgLit'),L=lit.getTotalLength()||420,seg=L/n;
+    +'<rect class="dg-box" x="18" y="14" width="42" height="48" rx="8"/><text class="dg-gear n" id="dgGear" x="39" y="52">N</text>'
+    +'<path id="dgUp" class="dg-qs" d="M70,30 l8,-9 l8,9"/><path id="dgDn" class="dg-qs" d="M70,44 l8,9 l8,-9"/>'
+    +'<g id="dgWarn" class="dg-warn"><path d="M108,22 l10,17 h-20 z"/><path d="M108,28 v5 M108,36 v.4"/></g>'
+    +'<text class="dg-clk" id="dgClk" x="382" y="32" text-anchor="end"></text>'
+    +'<text class="dg-spd" id="dgSpd" x="200" y="78">0</text><text class="dg-kmh" x="258" y="78">km/h</text>'
+    +'<path id="dgGlow" class="dg-glow" d="M'+X0+',116 H'+(X0+XW)+'" stroke="url(#dgG)" filter="url(#dgB)" stroke-dasharray="0 999"/>'
+    +'<g clip-path="url(#dgW)"><g mask="url(#dgM)"><path class="dg-track" style="stroke-width:44px" d="'+D+'"/><path id="dgRedT" class="dg-redt" style="stroke-width:44px" d="'+D+'"/>'
+    +'<path id="dgLit" class="dg-lit" style="stroke-width:44px" d="'+D+'" stroke="url(#dgG)" stroke-dasharray="0 999"/>'
+    +'<rect x="'+X0+'" y="89" width="'+XW+'" height="36" fill="url(#dgSh)"/></g></g>'
+    +'<rect id="dgCur" class="dg-cur" x="'+X0+'" y="87" width="2.4" height="40" rx="1"/>'
+    +'<path class="dg-sep" d="M'+X0+',127.5 H'+(X0+XW)+'"/>'
+    +'<g id="dgNums"></g><text class="dg-unit" x="'+(X0+XW)+'" y="84">×1000 r/min</text>'
+    +'<path class="dg-sep" d="M18,160.5 H382 M140.5,167 V199 M262.5,167 V199"/>'
+    +'<text class="dg-cap" x="28" y="176">COOLANT</text><text class="dg-val" id="dgTmp" x="28" y="197">25°C</text>'
+    +'<text class="dg-cap" x="152" y="176">TRIP</text><text class="dg-val" x="152" y="197"><tspan id="dgTrip">0.0</tspan><tspan class="u" dx="4">km</tspan></text>'
+    +'<text class="dg-cap" x="274" y="176">FUEL</text><text class="dg-cap" x="274" y="195">E</text><g id="dgFuel">'+fu+'</g><text class="dg-cap" x="370" y="195">F</text></svg>';
+  const q=id=>host.querySelector('#'+id),lit=q('dgLit'),L=lit.getTotalLength()||XW,seg=L/n;
   q('dgMp').setAttribute('stroke-dasharray',(seg-1.8).toFixed(2)+' 1.8');
-  const at=f=>lit.getPointAtLength(L*clamp(f,0,1));
-  const fr=b.redline/b.tachMax,xr=clamp((at(fr).x-26)/348,0,1),xa=clamp((at(fr*0.78).x-26)/348,0,1);
+  const fr=b.redline/b.tachMax,xr=clamp(fr,0,1),xa=clamp(fr*0.78,0,1);
   q('dgS1').setAttribute('offset',xa);q('dgS2').setAttribute('offset',Math.min(xr,xa+0.05));
   q('dgS3').setAttribute('offset',xr);q('dgS4').setAttribute('offset',xr);
   q('dgRedT').setAttribute('stroke-dasharray','0 '+(L*fr).toFixed(1)+' '+L.toFixed(1));
   let nh='';
-  for(let k=0;k<=b.tachMax/1000;k++){
-    const f=k*1000/b.tachMax,a=at(f-0.004),c=at(f+0.004),pp=at(f);
-    let tx=c.x-a.x,ty=c.y-a.y;const ln=Math.hypot(tx,ty)||1;tx/=ln;ty/=ln;
-    if(b.tachMax>12000&&k%2)continue;
-    nh+='<text class="dg-num'+(k*1000>=b.redline?' hot':'')+'" x="'+(pp.x-ty*21).toFixed(1)+'" y="'+(pp.y+tx*21+4.5).toFixed(1)+'">'+k+'</text>';
-  }
+  for(let k=0;k<=b.tachMax/1000;k++)nh+='<text class="dg-num'+(k*1000>=b.redline?' hot':'')+'" x="'+(X0+XW*k*1000/b.tachMax).toFixed(1)+'" y="142">'+k+'</text>';
   q('dgNums').innerHTML=nh;
   return {host:host,len:L,lit:lit,glow:q('dgGlow'),gear:q('dgGear'),spd:q('dgSpd'),clk:q('dgClk'),up:q('dgUp'),dn:q('dgDn'),
-          warn:q('dgWarn'),trip:q('dgTrip')};
+          warn:q('dgWarn'),trip:q('dgTrip'),tmp:q('dgTmp'),cur:q('dgCur'),x0:X0,xw:XW,fuel:[].slice.call(q('dgFuel').children)};
 }
 const revbar=$('revbar');
 for(let i=0;i<16;i++){const s=document.createElement('i');if(i>=13)s.className='max';else if(i>=10)s.className='hi';revbar.appendChild(s);}
@@ -1873,7 +1889,14 @@ function render(dt){
     const L=digi.len;
     put('dlit',Math.round(L*clamp(dRpm/bike.tachMax,0,1)*2)/2,v=>{const da=v+' '+(L+20).toFixed(0);
       digi.lit.setAttribute('stroke-dasharray',da);digi.glow.setAttribute('stroke-dasharray',da);});
-    UI.spdT+=dt;if(UI.spdT>=0.25){UI.spdT=0;put('kmh',Math.round(S.v*3.6),v=>digi.spd.textContent=v);}   /* 速度の数字は1秒に4回更新 */
+    put('dcur',Math.round((digi.x0+digi.xw*clamp(dRpm/bike.tachMax,0,1))*2)/2,v=>digi.cur.setAttribute('x',(v-1.2).toFixed(1)));
+    UI.spdT+=dt;
+    if(UI.spdT>=0.25){                                                          /* 速度などの数字は1秒に4回更新 */
+      UI.spdT=0;put('kmh',Math.round(S.v*3.6),v=>digi.spd.textContent=v);
+      UI.temp+=((S.running?88:25)-UI.temp)*(S.running?0.25/70:0.25/400);
+      put('tmp',Math.round(UI.temp)+'°C',v=>digi.tmp.textContent=v);
+      put('fuel',Math.ceil(clamp(0.82-S.dist/280000,0,1)*8),v=>digi.fuel.forEach((r,i)=>{r.classList.toggle('on',i<v);r.classList.toggle('low',v<=2);}));
+    }
     put('doff',!S.ign,v=>digi.host.classList.toggle('dg-off',v));
     put('dshift',S.ign&&S.rpm>bike.redline-300,v=>digi.host.classList.toggle('dg-shift',v));
     put('dlift',!!S.lift,v=>digi.warn.classList.toggle('on',v));
