@@ -1628,12 +1628,13 @@ const scene=(function(){
     const W0=W,cx0=cx;ctx.translate((W0-WB)/2,0);W=WB;cx=WB/2;
     /* 姿勢で目の位置が動くぶん、車体の見え方が変わる：伏せると目が下がって前へ出るので、スクリーンやミラーが大きく・高く見える。起こすと小さく・低くなる */
     {const pd=0.62,ps=pd/(pd-rdZ);ctx.translate(cx,H*0.42+WB*0.95*0.5*rdY/(pd-rdZ));ctx.scale(ps,ps);ctx.translate(-cx,-H*0.42);}
+    if(scr)ctx.translate(0,H*0.03);
     /* ミラーとステー。フルカウル車ではステーの付け根がカウルの向こう側にあるので、カウルより先に描いて隠す（スクリーン越しには透けて見える） */
     const mirrors=()=>{
     for(let sg=-1;sg<=1;sg+=2){
       const mw=W*0.2,mh=mw*(mSt==='tear'?0.48:0.44),mxc=cx+sg*W*(scr?0.39:0.375),myc=H*(scr?0.75:0.815);
       /* ステー：ハンドルから斜め外側へ伸びる */
-      const ax=cx+sg*W*(scr?0.215:0.165),ay=H*(scr?0.806:1.04),bx=mxc-sg*mw*(scr?0.47:0.2),by=myc+mh*(scr?0.1:0.4),dx=bx-ax,dy=by-ay,ln=Math.hypot(dx,dy),nx=-dy/ln,ny=dx/ln,wb=H*(scr?0.021:0.02),wt=H*0.013;
+      const ax=cx+sg*W*(scr?0.158:0.165),ay=H*(scr?0.8:1.04),bx=mxc-sg*mw*(scr?0.47:0.2),by=myc+mh*(scr?0.1:0.4),dx=bx-ax,dy=by-ay,ln=Math.hypot(dx,dy),nx=-dy/ln,ny=dx/ln,wb=H*(scr?0.021:0.02),wt=H*0.013;
       const qx=ax-(scr?0:dx*0.9),qy=ay-(scr?0:dy*0.9);
       ctx.fillStyle=stc;ctx.beginPath();ctx.moveTo(qx+nx*wb,qy+ny*wb);ctx.lineTo(bx+nx*wt,by+ny*wt);ctx.lineTo(bx-nx*wt,by-ny*wt);ctx.lineTo(qx-nx*wb,qy-ny*wb);ctx.closePath();ctx.fill();
       ctx.strokeStyle='rgba(255,255,255,0.07)';ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.moveTo(ax-sg*nx*wb*sg,ay-ny*wb);ctx.lineTo(bx-nx*wt,by-ny*wt);ctx.stroke();
@@ -1651,32 +1652,32 @@ const scene=(function(){
     };
     if(scr)mirrors();
     if(scr){
-      /* フルカウル車：スモークのスクリーンは裾が狭く、上へ向かって広がってから丸く閉じる。左右のカウルは逆ハの字で、スクリーンの裾の斜めの縁に沿って立ち上がる。ライダーから見えるのはカウルの内側なので黒 */
+      /* フルカウル車。輪郭は3つ：
+         ①スモークのスクリーン：頂点から左右へ、裾に向かって外へ広がりながら流れ落ちる大きな弧（車体の前を覆う）
+         ②その内側の黒い内装：スクリーンの裾の内側に低い弧で立ち、中にメーターが収まる。左右の縁はほぼ真っすぐ下へ
+         ③外装のカウル（車体色）：スクリーンの裾の外側の縁に少し沿って付き、そこから斜め手前の外へ細長く伸びる。②とは別の位置にあって重ならない */
       const sg2=ctx.createLinearGradient(0,H*0.64,0,H);sg2.addColorStop(0,'rgba(10,13,18,0.14)');sg2.addColorStop(1,'rgba(6,8,12,0.62)');
-      ctx.lineJoin='round';
-      ctx.beginPath();ctx.moveTo(W*0.385,H*0.955);ctx.lineTo(W*0.303,H*0.8);ctx.bezierCurveTo(W*0.3464,H*0.7016,W*0.4195,H*0.655,W*0.5,H*0.655);ctx.bezierCurveTo(W*0.5805,H*0.655,W*0.6536,H*0.7016,W*0.697,H*0.8);ctx.lineTo(W*0.615,H*0.955);ctx.closePath();
-      ctx.fillStyle=sg2;ctx.fill();ctx.strokeStyle='rgba(0,0,0,0.3)';ctx.lineWidth=Math.max(1,H*0.006);ctx.stroke();
-      for(let sg=-1;sg<=1;sg+=2){
-        const X=u=>cx+sg*(u-0.5)*W;
-        /* 外側の面（車体色）：肩の先から斜め手前の外へ、流線形に伸びて先が細くなる。黒い内側面よりほんの少しだけ外まで出る */
-        const bg=ctx.createLinearGradient(X(0.2),H*0.8,X(0.13),H*0.95);bg.addColorStop(0,amb([7,11,32],[30,56,158]));bg.addColorStop(1,amb([5,8,24],[18,36,112]));
-        ctx.fillStyle=bg;ctx.beginPath();ctx.moveTo(X(0.186),H*0.798);ctx.bezierCurveTo(X(0.168),H*0.822,X(0.136),H*0.89,X(0.126),H*0.955);ctx.quadraticCurveTo(X(0.168),H*0.928,X(0.2),H*0.925);ctx.closePath();ctx.fill();
-        ctx.strokeStyle='rgba(255,255,255,'+(0.03+0.16*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.moveTo(X(0.186),H*0.798);ctx.bezierCurveTo(X(0.168),H*0.822,X(0.136),H*0.89,X(0.126),H*0.955);ctx.stroke();
-        /* 内側の面（黒）：スクリーンの裾の斜めの縁から肩の先まで。外側の縁はほぼ真っすぐ下へ */
-        ctx.fillStyle='#08090b';ctx.beginPath();ctx.moveTo(X(0.303),H*0.8);ctx.quadraticCurveTo(X(0.25),H*0.815,X(0.186),H*0.798);ctx.lineTo(X(0.2),H*0.96);ctx.lineTo(X(0.21),H*1.9);ctx.lineTo(X(0.45),H*1.9);ctx.lineTo(X(0.385),H*0.955);ctx.closePath();ctx.fill();
-        ctx.strokeStyle='rgba(255,255,255,'+(0.04+0.12*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.moveTo(X(0.303),H*0.8);ctx.quadraticCurveTo(X(0.25),H*0.815,X(0.186),H*0.798);ctx.stroke();
-      }
-      ctx.lineJoin='miter';
-      /* 手前の黒い内装：左右の縁はほぼ真っすぐ下へ */
-      ctx.fillStyle='#07080a';ctx.beginPath();ctx.moveTo(W*0.21,H*1.9);ctx.lineTo(W*0.2,H*0.96);ctx.lineTo(W*0.275,H*0.925);ctx.quadraticCurveTo(W*0.5,H*0.995,W*0.725,H*0.925);ctx.lineTo(W*0.8,H*0.96);ctx.lineTo(W*0.79,H*1.9);ctx.closePath();ctx.fill();
-      /* スクリーンの裾のすぐ下に立つメーター（スクリーンにはほとんど掛からない）：横長の箱で、上半分の両肩が斜めに落ちて上辺が少し狭い。上面と表示面の境い目で厚みを見せる */
-      {const mx0=W*0.403,mx1=W*0.597,my=H*0.93,ch=W*0.021,cy=my+H*0.046,tf=H*0.015;
-        ctx.fillStyle='#090a0c';ctx.beginPath();ctx.moveTo(mx0,H*1.9);ctx.lineTo(mx0,cy);ctx.lineTo(mx0+ch,my);ctx.lineTo(mx1-ch,my);ctx.lineTo(mx1,cy);ctx.lineTo(mx1,H*1.9);ctx.closePath();ctx.fill();
+      const dome=()=>{ctx.beginPath();ctx.moveTo(W*0.24,H*0.95);ctx.bezierCurveTo(W*0.29,H*0.75,W*0.4,H*0.655,W*0.5,H*0.655);ctx.bezierCurveTo(W*0.6,H*0.655,W*0.71,H*0.75,W*0.76,H*0.95);};
+      dome();ctx.closePath();ctx.fillStyle=sg2;ctx.fill();
+      dome();ctx.strokeStyle='rgba(0,0,0,0.42)';ctx.lineWidth=Math.max(1,H*0.007);ctx.stroke();
+      /* ② 黒い内装 */
+      ctx.fillStyle='#07080a';ctx.beginPath();ctx.moveTo(W*0.25,H*1.9);ctx.lineTo(W*0.245,H*0.955);ctx.bezierCurveTo(W*0.3,H*0.925,W*0.36,H*0.905,W*0.42,H*0.905);ctx.lineTo(W*0.58,H*0.905);ctx.bezierCurveTo(W*0.64,H*0.905,W*0.7,H*0.925,W*0.755,H*0.955);ctx.lineTo(W*0.75,H*1.9);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,'+(0.03+0.1*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.moveTo(W*0.245,H*0.955);ctx.bezierCurveTo(W*0.3,H*0.925,W*0.36,H*0.905,W*0.42,H*0.905);ctx.lineTo(W*0.58,H*0.905);ctx.bezierCurveTo(W*0.64,H*0.905,W*0.7,H*0.925,W*0.755,H*0.955);ctx.stroke();
+      /* メーター：横長の箱で、上半分の両肩が斜めに落ちて上辺が少し狭い。上面と表示面の境い目で厚みを見せる */
+      {const mx0=W*0.403,mx1=W*0.597,my=H*0.928,ch=W*0.021,cy=my+H*0.046,tf=H*0.015;
+        ctx.fillStyle='#0b0c0f';ctx.beginPath();ctx.moveTo(mx0,H*1.9);ctx.lineTo(mx0,cy);ctx.lineTo(mx0+ch,my);ctx.lineTo(mx1-ch,my);ctx.lineTo(mx1,cy);ctx.lineTo(mx1,H*1.9);ctx.closePath();ctx.fill();
         ctx.fillStyle=amb([17,18,21],[48,51,56]);ctx.beginPath();ctx.moveTo(mx0+ch,my);ctx.lineTo(mx1-ch,my);ctx.lineTo(mx1-ch*0.68,my+tf);ctx.lineTo(mx0+ch*0.68,my+tf);ctx.closePath();ctx.fill();
-        const fg=ctx.createLinearGradient(0,my+tf,0,H*0.96);fg.addColorStop(0,amb([9,10,13],[22,25,31]));fg.addColorStop(1,'#060709');
+        const fg=ctx.createLinearGradient(0,my+tf,0,H*1.02);fg.addColorStop(0,amb([9,10,13],[22,25,31]));fg.addColorStop(1,'#060709');
         ctx.fillStyle=fg;ctx.beginPath();ctx.moveTo(mx0+W*0.008,H*1.9);ctx.lineTo(mx0+W*0.008,cy+H*0.004);ctx.lineTo(mx0+ch*0.68+W*0.006,my+tf+H*0.006);ctx.lineTo(mx1-ch*0.68-W*0.006,my+tf+H*0.006);ctx.lineTo(mx1-W*0.008,cy+H*0.004);ctx.lineTo(mx1-W*0.008,H*1.9);ctx.closePath();ctx.fill();
         ctx.strokeStyle='rgba(255,255,255,'+(0.05+0.15*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.moveTo(mx0,cy);ctx.lineTo(mx0+ch,my);ctx.lineTo(mx1-ch,my);ctx.lineTo(mx1,cy);ctx.stroke();
         ctx.strokeStyle='rgba(0,0,0,0.6)';ctx.beginPath();ctx.moveTo(mx0+ch*0.68,my+tf+H*0.001);ctx.lineTo(mx1-ch*0.68,my+tf+H*0.001);ctx.stroke();
+      }
+      /* ③ 外装のカウル */
+      for(let sg=-1;sg<=1;sg+=2){
+        const X=u=>cx+sg*(u-0.5)*W;
+        const bg=ctx.createLinearGradient(X(0.27),H*0.86,X(0.2),H*1.0);bg.addColorStop(0,amb([7,11,32],[30,56,158]));bg.addColorStop(1,amb([5,8,24],[18,36,112]));
+        ctx.fillStyle=bg;ctx.beginPath();ctx.moveTo(X(0.279),H*0.85);ctx.quadraticCurveTo(X(0.2),H*0.93,X(0.118),H*1.09);ctx.quadraticCurveTo(X(0.205),H*1.0,X(0.243),H*0.962);ctx.quadraticCurveTo(X(0.258),H*0.9,X(0.279),H*0.85);ctx.closePath();ctx.fill();
+        ctx.strokeStyle='rgba(255,255,255,'+(0.04+0.2*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.moveTo(X(0.279),H*0.85);ctx.quadraticCurveTo(X(0.2),H*0.93,X(0.118),H*1.09);ctx.stroke();
       }
     }
     if(!scr)mirrors();
