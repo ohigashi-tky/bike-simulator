@@ -1715,8 +1715,8 @@ const scene=(function(){
       for(const X of [XR,XL]){ctx.fillStyle='#0b0c0f';P(X,[[516,205],[540,207],[540,260],[514,258]]);ctx.fill();}
       /* ハンドルバー（メッキ） */
       const bar=()=>{ctx.beginPath();ctx.moveTo(XL(500),Y(287));ctx.lineTo(XL(440),Y(271));ctx.lineTo(XR(440),Y(271));ctx.lineTo(XR(500),Y(287));};
-      ctx.lineJoin='round';ctx.strokeStyle='#050607';ctx.lineWidth=15*kc;bar();ctx.stroke();ctx.strokeStyle=chr;ctx.lineWidth=11.5*kc;bar();ctx.stroke();
-      ctx.strokeStyle=hl;ctx.lineWidth=Math.max(1,2.4*kc);ctx.beginPath();ctx.moveTo(XL(438),Y(268));ctx.lineTo(XR(438),Y(268));ctx.stroke();ctx.lineJoin='miter';
+      ctx.lineJoin='round';ctx.strokeStyle='#050607';ctx.lineWidth=26.5*kc;bar();ctx.stroke();ctx.strokeStyle=chr;ctx.lineWidth=23*kc;bar();ctx.stroke();
+      ctx.strokeStyle=hl;ctx.lineWidth=Math.max(1,4*kc);ctx.beginPath();ctx.moveTo(XL(436),Y(264.5));ctx.lineTo(XR(436),Y(264.5));ctx.stroke();ctx.lineJoin='miter';
       /* マスターシリンダー（右だけ） */
       ctx.fillStyle='#0b0c0f';P(XR,[[452,246],[498,250],[500,284],[458,280]]);ctx.fill();
       ctx.fillStyle='#0d0e12';P(XR,[[425,205],[470,200],[507,226],[505,256],[430,250],[422,226]]);ctx.fill();
