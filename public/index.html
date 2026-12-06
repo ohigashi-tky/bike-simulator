@@ -1132,7 +1132,7 @@ const scene=(function(){
   /* 追越車線を走る車（たまに1台）。後ろから自車が近づくと、少しして気づき、左ウインカーを出して中央の車線へ戻る */
   for(let i=0;i<2;i++){const c=newCar({z:1e6},1);c.fast=true;c.off=true;c.lane=-9;cars.push(c);}
   let fastT=5+Math.random()*8,vCap=999,vLead=0,fastOn=true;
-  const opp=[{x:9.8,z:120},{x:13.3,z:260},{x:9.8,z:390},{x:13.3,z:40}];
+  const opp=[{x:11.4,z:120},{x:14.9,z:260},{x:11.4,z:390},{x:14.9,z:40}];
   /* 遠景の山並み：なだらかな稜線を4枚重ね、奥ほど低コントラストで空の色に霞ませる */
   const RN=256,ridges=[0,1,2,3].map(L=>{
     const a=new Float32Array(RN+2),ph=[],am=[];let mn=1e9,mx=-1e9;
@@ -1187,6 +1187,11 @@ const scene=(function(){
   /* 川と橋（1巡の中の位置・川幅・橋の形式 0:桁橋 1:トラス橋） */
   const RIV=[{s:1360,w:90,t:0},{s:4300,w:230,t:0,rail:1},{s:10220,w:170,t:1}];
   const river=s=>{const c=cyc(s);for(const r of RIV)if(c>=r.s&&c<r.s+r.w)return r;return null;};
+  /* 中央分離帯の形式（1巡の中で場所ごとに変わる）
+     0 ガードレール＋防眩板 / 1 コンクリート防護柵＋防眩板 / 2 コンクリート防護柵＋防眩網 / 3 ガードレール＋生垣 / 4 ガードケーブル＋低木 */
+  const MED=[[0,1],[1250,2],[3000,0],[4180,2],[4560,3],[6000,4],[8700,0],[9200,3],[10100,2],[10420,0],[11300,1]];
+  const medAt=s=>{const c=cyc(s);let t=1;for(const m of MED){if(c>=m[0])t=m[1];else break;}return t;};
+  const HG=[5,12,8],HG2=[20,44,26],HGd=[46,88,48],STL=[30,32,34],STL2=[90,94,98],STLd=[150,154,158];
   /* インターチェンジ（1巡の中の位置）。出口：ex（減速車線の始まり）→ exN（分岐）。入口：enN（合流）→ enE（加速車線の終わり）。
      減速・加速車線は左車線の外側に1車線ぶん広がり、ランプは放物線を描いて左へ離れていく */
   const ICS=[{ex:3350,exN:3560,enN:3900,enE:4160,no:35,name:'茨木',en:'Ibaraki',th:['京都','Kyoto','名古屋','Nagoya']},
@@ -1494,7 +1499,10 @@ const scene=(function(){
     /* 壁・中央分離帯 */
     if(tun){quad(sg<0?-8.2:6.4,0,sg<0?-8.2:6.4,6.2,2.2,170,'#2a2720');quad(sg<0?-8.2:6.4,0,sg<0?-8.2:6.4,2.2,2.2,170,'#4a483f');}
     else if(sg<0){const k=kindAt(jn);if(k===1)quad(-8.2,0.45,-8.2,0.82,2.2,170,amb([51,55,59],GRd));else quad(-8.2,0,-8.2,k===0?5:3,2.2,170,amb([22,27,29],WLOd));}
-    else{quad(6.4,0.42,6.4,0.8,2.2,170,amb([51,55,59],GRd));quad(6.4,0.92,6.4,1.75,2.2,170,amb([12,42,28],PLd));}
+    else{const mt=medAt(pos-25);
+      if(mt===1||mt===2){quad(6.95,0,6.95,1.05,2.2,170,amb([50,52,50],CBd));quad(7.07,1.1,7.07,1.95,2.2,170,mt===1?amb([12,42,28],PLd):amb([22,30,27],[104,124,114]));}
+      else if(mt===4)quad(6.45,0.44,6.45,0.98,2.2,170,amb([40,43,46],[150,153,156]));
+      else{if(mt===3)quad(7.0,0.2,7.0,1.5,2.2,170,amb([6,14,9],HGd));quad(6.4,0.45,6.4,0.82,2.2,170,amb([51,55,59],GRd));if(mt===0)quad(6.4,0.95,6.4,1.75,2.2,170,amb([12,42,28],PLd));}}
     /* 白線 */
     quad(sg*5.15,0,sg*5.35,0,2.2,170,amb([143,148,152],[232,233,233]));
     for(let k=Math.floor(pos/20);;k--){
@@ -2054,13 +2062,65 @@ const scene=(function(){
           if(zs>1.3)wall(-8.19,0.9,hw,z0,z0+0.17,'rgba(0,0,0,0.45)');                                 /* H鋼支柱 */
         }
       }
-      /* 中央分離帯：ガードレールと防眩板 */
-      wall(6.4,0.45,0.8,z0,z1,sh3(GR,GR2,GRd,b,k));
-      if(z0<40){
-        wall(6.4,0.61,0.64,z0,z1,'rgba(0,0,0,0.3)');
-        if(zs>1.3)wall(6.38,0,0.8,z0,z0+0.14,sh3([30,32,34],[90,94,98],[150,154,158],b,1));
-        for(let q=0;q<4;q++){const a=zs+q+0.2;if(a+0.6>1.35)wall(6.4,0.95,1.75,Math.max(a,1.3),a+0.6,sh3(PL,PL2,PLd,b,k));}
-      }else wall(6.4,0.95,1.75,z0,z1,sh3(PL,PL2,PLd,b,k*0.8));
+      /* 中央分離帯（幅2m）：形式は場所ごとに変わる */
+      if(!sec(j)){
+        const mt=medAt(j*4+2),gc=sh3(GR,GR2,GRd,b,k),pc=sh3(STL,STL2,STLd,b,1),det=z0<45,h1=hash(j*2.3+7),s1=zs>1.3;
+        bandZ(6.4,8.4,0.012,mt===1||mt===2?sh3([15,16,18],[44,46,50],[98,100,102],b,1):mt===3?sh3([7,11,7],[22,34,20],[58,80,48],b,0.9+0.2*h1):sh3([13,13,12],[40,40,36],[108,106,96],b,0.9+0.2*h1),z0,z1);
+        /* 防眩板：横パイプに縦長の板が並ぶ。近くでは1枚ずつ、遠くでは重なって帯に見える */
+        const lou=(X,y0,y1)=>{
+          if(z0<26){wall(X,y0+0.05,y0+0.09,z0,z1,pc);wall(X,y1-0.11,y1-0.07,z0,z1,pc);
+            for(let q=0;q<8;q++){const a2=zs+q*0.5+0.08;if(a2+0.3>1.35)wall(X,y0,y1,Math.max(a2,1.3),a2+0.3,sh3(PL,PL2,PLd,b,k*(q&1?1:0.9)));}}
+          else wall(X,y0,y1,z0,z1,sh3(PL,PL2,PLd,b,k*0.82));};
+        if(mt===1||mt===2){
+          /* コンクリート防護柵：裾が広がった断面。打ち継ぎ目、天端からの雨だれ、裾のこすれ跡 */
+          wall(6.95,0.3,1.05,z0,z1,sh3(CB,CB2,CBd,b,k));
+          ctx.beginPath();ctx.moveTo(PX(6.62,z0),PY(0,z0));ctx.lineTo(PX(6.95,z0),PY(0.3,z0));ctx.lineTo(PX(6.95,z1),PY(0.3,z1));ctx.lineTo(PX(6.62,z1),PY(0,z1));ctx.closePath();ctx.fillStyle=sh3(CB,CB2,CBd,b,k*1.08);ctx.fill();
+          bandZ(6.95,7.2,1.05,sh3(CB,CB2,CBd,b,k*1.14),z0,z1);
+          if(det){
+            if(!(j&1)&&s1)wall(6.948,0,1.05,z0,z0+0.05,'rgba(0,0,0,0.42)');
+            for(let q=0;q<3;q++){const hq=hash(j*5.1+q*3.7);if(hq>0.4){const a2=zs+0.3+q*1.25+hq*0.4;if(a2>1.35)wall(6.946,0.3+0.5*hash(j+q*9.1),1.05,a2,a2+0.1+0.3*hq,'rgba(22,20,14,'+(0.08+0.15*hq).toFixed(2)+')');}}
+            wall(6.946,0.3,0.44,z0,z1,'rgba(0,0,0,0.15)');wall(6.946,1.0,1.05,z0,z1,'rgba(255,255,255,0.07)');
+          }
+          if(mt===1)lou(7.07,1.12,1.92);
+          else{                                                                    /* 防眩網：向こうが少し透ける金網と枠 */
+            ctx.globalAlpha=det?0.5:0.62;wall(7.07,1.1,2.0,z0,z1,sh3([16,22,20],[54,68,62],[92,112,104],b,k));ctx.globalAlpha=1;
+            wall(7.07,1.96,2.02,z0,z1,pc);wall(7.07,1.07,1.12,z0,z1,pc);
+            if(det){if(s1)wall(7.06,1.05,2.02,z0,z0+0.07,pc);if(zs+2>1.35)wall(7.06,1.05,2.02,zs+2,zs+2.07,pc);}
+          }
+        }else if(mt===4){
+          /* ガードケーブル：支柱に4本のケーブル。分離帯には低木がまばらに生える */
+          if(h1>0.45){const zq=zs+1+2*h1;if(zq>2)crown(PX(7.5,zq),PY(0.55,zq),0.62*f/zq,j%3,clamp(zq/1000,0,1)*0.6);}
+          for(let q=0;q<4;q++){const y=0.44+0.17*q;wall(6.45,y,y+0.035,z0,z1,gc);}
+          if(s1)wall(6.44,0,1.03,z0,z0+0.09,pc);
+        }else{
+          if(mt===3){
+            /* 生垣：刈り込まれた常緑樹が続く。高さは少しずつ違い、上の縁は葉でふぞろい */
+            const hA=1.25+0.3*hash(j*1.31+3),hB=1.25+0.3*hash((j+1)*1.31+3);
+            ctx.beginPath();ctx.moveTo(PX(7.0,z0),PY(0.18,z0));ctx.lineTo(PX(7.0,z0),PY(hA,z0));ctx.lineTo(PX(7.0,z1),PY(hB,z1));ctx.lineTo(PX(7.0,z1),PY(0.18,z1));ctx.closePath();
+            ctx.fillStyle=sh3(HG,HG2,HGd,b,0.84+0.3*h1);ctx.fill();
+            wall(7.0,0,0.2,z0,z1,'rgba(0,0,0,0.5)');
+            if(z0<85){const nq=det?4:1,hz2=clamp(z0/1000,0,1)*0.6;
+              for(let q=0;q<nq;q++){const zq=zs+0.4+q*4/nq,hq=hA+(hB-hA)*(zq-zs)/4;if(zq>2)crown(PX(7.0,zq),PY(hq-0.3,zq),0.42*f/zq,(j+q)%3,hz2);}}
+            if(det){
+              for(let q=0;q<2;q++){const hq=hash(j*4.3+q*6.1),a2=zs+0.4+q*1.9+hq;if(a2>1.35)wall(6.99,0.3+0.5*hq,0.75+0.45*hq,a2,a2+0.5+0.5*hq,'rgba(0,0,0,0.13)');}
+            }else wall(7.0,Math.min(hA,hB)-0.12,Math.min(hA,hB),z0,z1,'rgba(255,255,255,'+(0.05*A).toFixed(3)+')');
+          }
+          /* ガードレール：2山の波形。山は明るく谷は暗い。支柱は4mおき */
+          wall(6.4,0.47,0.82,z0,z1,gc);
+          if(det){
+            wall(6.4,0.74,0.8,z0,z1,'rgba(255,255,255,0.1)');wall(6.4,0.62,0.66,z0,z1,'rgba(0,0,0,0.32)');wall(6.4,0.49,0.53,z0,z1,'rgba(0,0,0,0.15)');
+            if(s1)wall(6.38,0,0.84,z0,z0+0.13,pc);
+          }
+          if(mt===0)lou(6.4,0.95,1.75);
+        }
+        /* キロポスト：100mごとの距離標（緑地に白数字） */
+        if(j%25===0&&zs>3&&zs<70){
+          const kp=(480+j*4/1000).toFixed(1).split('.'),x=PX(6.15,zs),w=0.34*f/zs,yt=PY(1.5,zs),hh=PY(1.02,zs)-yt;
+          ctx.fillStyle=pc;ctx.fillRect(x-Math.max(1,w*0.08),yt+hh,Math.max(1.5,w*0.16),PY(0,zs)-yt-hh);
+          ctx.fillStyle=rgb([10,104,58],0.7+0.3*A);ctx.fillRect(x-w/2,yt,w,hh);
+          if(hh>9){ctx.fillStyle=rgb([240,243,240],0.7+0.3*A);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='700 '+(hh*0.36).toFixed(1)+'px sans-serif';ctx.fillText(kp[0],x,yt+hh*0.3);ctx.font='700 '+(hh*0.4).toFixed(1)+'px sans-serif';ctx.fillText('.'+kp[1],x,yt+hh*0.74);}
+        }
+      }
     }
     /* トンネル照明 */
     if(hasT){
