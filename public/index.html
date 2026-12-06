@@ -576,7 +576,7 @@ function makeSim(b){
   var top=b.gears.length;
   var S={ign:false,running:false,starting:false,priming:0,tStart:0,sinceStart:99,rpm:0,v:0,dist:0,gear:0,locked:false,clutch:false,
     thrIn:0,thr:0,thrEff:0,brake:0,cut:false,spdCut:false,shiftCut:0,load:0,firing:false,starter:0,pump:0,lift:false,kick:0,kickAmp:1,clunk:0,heat:0,tOff:0,burble:0,grade:0,
-    idleNoise:0,idleNoiseT:0,vtec:false,blipT:0,blipTarget:0,eng:0,deny:0,clT:0,clDir:0,sync:false,reT:0,thrMul:1,thrDisp:0};
+    idleNoise:0,idleNoiseT:0,vtec:false,blipT:0,blipTarget:0,eng:0,deny:0,clT:0,clDir:0,sync:false,reT:0,thrMul:1,thrDisp:0,shockN:0,shockAmt:0};
   function clamp(x,a,c){return x<a?a:x>c?c:x;}
   function smooth(a,c,x){var t=clamp((x-a)/(c-a),0,1);return t*t*(3-2*t);}
   function interp(t,rpm){
@@ -655,6 +655,7 @@ function makeSim(b){
       else if(S.locked){eng=1;if(S.rpm<b.idle*0.78)S.locked=false;}
       else if(S.sync&&wRpm>b.idle*0.8){                                           /* 変速後：クラッチをつなぎ直し、回転が合ったら直結 */
         /* シフトアップはすぐつなぐ。シフトダウンは半クラッチでゆっくりつなぎ、回転差をなじませる */
+        if(S.reT===0&&S.clDir<0){S.shockAmt=clamp((wRpm-S.rpm)/3000,-0.5,1.2);S.shockN++;}      /* 回転差ぶんのショック（走行ビュー側で車体を揺らす） */
         S.reT+=h;eng=S.clDir<0?0.42*Math.min(1,S.reT/0.45):Math.min(1,S.reT/0.14);
         if(Math.abs(S.rpm-wRpm)<40){S.locked=true;S.sync=false;}
       }
@@ -1032,7 +1033,7 @@ document.addEventListener('visibilitychange',()=>{
 /* ---------- 走行ビュー：夜の高速道路（左側通行・片側3車線の中央車線）。都会 → 地方の街 → 山間部（トンネル）を3kmずつ繰り返す ---------- */
 const scene=(function(){
   const cv=$('road'),ctx=cv.getContext('2d');
-  let W=2,H=2,pos=0,aS=0,vPrev=0,roll=0,tt=0,wh=0,cx=1,hy=1,f=1,CH=1.35,pitch=0,pV=0,bY=0,bV=0,jLast=0,c0g=0,mSt='angular',vibA=0,tunG=0,simT=0,A=0,NL=1,lampLv=1,cloud=0,rain=0,wet=0,envHour=15,rainAud=0,kfG=0,passN=0,passV=0,passS=1,passB=0,gLast=0,q=2,emaDt=0.016,skM=[6,10,24],skH=[20,24,44];
+  let W=2,H=2,pos=0,aS=0,vPrev=0,roll=0,tt=0,wh=0,cx=1,hy=1,f=1,CH=1.35,pitch=0,pV=0,bY=0,bV=0,jLast=0,c0g=0,mSt='angular',vibA=0,tunG=0,simT=0,A=0,NL=1,lampLv=1,cloud=0,rain=0,wet=0,envHour=15,rainAud=0,kfG=0,passN=0,passV=0,passS=1,passB=0,gLast=0,shN=0,q=2,emaDt=0.016,skM=[6,10,24],skH=[20,24,44];
   const NZ=101,DZ=4,off=new Float32Array(NZ),offY=new Float32Array(NZ);
   const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   const curv=s=>0.00042*Math.sin(s/1300)+0.00022*Math.sin(s/470+1.7);
@@ -1469,6 +1470,8 @@ const scene=(function(){
     /* 加速中のシフトアップ：駆動が一瞬抜けて加速Gが消え、伸びていたフォークが戻って前が少し沈む。加速が強いほど大きい */
     if(st.gear>gLast&&gLast>0&&v>2&&aS>0.5)pV-=9*clamp(aS/8,0,1.2);
     gLast=st.gear;
+    /* 回転が合っていないシフトダウン：クラッチがつながる瞬間に後輪が引っ張られ、前がガクッと沈む。回転差が大きいほど強い */
+    if(st.shockN!==shN){shN=st.shockN;if(v>2){pV-=15*st.shockAmt;bV-=H*0.07*Math.max(0,st.shockAmt);}}
     pV+=(114*(tgt-pitch)-11.8*pV)*dt;pitch+=pV*dt;
     /* 路面の継ぎ目（50mごと）を踏んだときの突き上げ */
     const jn=Math.floor(pos/50);if(jn!==jLast){jLast=jn;bV-=H*0.25*clamp(v/30,0,1);}
