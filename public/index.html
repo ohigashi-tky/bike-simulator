@@ -519,7 +519,7 @@ var BIKES=[{
   spec:'888cc 水冷DOHC直列3気筒 ・ 120PS/10,000rpm ・ 93N·m/7,000rpm ・ 6速 ・ クイックシフター',
   idle:1100,flare:500,redline:10500,limiter:10700,tachMax:12000,speedMax:260,speedLabel:40,vLimit:999,
   inertia:0.022,fi:true,crank:0.29,crankFree:276,startBurst:760,
-  starter:{stK:800,stFm:1400,stRate:10.5,stG:0.065,catchG:0.4},   /* セル：ギアの噛み合い音が小さく3回。stK＝噛み合い音の高さ(Hz)、stRate＝1秒あたりの回数 */
+  starter:{stK:800,stFm:1400,stRate:10.5,stSub:0.27,stG:0.092,catchG:0.4},   /* セル：ギアの噛み合い音が小さく3回。stK＝噛み合い音の高さ(Hz)、stRate＝1秒あたりの回数 */
   shiftCut:0.07,qsPop:true,launchLo:1700,launchK:2800,eff:0.90,
   fricK:2.0,revRef:11500,clutchCap:150,clutchK:16,starterT:24,wheelieG:0.95,
   torque:[[0,10],[500,24],[1000,40],[1500,50],[2000,62],[2500,72],[3000,78],[4000,82],[5000,80],[5500,80],[6000,85],
@@ -550,7 +550,7 @@ var BIKES=[{
   label:'YZF-R1 2026',
   idle:1300,flare:500,redline:14000,limiter:14300,tachMax:16000,speedMax:320,speedLabel:40,vLimit:999,
   inertia:0.017,fi:true,crank:0.42,crankFree:196,startBurst:700,
-  starter:{stK:610,stFm:1060,stRate:9.6,stHiN:3,stHp:560,stSub:0.3,stG:0.07,catchG:0.45},  /* セル：少し低めで、間隔もわずかに広い */
+  starter:{stK:610,stFm:1060,stRate:9.6,stHiN:3,stHp:560,stSub:0.35,stG:0.1,catchG:0.45},  /* セル：少し低めで、間隔もわずかに広い */
   shiftCut:0.05,qsPop:true,launchLo:2500,launchK:4500,eff:0.91,
   fricK:2.3,revRef:15500,clutchCap:220,clutchK:20,starterT:26,wheelieG:1.0,
   torque:[[0,10],[500,24],[1000,36],[2000,50],[3000,62],[4000,72],[5000,80],[6000,84],[7000,90],[8000,100],[9000,110],[9300,112],
@@ -581,7 +581,7 @@ var BIKES=[{
   spec:'399cc 水冷DOHC直列4気筒 ・ 56PS/11,000rpm ・ 39N·m/9,500rpm ・ 6速 ・ PGM-FI',
   idle:1300,flare:600,redline:13000,limiter:13400,tachMax:14000,speedMax:180,vLimit:180,
   inertia:0.013,fi:true,manualShift:0.28,limFine:true,crank:0.275,crankFree:212,startBurst:800,
-  starter:{stK:880,stFm:1520,stRate:11.2,stG:0.068,catchG:0.25},   /* セル：軽く高めで、間隔が詰まる */
+  starter:{stK:880,stFm:1520,stRate:11.2,stSub:0.27,stG:0.095,catchG:0.25},   /* セル：軽く高めで、間隔が詰まる */
   shiftCut:0.12,launchK:5200,eff:0.88,
   torque:[[0,6],[500,12],[1000,18],[2000,23],[3000,26],[4000,28],[5000,29.5],[6000,31],[6500,32.5],[7000,34.5],[8000,37],
           [9000,38.6],[9500,39],[10000,38.4],[11000,35.6],[12000,31.5],[13000,27],[14000,22]],
