@@ -452,10 +452,10 @@ function makeEngineDSP(sr){
           sph2+=P.stK*2.03*rpm*spd/sr;if(sph2>=1)sph2-=1;
           var g1=Math.sin(sph*TAU),g2=Math.sin(sph2*TAU);
           var k1=(pcA-0.07)/0.085,k2=(pcA-0.52)/0.17,e1=Math.exp(-k1*k1),e2=Math.exp(-k2*k2);
-          var sv=(g1*0.5+g2*0.3+nz*(0.3+0.45*Math.abs(g1)))*starter*(0.06+0.94*e1+0.34*e2);
+          var sv=(g1*0.5+g2*0.17+nz*(0.1+0.2*Math.abs(g1)))*starter*(0.06+0.94*e1+0.34*e2);     /* 細い音：唸りが主で、ざらつきは少しだけ */
           if((stN++&15)===0)stF.set(P.stFm*(1-0.2*sq)+P.stFs*e1,2.4);
           stF.run(sv);st1.run(sv);st2.run(sv);
-          o+=stF.bp*P.stG+st1.bp*P.stLow+st2.bp*0.07;
+          o+=stF.bp*P.stG+st1.bp*P.stLow+st2.bp*0.02;
         }
         /* ギアが噛み合う音：低い打音に、ドッグが当たるざらついた響きが重なる */
         if(cE>0.003){
@@ -517,7 +517,7 @@ var BIKES=[{
   spec:'888cc 水冷DOHC直列3気筒 ・ 120PS/10,000rpm ・ 93N·m/7,000rpm ・ 6速 ・ クイックシフター',
   idle:1100,flare:500,redline:10500,limiter:10700,tachMax:12000,speedMax:260,speedLabel:40,vLimit:999,
   inertia:0.022,fi:true,crank:0.8,crankFree:276,startBurst:760,
-  starter:{stK:4.0,stFm:1450,stFs:520,stLow:0.16,stG:0.25,stSq:0.17,catchG:0.4},   /* セル：歯切れのいい中高めの音、かかると太く立ち上がる */
+  starter:{stK:2.6,stFm:900,stFs:300,stLow:0.05,stG:0.105,stSq:0.17,catchG:0.4},   /* セル：歯切れのいい中高めの音、かかると太く立ち上がる */
   shiftCut:0.07,qsPop:true,launchLo:1700,launchK:2800,eff:0.90,
   fricK:2.0,revRef:11500,clutchCap:150,clutchK:16,starterT:24,wheelieG:0.95,
   torque:[[0,10],[500,24],[1000,40],[1500,50],[2000,62],[2500,72],[3000,78],[4000,82],[5000,80],[5500,80],[6000,85],
@@ -548,7 +548,7 @@ var BIKES=[{
   label:'YZF-R1 2026',
   idle:1300,flare:500,redline:14000,limiter:14300,tachMax:16000,speedMax:320,speedLabel:40,vLimit:999,
   inertia:0.017,fi:true,crank:0.92,crankFree:196,startBurst:700,
-  starter:{stK:5.6,stFm:1350,stFs:480,stLow:0.2,stG:0.25,stSq:0.22,catchG:0.45},  /* セル：圧縮が重く、不等間隔で回る。音程の落ち込みが大きい */
+  starter:{stK:3.4,stFm:840,stFs:280,stLow:0.06,stG:0.11,stSq:0.22,catchG:0.45},  /* セル：圧縮が重く、不等間隔で回る。音程の落ち込みが大きい */
   shiftCut:0.05,qsPop:true,launchLo:2500,launchK:4500,eff:0.91,
   fricK:2.3,revRef:15500,clutchCap:220,clutchK:20,starterT:26,wheelieG:1.0,
   torque:[[0,10],[500,24],[1000,36],[2000,50],[3000,62],[4000,72],[5000,80],[6000,84],[7000,90],[8000,100],[9000,110],[9300,112],
@@ -579,7 +579,7 @@ var BIKES=[{
   spec:'399cc 水冷DOHC直列4気筒 ・ 56PS/11,000rpm ・ 39N·m/9,500rpm ・ 6速 ・ PGM-FI',
   idle:1300,flare:600,redline:13000,limiter:13400,tachMax:14000,speedMax:180,vLimit:180,
   inertia:0.013,fi:true,manualShift:0.28,limFine:true,crank:0.76,crankFree:212,startBurst:800,
-  starter:{stK:5.4,stFm:1700,stFs:560,stLow:0.14,stG:0.24,stSq:0.13,catchG:0.25},   /* セル：軽く高めの音、なめらかにかかる */
+  starter:{stK:3.8,stFm:1020,stFs:320,stLow:0.04,stG:0.12,stSq:0.13,catchG:0.25},   /* セル：軽く高めの音、なめらかにかかる */
   shiftCut:0.12,launchK:5200,eff:0.88,
   torque:[[0,6],[500,12],[1000,18],[2000,23],[3000,26],[4000,28],[5000,29.5],[6000,31],[6500,32.5],[7000,34.5],[8000,37],
           [9000,38.6],[9500,39],[10000,38.4],[11000,35.6],[12000,31.5],[13000,27],[14000,22]],
