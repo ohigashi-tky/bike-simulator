@@ -576,7 +576,7 @@ function makeSim(b){
   var top=b.gears.length;
   var S={ign:false,running:false,starting:false,priming:0,tStart:0,sinceStart:99,rpm:0,v:0,dist:0,gear:0,locked:false,clutch:false,
     thrIn:0,thr:0,thrEff:0,brake:0,cut:false,spdCut:false,shiftCut:0,load:0,firing:false,starter:0,pump:0,lift:false,kick:0,kickAmp:1,clunk:0,heat:0,tOff:0,burble:0,grade:0,
-    idleNoise:0,idleNoiseT:0,vtec:false,blipT:0,blipTarget:0,eng:0,deny:0,clT:0,clDir:0,sync:false,reT:0};
+    idleNoise:0,idleNoiseT:0,vtec:false,blipT:0,blipTarget:0,eng:0,deny:0,clT:0,clDir:0,sync:false,reT:0,thrMul:1};
   function clamp(x,a,c){return x<a?a:x>c?c:x;}
   function smooth(a,c,x){var t=clamp((x-a)/(c-a),0,1);return t*t*(3-2*t);}
   function interp(t,rpm){
@@ -618,8 +618,9 @@ function makeSim(b){
       if(S.rpm<S.blipTarget-120)thr=Math.max(thr,0.6);else S.blipT=0;
     }
     /* クイックシフターのない車種：変速のあいだクラッチを切る。シフトアップではアクセルも一瞬戻す */
-    if(S.clT>0){S.clT-=h;if(S.clDir>0)thr=0;if(S.clT<=0){S.sync=true;S.reT=0;}}
-    else if(S.sync&&S.clDir>0)thr*=Math.min(1,S.reT/0.14);              /* つなぎながらアクセルを戻す */
+    S.thrMul=1;                                                            /* 表示用：変速中にアクセルを戻している割合 */
+    if(S.clT>0){S.clT-=h;if(S.clDir>0){thr=0;S.thrMul=0;}if(S.clT<=0){S.sync=true;S.reT=0;}}
+    else if(S.sync&&S.clDir>0){S.thrMul=Math.min(1,S.reT/0.14);thr*=S.thrMul;}      /* つなぎながらアクセルを戻す */
     S.thrEff=thr;
     if(b.vtec){
       var on=(S.gear===top)?b.vtec.high:(thr>b.vtec.wide?b.vtec.low:b.vtec.high);
@@ -1988,7 +1989,7 @@ function render(dt){
   put('lN',S.ign&&S.gear===0,v=>E.lampN.classList.toggle('on',v));
   put('lO',S.ign&&S.rpm<700,v=>E.lampOil.classList.toggle('on',v));
   put('ign',S.ign,v=>{E.ign.classList.toggle('live',v);E.ign.setAttribute('aria-pressed',v);});
-  const tp=Math.round(S.thrIn*100),bp=Math.round(S.brake*100);
+  const tp=Math.round(S.thrIn*S.thrMul*100),bp=Math.round(S.brake*100);      /* クラッチを切って変速する車種は、変速の一瞬アクセル表示も0%に戻る */
   put('tp',tp,v=>{E.fillThr.style.height=v+'%';E.outThr.textContent=v+'%';E.trThr.setAttribute('aria-valuenow',v);});
   put('bp',bp,v=>{E.fillBrk.style.height=v+'%';E.outBrk.textContent=v+'%';E.trBrk.setAttribute('aria-valuenow',v);});
 }
