@@ -506,7 +506,7 @@ var EXHAUSTS={
 };
 /* 車種データ。追加するときはここに1件足す */
 var BIKES=[{
-  id:'mt09sp-2024',display:'digital',view:{pos:[1.47,1.41,1.27,0.05,0.055]},
+  id:'mt09sp-2024',display:'digital',view:{pos:[1.41,1.27,0.055,0.055]},
   label:'MT-09 SP 2024',
   spec:'888cc 水冷DOHC直列3気筒 ・ 120PS/10,000rpm ・ 93N·m/7,000rpm ・ 6速 ・ クイックシフター',
   idle:1100,flare:500,redline:10500,limiter:10700,tachMax:12000,speedMax:260,speedLabel:40,vLimit:999,
@@ -538,7 +538,7 @@ var BIKES=[{
   ],
   note:'諸元はヤマハ公表値（8BL-RN87J）。アイドリング1,200rpm、レッドゾーン10,500rpm、リミッター10,700rpm、トルクカーブの形（5,000rpm付近の谷を含む）、駆動損失10%、空気抵抗、ライダー75kgは推定です。1速全開ではリフトコントロール相当の制御で加速を約0.95Gに抑えています。国内仕様でも180km/hリミッターは無い前提で、最高速は空気抵抗で決まります。'
 },{
-  id:'yzf-r1-2026',display:'race',tachZones:[7500,10800],view:{mirror:'tear',dash:'screen',pos:[1.38,1.29,1.17,0.07,0.045]},   /* pos：目の高さ[起こす,通常,伏せる]m と、頭の前後移動[起こす,伏せる]m */
+  id:'yzf-r1-2026',display:'race',tachZones:[7500,10800],view:{mirror:'tear',dash:'screen',pos:[1.29,1.17,0.045,0.045]},   /* pos：目の高さ[通常,伏せる]m と、頭の前への移動[伏せる,ブレーキ]m */
   label:'YZF-R1 2026',
   idle:1300,flare:500,redline:14000,limiter:14300,tachMax:16000,speedMax:320,speedLabel:40,vLimit:999,
   inertia:0.017,fi:true,crank:0.92,crankFree:196,startBurst:700,
@@ -568,7 +568,7 @@ var BIKES=[{
     ['実測の目安','0–96km/h 3.10秒、0–400m 10.12秒（終速248km/h）、最高速 約307km/h']
   ]
 },{
-  id:'cb400sf-nc42',view:{mirror:'rect',dash:'twin',pos:[1.42,1.38,1.28,0.04,0.045]},
+  id:'cb400sf-nc42',view:{mirror:'rect',dash:'twin',pos:[1.38,1.28,0.045,0.05]},
   label:'CB400SF 2022',
   spec:'399cc 水冷DOHC直列4気筒 ・ 56PS/11,000rpm ・ 39N·m/9,500rpm ・ 6速 ・ PGM-FI',
   idle:1300,flare:600,redline:13000,limiter:13400,tachMax:14000,speedMax:180,vLimit:180,
@@ -1072,7 +1072,7 @@ document.addEventListener('visibilitychange',()=>{
 /* ---------- 走行ビュー：夜の高速道路（左側通行・片側3車線の中央車線）。都会 → 地方の街 → 山間部（トンネル）を3kmずつ繰り返す ---------- */
 const scene=(function(){
   const cv=$('road'),ctx=cv.getContext('2d');
-  let W=2,H=2,WB=2,rdP=0,rdY=0,rdZ=0,pos=0,aS=0,vPrev=0,roll=0,tt=0,wh=0,cx=1,hy=1,f=1,CH=1.35,pitch=0,pV=0,bY=0,bV=0,jLast=0,c0g=0,mSt='angular',vibA=0,tunG=0,simT=0,A=0,NL=1,lampLv=1,cloud=0,rain=0,wet=0,envHour=15,rainAud=0,kfG=0,passN=0,passV=0,passS=1,passB=0,gLast=0,shN=0,q=2,emaDt=0.016,skM=[6,10,24],skH=[20,24,44];
+  let W=2,H=2,WB=2,rdP=0,rdY=0,rdZ=0,pos=0,aS=0,rdB=0,vPrev=0,roll=0,tt=0,wh=0,cx=1,hy=1,f=1,CH=1.35,pitch=0,pV=0,bY=0,bV=0,jLast=0,c0g=0,mSt='angular',vibA=0,tunG=0,simT=0,A=0,NL=1,lampLv=1,cloud=0,rain=0,wet=0,envHour=15,rainAud=0,kfG=0,passN=0,passV=0,passS=1,passB=0,gLast=0,shN=0,q=2,emaDt=0.016,skM=[6,10,24],skH=[20,24,44];
   const NZ=101,DZ=4,off=new Float32Array(NZ),offY=new Float32Array(NZ);
   const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   const curv=s=>0.00042*Math.sin(s/1300)+0.00022*Math.sin(s/470+1.7);
@@ -1605,13 +1605,14 @@ const scene=(function(){
     /* 路面の継ぎ目（50mごと）を踏んだときの突き上げ */
     const jn=Math.floor(pos/50);if(jn!==jLast){jLast=jn;bV-=H*0.36*clamp(v/30,0,1);}
     bV+=(-355*bY-13*bV)*dt;bY+=bV*dt;
-    /* ライダーの姿勢：加速や高速では上体を伏せ、減速では起こす。体の動きなので0.4秒ほど遅れて追従する。
-       目の高さ（起こす・通常・伏せる）と前後の移動量は車種ごと */
-    const PS=(bike.view&&bike.view.pos)||[1.42,1.36,1.26,0.04,0.08];
-    {const tk=Math.max(ss(1.5,5.5,aS),0.85*ss(36,62,v)),up=ss(-1.2,-6,aS);
-     rdP+=((reduce||v<0.5?0:tk*(1-up)-up)-rdP)*(1-Math.exp(-dt/0.45));}
-    rdY=rdP>0?(PS[2]-PS[1])*rdP:(PS[1]-PS[0])*rdP;rdZ=(rdP>0?PS[4]:PS[3])*rdP;
-    CH=PS[1]+rdY+0.01*pitch;
+    /* ライダーの姿勢：通常は自然な位置。加速が強いほど深く伏せ、アクセルを戻すと自然な位置へ戻る（高速でアクセルを開けている間は伏せたまま）。
+       ブレーキでは強さに応じて体が前へ押し出される。体の動きなので少し遅れて追従する。pos＝[目の高さ 通常,伏せ] と [頭の前後移動 伏せ,ブレーキ]（m） */
+    const PS=(bike.view&&bike.view.pos)||[1.36,1.26,0.05,0.06];
+    {const still=reduce||v<0.5,tk=still?0:Math.max(clamp((aS-0.4)/6,0,1),0.8*(st.thrEff||0)*ss(40,68,v)),bk=still?0:ss(1.5,10,-aS)*(st.brake>0.02?1:0.3);
+     rdP+=(tk*(1-bk)-rdP)*(1-Math.exp(-dt/0.4));
+     rdB+=(bk-rdB)*(1-Math.exp(-dt/(bk>rdB?0.16:0.32)));}
+    rdY=(PS[1]-PS[0])*rdP-0.04*rdB;rdZ=PS[2]*rdP+PS[3]*rdB;
+    CH=PS[0]+rdY+0.01*pitch;
     const c0=curv(pos);wh+=c0*v*dt;c0g=c0;
     let hd=0,xo=0;
     let yo=0;const g0=grade(pos);
