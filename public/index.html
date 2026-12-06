@@ -576,7 +576,7 @@ function makeSim(b){
   var top=b.gears.length;
   var S={ign:false,running:false,starting:false,priming:0,tStart:0,sinceStart:99,rpm:0,v:0,dist:0,gear:0,locked:false,clutch:false,
     thrIn:0,thr:0,thrEff:0,brake:0,cut:false,spdCut:false,shiftCut:0,load:0,firing:false,starter:0,pump:0,lift:false,kick:0,kickAmp:1,clunk:0,heat:0,tOff:0,burble:0,grade:0,
-    idleNoise:0,idleNoiseT:0,vtec:false,blipT:0,blipTarget:0,eng:0,deny:0,clT:0,clDir:0,sync:false,reT:0,thrMul:1};
+    idleNoise:0,idleNoiseT:0,vtec:false,blipT:0,blipTarget:0,eng:0,deny:0,clT:0,clDir:0,sync:false,reT:0,thrMul:1,thrDisp:0};
   function clamp(x,a,c){return x<a?a:x>c?c:x;}
   function smooth(a,c,x){var t=clamp((x-a)/(c-a),0,1);return t*t*(3-2*t);}
   function interp(t,rpm){
@@ -615,13 +615,18 @@ function makeSim(b){
     var thr=S.thr;
     if(S.blipT>0){
       S.blipT-=h;
-      if(S.rpm<S.blipTarget-120)thr=Math.max(thr,0.6);else S.blipT=0;
+      if(S.rpm<S.blipTarget-120)thr=Math.max(thr,0.6);
+      /* クラッチを切って変速する車種：回転が合ったら、つなぐ瞬間までその回転を保つ（上げて落としてからつなぐと2回吹かしたようになる） */
+      else if(b.manualShift&&S.clT>0)thr=Math.max(thr,clamp((S.blipTarget-S.rpm)*0.002+0.1,0,0.5));
+      else S.blipT=0;
     }
     /* クイックシフターのない車種：変速のあいだクラッチを切る。シフトアップではアクセルも一瞬戻す */
     S.thrMul=1;                                                            /* 表示用：変速中にアクセルを戻している割合 */
     if(S.clT>0){S.clT-=h;if(S.clDir>0){thr=0;S.thrMul=0;}if(S.clT<=0){S.sync=true;S.reT=0;}}
     else if(S.sync&&S.clDir>0){S.thrMul=Math.min(1,S.reT/0.14);thr*=S.thrMul;}      /* つなぎながらアクセルを戻す */
     S.thrEff=thr;
+    /* 表示用のアクセル開度：シフトアップ中は戻し、シフトダウンの吹かしは開度に表れる */
+    S.thrDisp=S.thrIn*S.thrMul;if(b.manualShift&&S.blipT>0&&thr>S.thr)S.thrDisp=Math.max(S.thrDisp,Math.pow(thr,1/1.8));
     if(b.vtec){
       var on=(S.gear===top)?b.vtec.high:(thr>b.vtec.wide?b.vtec.low:b.vtec.high);
       if(!S.running)S.vtec=false;
@@ -689,7 +694,7 @@ function makeSim(b){
     var g=S.gear,ng=dir>0?(g===0?2:Math.min(top,g+1)):(g===0?1:Math.max(1,g-1));
     if(ng===g||wheelRpm(ng)>b.limiter+200){S.deny++;return false;}
     if(g>0&&!S.clutch&&S.running&&S.v>1.5){
-      if(b.manualShift){S.clT=b.manualShift;S.clDir=dir;if(dir<0){S.blipTarget=Math.min(b.limiter-300,wheelRpm(ng));S.blipT=b.manualShift;}}
+      if(b.manualShift){S.clT=b.manualShift;S.clDir=dir;if(dir<0){S.blipTarget=Math.min(b.limiter-300,wheelRpm(ng));S.blipT=0.6;}}
       else if(dir>0){if(S.thr>0.05){S.shiftCut=b.shiftCut;S.kickAmp=0.3+0.7*Math.min(1,S.thr*1.5)*Math.min(1,S.rpm/b.redline*1.3);}}
       else{S.blipTarget=Math.min(b.limiter-300,wheelRpm(ng));S.blipT=0.3;}
     }
@@ -1989,7 +1994,7 @@ function render(dt){
   put('lN',S.ign&&S.gear===0,v=>E.lampN.classList.toggle('on',v));
   put('lO',S.ign&&S.rpm<700,v=>E.lampOil.classList.toggle('on',v));
   put('ign',S.ign,v=>{E.ign.classList.toggle('live',v);E.ign.setAttribute('aria-pressed',v);});
-  const tp=Math.round(S.thrIn*S.thrMul*100),bp=Math.round(S.brake*100);      /* クラッチを切って変速する車種は、変速の一瞬アクセル表示も0%に戻る */
+  const tp=Math.round(S.thrDisp*100),bp=Math.round(S.brake*100);      /* クラッチを切って変速する車種は、変速の一瞬アクセル表示も0%に戻る */
   put('tp',tp,v=>{E.fillThr.style.height=v+'%';E.outThr.textContent=v+'%';E.trThr.setAttribute('aria-valuenow',v);});
   put('bp',bp,v=>{E.fillBrk.style.height=v+'%';E.outBrk.textContent=v+'%';E.trBrk.setAttribute('aria-valuenow',v);});
 }
