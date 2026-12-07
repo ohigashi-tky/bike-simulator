@@ -1655,9 +1655,9 @@ const scene=(function(){
         ctx.strokeStyle='rgba(255,255,255,'+(chrome?0.1+0.4*A:0.04+0.1*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,2*kc);ctx.beginPath();ctx.moveTo(X(548),Y(166.5));ctx.lineTo(X(590),Y(158.5));ctx.lineTo(X(628),Y(154));ctx.stroke();ctx.lineJoin='miter';ctx.lineCap='butt';
       }else if(nk){
         /* 細い黒い棒が付け根の筒から立ち、外上へ折れてミラーの内側の下の角へ */
-        const X=px=>cx+sg*px*km,Y=py=>H*MTY+py*km,st=()=>{ctx.beginPath();ctx.moveTo(X(282),Y(-80));ctx.lineTo(X(272),Y(-128));ctx.lineTo(X(332),Y(-168));ctx.lineTo(X(420),Y(-197));};
-        ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#0a0b0d';ctx.lineWidth=Math.max(2,10*km);st();ctx.stroke();
-        ctx.strokeStyle='rgba(255,255,255,'+(0.04+0.11*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,2*km);ctx.beginPath();ctx.moveTo(X(273),Y(-131.5));ctx.lineTo(X(331),Y(-171.5));ctx.lineTo(X(414),Y(-199));ctx.stroke();ctx.lineJoin='miter';ctx.lineCap='butt';
+        const X=px=>cx+sg*px*km,Y=py=>H*MTY+py*km,st=()=>{ctx.beginPath();ctx.moveTo(X(282),Y(-80));ctx.lineTo(X(282),Y(-126));ctx.lineTo(X(338),Y(-166));ctx.lineTo(X(420),Y(-196));};
+        ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#0a0b0d';ctx.lineWidth=Math.max(3,15*km);st();ctx.stroke();
+        ctx.strokeStyle='rgba(255,255,255,'+(0.04+0.11*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,2.6*km);ctx.beginPath();ctx.moveTo(X(277),Y(-90));ctx.lineTo(X(277),Y(-128));ctx.moveTo(X(284),Y(-131));ctx.lineTo(X(336),Y(-171.5));ctx.lineTo(X(414),Y(-200));ctx.stroke();ctx.lineJoin='miter';ctx.lineCap='butt';
       }else{
       ctx.fillStyle=stc;ctx.beginPath();ctx.moveTo(qx+nx*wb,qy+ny*wb);ctx.lineTo(bx+nx*wt,by+ny*wt);ctx.lineTo(bx-nx*wt,by-ny*wt);ctx.lineTo(qx-nx*wb,qy-ny*wb);ctx.closePath();ctx.fill();
       ctx.strokeStyle='rgba(255,255,255,0.07)';ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.moveTo(ax-sg*nx*wb*sg,ay-ny*wb);ctx.lineTo(bx-nx*wt,by-ny*wt);ctx.stroke();
