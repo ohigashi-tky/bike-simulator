@@ -494,14 +494,14 @@ function makeEngineDSP(sr){
           pF.run((Math.random()*2-1)*pe*pAmp);pz=pF.bp*0.2;if(px>2.4)pT=-1;
         }
         tun+=(T.tunnel-tun)*kV;
-        var rin=(z+pz)*tun*0.22,rv=0;
-        for(var qq=0;qq<4;qq++){var bq=cb[qq],iq=cbi[qq],yq=bq[iq];cbl[qq]+=(yq-cbl[qq])*0.45;bq[iq]=rin+cbl[qq]*0.83;cbi[qq]=iq+1<cbN[qq]?iq+1:0;rv+=yq;}
+        var rin=(z+pz)*tun*0.29,rv=0;
+        for(var qq=0;qq<4;qq++){var bq=cb[qq],iq=cbi[qq],yq=bq[iq];cbl[qq]+=(yq-cbl[qq])*0.45;bq[iq]=rin+cbl[qq]*0.85;cbi[qq]=iq+1<cbN[qq]?iq+1:0;rv+=yq;}
         var dA=apA[apAi],yA=dA-0.5*rv;apA[apAi]=rv+0.5*yA;apAi=apAi+1<apA.length?apAi+1:0;
         var dB=apB[apBi],yB=dB-0.5*yA;apB[apBi]=yA+0.5*yB;apBi=apBi+1<apB.length?apBi+1:0;
-        var rev=yB*0.4,er=0.20+0.22*tun;
+        var rev=yB*0.4,er=0.20+0.30*tun,er2=0.10+0.05*tun,dry=1+0.06*tun;
         d3[i3]=z;
-        L[i]=Math.tanh((z*(1+0.15*tun)+pz*pL+er*d3[(i3-tL1+N3)&M3]+0.10*d3[(i3-tL2+N3)&M3]+rev)*0.8);
-        R[i]=Math.tanh((z*(1+0.15*tun)+pz*pR+er*d3[(i3-tR1+N3)&M3]+0.10*d3[(i3-tR2+N3)&M3]+rev)*0.8);
+        L[i]=Math.tanh((z*dry+pz*pL+er*d3[(i3-tL1+N3)&M3]+er2*d3[(i3-tL2+N3)&M3]+rev)*0.8);
+        R[i]=Math.tanh((z*dry+pz*pR+er*d3[(i3-tR1+N3)&M3]+er2*d3[(i3-tR2+N3)&M3]+rev)*0.8);
         i3=(i3+1)&M3;
       }
     }
