@@ -1089,7 +1089,7 @@ document.addEventListener('visibilitychange',()=>{
 /* ---------- 走行ビュー：夜の高速道路（左側通行・片側3車線の中央車線）。都会 → 地方の街 → 山間部（トンネル）を3kmずつ繰り返す ---------- */
 const scene=(function(){
   const cv=$('road'),ctx=cv.getContext('2d');
-  let W=2,H=2,WB=2,rdP=0,rdY=0,rdZ=0,pos=0,aS=0,rdB=0,fK=0,fujiW=0,vPrev=0,roll=0,tt=0,wh=0,cx=1,hy=1,f=1,CH=1.35,pitch=0,pV=0,bY=0,bV=0,jLast=0,c0g=0,mSt='angular',dIgn=false,dGear=0,absOn=true,vibA=0,tunG=0,simT=0,A=0,NL=1,lampLv=1,cloud=0,rain=0,wet=0,envHour=15,rainAud=0,kfG=0,passN=0,passV=0,passS=1,passB=0,gLast=0,shN=0,q=2,emaDt=0.016,skM=[6,10,24],skH=[20,24,44];
+  let W=2,H=2,WB=2,rdP=0,rdY=0,rdZ=0,pos=0,aS=0,rdB=0,fK=0,fujiW=0,vPrev=0,roll=0,tt=0,wh=0,cx=1,hy=1,f=1,CH=1.35,pitch=0,pV=0,bY=0,bV=0,jLast=0,c0g=0,mSt='angular',thH=0,dIgn=false,dGear=0,absOn=true,vibA=0,tunG=0,simT=0,A=0,NL=1,lampLv=1,cloud=0,rain=0,wet=0,envHour=15,rainAud=0,kfG=0,passN=0,passV=0,passS=1,passB=0,gLast=0,shN=0,q=2,emaDt=0.016,skM=[6,10,24],skH=[20,24,44];
   const NZ=101,DZ=4,off=new Float32Array(NZ),offY=new Float32Array(NZ);
   const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   const curv=s=>0.00042*Math.sin(s/1300)+0.00022*Math.sin(s/470+1.7);
@@ -1640,6 +1640,78 @@ const scene=(function(){
       ctx.strokeStyle='rgba(255,255,255,'+(0.05+0.13*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.ellipse(rx,ry-rh*0.1,rw*0.36,ey*0.7,0,0,6.283);ctx.stroke();
   }
   /* 車体のメーターに映す表示：下のメーター画面と同じ配置（400×206の座標）を、表示面の大きさに縮めて描く。小さすぎて読めない文字は省く */
+  /* ライダーの腕と手（右側。左は鏡映し）。px,py は線画の座標。形と陰影が決まった絵なので、いったん小さな画像に描いておき、明るさか大きさが変わったときだけ描き直す */
+  const svgc=new Map();
+  function svgp(d){let r=svgc.get(d);if(r)return r;const t=d.match(/[MLCQZ]|-?\d*\.?\d+/g),c=[];let i=0,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    while(i<t.length){const k=t[i++],n=k==='M'||k==='L'?2:k==='Q'?4:k==='C'?6:0,a=[k];for(let j=0;j<n;j++){const v=+t[i++];a.push(v);if(j&1){y0=Math.min(y0,v);y1=Math.max(y1,v);}else{x0=Math.min(x0,v);x1=Math.max(x1,v);}}c.push(a);}
+    r={c:c,x0:x0,x1:x1,y0:y0,y1:y1};svgc.set(d,r);return r;}
+  const ARM={cv:null,key:'',ox:336,oy:-76,w:268,h:410};
+  function armSprite(km){
+    const u=km*1.5,key=u.toFixed(4)+'|'+Math.round(A*20);
+    if(ARM.key===key)return ARM.cv;
+    if(!ARM.cv)ARM.cv=[0,1,2].map(()=>document.createElement('canvas'));
+    ARM.key=key;
+    for(let LY=0;LY<3;LY++){
+    const cvs=ARM.cv[LY];cvs.width=Math.ceil(ARM.w*u);cvs.height=Math.ceil(ARM.h*u);
+    const g=cvs.getContext('2d'),X=px=>(px-ARM.ox)*u,Y=py=>(py-ARM.oy)*u,lw=w=>Math.max(1,w*u),OL='#090a0c';
+    const dc=(r,gg,b)=>amb([r*0.36|0,gg*0.36|0,b*0.4|0],[r,gg,b]),hl=a=>'rgba(255,255,255,'+(a*(0.3+0.7*A)).toFixed(3)+')',bk=a=>'rgba(0,0,0,'+a+')';
+    const SV=d=>{const p=svgp(d);g.beginPath();for(const a of p.c){const k=a[0];if(k==='M')g.moveTo(X(a[1]),Y(a[2]));else if(k==='L')g.lineTo(X(a[1]),Y(a[2]));else if(k==='Q')g.quadraticCurveTo(X(a[1]),Y(a[2]),X(a[3]),Y(a[4]));else if(k==='C')g.bezierCurveTo(X(a[1]),Y(a[2]),X(a[3]),Y(a[4]),X(a[5]),Y(a[6]));else g.closePath();}return p;};
+    const GV=(p,st)=>{const q=g.createLinearGradient(0,Y(p.y0),0,Y(p.y1));for(let i=0;i<st.length;i+=2)q.addColorStop(st[i],st[i+1]);return q;};
+    const GH=(p,st)=>{const q=g.createLinearGradient(X(p.x0),0,X(p.x1),0);for(let i=0;i<st.length;i+=2)q.addColorStop(st[i],st[i+1]);return q;};
+    const fill=(d,f)=>{const p=SV(d);g.fillStyle=typeof f==='function'?f(p):f;g.fill();return p;};
+    const edge=w=>{g.strokeStyle=OL;g.lineWidth=lw(w||1.4);g.lineJoin='round';g.stroke();};
+    const strapS=[0,dc(86,91,103),0.18,dc(61,65,75),1,dc(36,39,45)],shadeS=[0,bk(0.5),1,bk(0)],fingS=[0,hl(0.12),0.35,hl(0),0.55,bk(0),1,bk(0.45)],
+          cylS=[0,dc(16,17,20),0.3,dc(61,65,75),0.56,dc(42,45,52),1,dc(14,15,18)],tab=dc(23,24,28);
+    const fold=(x0,y0,x1,y1,t,b)=>{b=b||0;const mx=(x0+x1)/2,my=(y0+y1)/2+b,ya=Math.min(y0,y1,(y0+y1)/2+0.5*(b-t)),yb=Math.max(y0,y1,(y0+y1)/2+0.5*(b+t));
+      g.beginPath();g.moveTo(X(x0),Y(y0));g.quadraticCurveTo(X(mx),Y(my-t),X(x1),Y(y1));g.quadraticCurveTo(X(mx),Y(my+t),X(x0),Y(y0));g.closePath();
+      const q=g.createLinearGradient(0,Y(ya),0,Y(yb));q.addColorStop(0,hl(0));q.addColorStop(0.24,hl(0.13));q.addColorStop(0.47,hl(0));q.addColorStop(0.5,bk(0));q.addColorStop(0.74,bk(0.42));q.addColorStop(1,bk(0));g.fillStyle=q;g.fill();};
+    const bump=(x,y,rx,ry)=>{const q=g.createRadialGradient(X(x),Y(y-ry*0.1),0,X(x),Y(y-ry*0.1),rx*u);q.addColorStop(0,hl(0.34));q.addColorStop(1,hl(0));g.fillStyle=q;g.beginPath();g.ellipse(X(x),Y(y),rx*u,ry*u,0,0,6.283);g.fill();};
+    if(LY===1){
+    /* 親指：グリップの手前側を下から巻く */
+    const th='M456,40 C442,37 428,28 423,17 C420,7 429,0 440,4 C452,9 463,20 470,32 Z';
+    fill(th,dc(34,36,42));edge();fill(th,p=>GV(p,fingS));bump(433,10,7,4.5);
+    }
+    if(LY===0){
+    /* 指：ナックルの向こうへ落ちていく指の付け根がわずかにのぞく */
+    [[434,-41],[462,-42],[490,-40],[518,-36]].forEach((f,k)=>{const x0=f[0],yt=f[1],w=27,yb=-14+k*1.6,
+      d='M'+x0+','+yb+' L'+x0+','+(yt+8)+' Q'+x0+','+yt+' '+(x0+9)+','+yt+' L'+(x0+w-9)+','+(yt+0.6)+' Q'+(x0+w)+','+(yt+0.6)+' '+(x0+w)+','+(yt+9)+' L'+(x0+w)+','+(yb+1.5)+' Z';
+      fill(d,p=>GH(p,cylS));edge();fill(d,p=>GV(p,fingS));});
+    }
+    if(LY===1){
+    /* 手の甲：革のなだらかな照り。奥へ倒れて見えるので縦に詰まる */
+    {const d='M432,-14 L548,-8 C556,4 558,22 552,40 L458,50 C446,42 433,26 430,10 C429,2 430,-8 432,-14 Z';SV(d);
+      const q=g.createRadialGradient(X(486),Y(2),0,X(486),Y(2),78*u);q.addColorStop(0,dc(61,65,76));q.addColorStop(0.45,dc(36,38,45));q.addColorStop(1,dc(19,20,24));g.fillStyle=q;g.fill();edge();}
+    fold(440,18,462,44,3.5,0);fold(524,37,552,30,3,0);
+    fill('M478,2 L534,5 L537,24 L482,26 Z',p=>GV(p,[0,dc(48,51,59),1,dc(27,29,34)]));edge(1);
+    SV('M482,6 L531,8.5 L533,21 L485.5,22.5 Z');g.setLineDash([2.2*u,2.2*u]);g.strokeStyle=hl(0.3);g.lineWidth=lw(0.8);g.stroke();g.setLineDash([]);
+    fill('M432,-14 L548,-8 L549,2 L431,-3 Z',p=>GV(p,shadeS));
+    /* ナックルのプロテクター：手のいちばん上の稜線 */
+    fill('M432,-14 L433,-27 Q447,-37 461,-27 Q475,-36 489,-26 Q503,-35 517,-25 Q531,-33 545,-24 L548,-8 Z',p=>GV(p,[0,dc(132,138,150),0.35,dc(86,91,103),1,dc(42,45,52)]));edge();
+    bump(447,-24,11,6.5);bump(475,-23,11,6.5);bump(503,-22,11,6.5);bump(531,-21,11,6.5);
+    /* グローブの手首 */
+    fill('M458,50 L552,40 L558,56 L464,68 Z',p=>GV(p,strapS));edge();fill('M490,48 L528,43 L531,55 L492,61 Z',tab);edge(1);fill('M458,50 L552,40 L553,45 L459,55 Z',p=>GV(p,shadeS));
+    }
+    if(LY===2){
+    /* 袖：手首から手前へ、近づくぶん太くなる。胴へ向かってわずかに内側へ寄る */
+    const SL='M456,82 C490,76 536,70 568,66 C578,110 584,180 584,250 L584,334 L344,334 L378,250 C404,190 430,130 456,82 Z';
+    {SV(SL);const q=g.createLinearGradient(X(410),Y(178),X(584),Y(160));q.addColorStop(0,dc(20,22,26));q.addColorStop(0.22,dc(39,42,50));q.addColorStop(0.5,dc(57,61,71));q.addColorStop(0.78,dc(41,44,52));q.addColorStop(1,dc(21,23,27));g.fillStyle=q;g.fill();edge();
+      fill(SL,p=>GV(p,[0,bk(0.34),0.14,bk(0),0.7,bk(0),1,bk(0.2)]));}
+    g.save();SV(SL);g.clip();
+    fold(444,108,574,92,6,-2);fold(436,124,578,108,7,2);fold(446,140,550,130,5,3);
+    fold(410,194,522,182,7,4);fold(462,212,584,196,8,-3);fold(394,234,502,226,7,3);fold(476,247,584,232,8,0);fold(372,272,470,262,8,3);fold(440,292,584,276,9,-2);fold(360,316,480,306,8,2);
+    SV('M512,84 C506,140 492,200 478,250 L458,334');g.strokeStyle=bk(0.5);g.lineWidth=lw(1.1);g.stroke();SV('M514.5,84 C508.5,140 494.5,200 480.5,250 L460.5,334');g.strokeStyle=hl(0.07);g.lineWidth=lw(0.9);g.stroke();
+    fill('M414,172 C470,168 532,161 584,154 L585,170 C532,177 470,184 410,188 Z',p=>GV(p,shadeS));
+    fill('M460,88 C498,86 542,80 576,72 L580,88 C544,98 500,102 458,102 Z',p=>GV(p,shadeS));
+    g.restore();
+    fill('M424,150 C474,148 530,141 582,134 L584,156 C532,163 470,170 414,174 Z',p=>GV(p,strapS));edge();
+    fill('M484,148 L522,144 L525,162 L486,166 Z',tab);edge(1);SV('M485,149.5 L521,145.8');g.strokeStyle=hl(0.12);g.lineWidth=lw(1);g.stroke();
+    /* 袖口：輪を斜めから見るので、手前の縁が下へふくらむ帯 */
+    fill('M452,66 C486,58 532,52 564,54 L574,72 C542,84 498,90 460,90 Z',p=>GV(p,strapS));edge();
+    fill('M498,62 L534,58 L539,74 L503,79 Z',tab);edge(1);SV('M499,63.5 L533.5,59.7');g.strokeStyle=hl(0.12);g.lineWidth=lw(1);g.stroke();
+    }
+    }
+    return ARM.cv;
+  }
   const dash={ign:false,rpm:0,kmh:0,temp:25,fuel:7,gear:0,trip:'0.0',qs:0,warn:false,shift:false,clk:'',tachMax:12000,redline:10500};
   function dashMT(x0,y0,w){
     const u=w/400,h=206*u,D=dash,X=a=>x0+a*u,Yy=b=>y0+b*u,FW="Michroma,Eurostile,Arial,sans-serif",ink='#f0f1f3',dim='#939aa3';
@@ -1919,6 +1991,13 @@ const scene=(function(){
       rr(XL(346),Y(45+OD),39*km,19*km,5*km);ctx.fillStyle=amb([28,30,36],[80,84,96]);ctx.fill();F(XL,[339,54,333,50,333,58],mk,OD);F(XL,[314,54,320,50,320,58],mk,OD);
       rr(XL(400),Y(47+OD),31*km,20*km,5*km);ctx.fillStyle=btn;ctx.fill();
       rr(XL(390),Y(-49+OD),59*km,25*km,5*km);ctx.fillStyle=btn;ctx.fill();LN(XL,[360,-47,360,-24],'rgba(0,0,0,0.6)',1.2,OD);LN(XL,[352,-39,340,-39],mk,1.2,OD);LN(XL,[352,-35,340,-35],mk,1.2,OD);LN(XL,[352,-31,340,-31],mk,1.2,OD);
+      /* ライダーの腕と手：右を描いた3枚の層（指・手・袖）を重ねる。左は鏡映し。
+         右手はアクセルの開け具合で捻る：グリップの上側が手前へ回るので、ナックルの稜線が少し手前へ来て、向こう側へ落ちていた指の付け根が上がって見え、
+         甲はこちらを向いて長く見え、手首が下がる。袖は手首側だけが下がり、肘側はほとんど動かない */
+      {const sp=armSprite(km),dw=sp[0].width/1.5,dh=sp[0].height/1.5,dx=ARM.ox*km,dy=Y(ARM.oy),t=thH,
+          lay=(i,piv,sc,sh)=>{ctx.save();ctx.translate(0,Y(piv)+sh*km);ctx.scale(1,sc);ctx.translate(0,-Y(piv));ctx.drawImage(sp[i],cx+dx,dy,dw,dh);ctx.restore();};
+        ctx.save();ctx.translate(cx,0);ctx.scale(-1,1);for(let i=0;i<3;i++)ctx.drawImage(sp[i],dx,dy,dw,dh);ctx.restore();
+        lay(0,-24,1+0.95*t,6*t);lay(1,-24,1+0.26*t,6*t);lay(2,430,1-0.078*t,0);}
       ctx.lineJoin='miter';
     }
     W=W0;cx=cx0;
@@ -1927,6 +2006,7 @@ const scene=(function(){
   function draw(dt,st,redline){
     resize();
     const v=st.v,ign=st.ign;
+    thH+=(clamp(st.thrUser||0,0,1)-thH)*(1-Math.exp(-dt/0.045));   /* 右手の捻りは、乗り手の入力に少しだけ遅れてついていく */
     dIgn=ign;dGear=st.gear;if(!ign)absOn=true;else if(v>1.7)absOn=false;   /* ABS灯はキーONで点き、走り出すと消える */
     tt+=dt;pos+=v*dt;
     const acc=(v-vPrev)/dt;vPrev=v;
@@ -2797,7 +2877,7 @@ function frame(now){
   S.clutch=IN.btnClutch||IN.keyClutch;
   const E0=scene.env();S.grade=E0.grade;
   /* 緊急制御：前の車に追突する距離まで詰まったら、スロットルを閉じて強くブレーキをかけ、直前で前の車と同じ速度まで落とす */
-  const uT=S.thrIn;
+  const uT=S.thrIn;S.thrUser=uT;
   if(E0.vcap>900||uT<0.03)emgOn=false;else if(S.v>E0.vcap-0.3)emgOn=true;
   if(emgOn){const ov=S.v-E0.vcap;
     if(ov>-0.6){S.thrIn=0;S.brake=Math.max(S.brake,clamp((ov+0.6)/0.6,0,1));}
