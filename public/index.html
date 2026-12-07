@@ -1645,7 +1645,7 @@ const scene=(function(){
   function svgp(d){let r=svgc.get(d);if(r)return r;const t=d.match(/[MLCQZ]|-?\d*\.?\d+/g),c=[];let i=0,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     while(i<t.length){const k=t[i++],n=k==='M'||k==='L'?2:k==='Q'?4:k==='C'?6:0,a=[k];for(let j=0;j<n;j++){const v=+t[i++];a.push(v);if(j&1){y0=Math.min(y0,v);y1=Math.max(y1,v);}else{x0=Math.min(x0,v);x1=Math.max(x1,v);}}c.push(a);}
     r={c:c,x0:x0,x1:x1,y0:y0,y1:y1};svgc.set(d,r);return r;}
-  const ARM={cv:null,key:'',ox:400,oy:-76,w:262,h:414};
+  const ARM={cv:null,key:'',ox:400,oy:-76,w:392,h:482};
   function armSprite(km){
     const u=km*1.5,key=u.toFixed(4)+'|'+Math.round(A*20);
     if(ARM.key===key)return ARM.cv;
@@ -1666,48 +1666,48 @@ const scene=(function(){
       g.beginPath();g.moveTo(X(x0),Y(y0));g.quadraticCurveTo(X(mx),Y(my-t),X(x1),Y(y1));g.quadraticCurveTo(X(mx),Y(my+t),X(x0),Y(y0));g.closePath();
       const q=g.createLinearGradient(0,Y(ya),0,Y(yb));q.addColorStop(0,hl(0));q.addColorStop(0.24,hl(0.13));q.addColorStop(0.47,hl(0));q.addColorStop(0.5,bk(0));q.addColorStop(0.74,bk(0.42));q.addColorStop(1,bk(0));g.fillStyle=q;g.fill();};
     const bump=(x,y,rx,ry)=>{const q=g.createRadialGradient(X(x),Y(y-ry*0.1),0,X(x),Y(y-ry*0.1),rx*u);q.addColorStop(0,hl(0.34));q.addColorStop(1,hl(0));g.fillStyle=q;g.beginPath();g.ellipse(X(x),Y(y),rx*u,ry*u,0,0,6.283);g.fill();};
-    if(LY===1){
-    /* 親指：グリップの手前側を下から巻く */
-    const th='M456,40 C442,37 428,28 423,17 C420,7 429,0 440,4 C452,9 463,20 470,32 Z';
-    fill(th,dc(34,36,42));edge();fill(th,p=>GV(p,fingS));bump(433,10,7,4.5);
-    }
     if(LY===0){
-    /* 指：ナックルの向こうへ落ちていく指の付け根がわずかにのぞく */
-    [[434,-41],[462,-42],[490,-40],[518,-36]].forEach((f,k)=>{const x0=f[0],yt=f[1],w=27,yb=-14+k*1.6,
-      d='M'+x0+','+yb+' L'+x0+','+(yt+8)+' Q'+x0+','+yt+' '+(x0+9)+','+yt+' L'+(x0+w-9)+','+(yt+0.6)+' Q'+(x0+w)+','+(yt+0.6)+' '+(x0+w)+','+(yt+9)+' L'+(x0+w)+','+(yb+1.5)+' Z';
+    /* 指：握った指はバーの向こう側へ回り込むので、普段はナックルの陰に隠れている。捻ると上がってくる */
+    [[435,-33],[463,-34],[491,-32],[519,-29]].forEach((f,k)=>{const x0=f[0],yt=f[1],w=26,yb=-12+k*1.6,
+      d='M'+x0+','+yb+' L'+x0+','+(yt+7)+' Q'+x0+','+yt+' '+(x0+8)+','+yt+' L'+(x0+w-8)+','+(yt+0.6)+' Q'+(x0+w)+','+(yt+0.6)+' '+(x0+w)+','+(yt+8)+' L'+(x0+w)+','+(yb+1.5)+' Z';
       fill(d,p=>GH(p,cylS));edge();fill(d,p=>GV(p,fingS));});
     }
     if(LY===1){
-    /* 手の甲：革のなだらかな照り。奥へ倒れて見えるので縦に詰まる */
-    {const d='M432,-14 L548,-8 C556,4 558,22 552,40 L458,50 C446,42 433,26 430,10 C429,2 430,-8 432,-14 Z';SV(d);
-      const q=g.createRadialGradient(X(486),Y(2),0,X(486),Y(2),78*u);q.addColorStop(0,dc(61,65,76));q.addColorStop(0.45,dc(36,38,45));q.addColorStop(1,dc(19,20,24));g.fillStyle=q;g.fill();edge();}
-    fold(440,18,462,44,3.5,0);fold(524,37,552,30,3,0);
-    fill('M478,2 L534,5 L537,24 L482,26 Z',p=>GV(p,[0,dc(48,51,59),1,dc(27,29,34)]));edge(1);
-    SV('M482,6 L531,8.5 L533,21 L485.5,22.5 Z');g.setLineDash([2.2*u,2.2*u]);g.strokeStyle=hl(0.3);g.lineWidth=lw(0.8);g.stroke();g.setLineDash([]);
+    /* 親指：バーの手前側を下から巻く。付け根のふくらみが手の内側の縁に出る */
+    const th='M458,46 C442,42 428,30 423,18 C420,8 429,0 440,4 C452,9 464,22 472,36 Z';
+    fill(th,dc(34,36,42));edge();fill(th,p=>GV(p,fingS));bump(433,11,7.5,4.5);
+    /* 手の甲：ナックルから手首まで広く見える。照りの中心は内側の上寄り */
+    {const d='M432,-14 L548,-8 C557,2 561,16 560,30 L456,56 C444,44 433,26 430,10 C429,2 430,-8 432,-14 Z';SV(d);
+      const q=g.createRadialGradient(X(470),Y(2),0,X(470),Y(2),92*u);q.addColorStop(0,dc(61,65,76));q.addColorStop(0.45,dc(36,38,45));q.addColorStop(1,dc(19,20,24));g.fillStyle=q;g.fill();edge();}
+    fold(440,20,460,48,3.5,0);fold(528,30,558,22,3,0);
+    fill('M476,2 L532,5 L536,22 L482,31 Z',p=>GV(p,[0,dc(48,51,59),1,dc(27,29,34)]));edge(1);
+    SV('M480,6 L529,8.5 L532,19.5 L485,27 Z');g.setLineDash([2.2*u,2.2*u]);g.strokeStyle=hl(0.3);g.lineWidth=lw(0.8);g.stroke();g.setLineDash([]);
     fill('M432,-14 L548,-8 L549,2 L431,-3 Z',p=>GV(p,shadeS));
     /* ナックルのプロテクター：手のいちばん上の稜線 */
     fill('M432,-14 L433,-27 Q447,-37 461,-27 Q475,-36 489,-26 Q503,-35 517,-25 Q531,-33 545,-24 L548,-8 Z',p=>GV(p,[0,dc(132,138,150),0.35,dc(86,91,103),1,dc(42,45,52)]));edge();
     bump(447,-24,11,6.5);bump(475,-23,11,6.5);bump(503,-22,11,6.5);bump(531,-21,11,6.5);
-    /* グローブの手首 */
-    fill('M458,50 L552,40 L558,56 L464,68 Z',p=>GV(p,strapS));edge();fill('M490,48 L528,43 L531,55 L492,61 Z',tab);edge(1);fill('M458,50 L552,40 L553,45 L459,55 Z',p=>GV(p,shadeS));
+    /* グローブの手首：腕が外側の手前から来るので、帯は外側が高い斜めになる */
+    fill('M456,56 L560,30 L566,46 L462,76 Z',p=>GV(p,strapS));edge();fill('M494,48 L530,39 L534,51 L498,61 Z',tab);edge(1);fill('M456,56 L560,30 L561,35 L457,61 Z',p=>GV(p,shadeS));
     }
     if(LY===2){
-    /* 袖：手首から手前へ、ゆるやかに太くなりながら、わずかに外へ開いて降りてくる（太り方は手首の幅の1.7倍ほどまで） */
-    const SL='M456,82 C490,76 536,70 568,66 C580,120 600,200 618,270 L634,336 L446,336 L444,270 C446,200 450,130 456,82 Z';
-    {SV(SL);const q=g.createLinearGradient(X(444),Y(202),X(606),Y(186));q.addColorStop(0,dc(20,22,26));q.addColorStop(0.22,dc(39,42,50));q.addColorStop(0.5,dc(57,61,71));q.addColorStop(0.78,dc(41,44,52));q.addColorStop(1,dc(21,23,27));g.fillStyle=q;g.fill();edge();
-      fill(SL,p=>GV(p,[0,bk(0.34),0.14,bk(0),0.7,bk(0),1,bk(0.2)]));}
+    /* 袖：カメラの外側の斜め下から、奥のグリップへ向かって伸びてくる。内側の縁はほぼ真っすぐで、外側の縁が手前へ大きく開く。
+       丸みの頂点（いちばん明るい稜線）は腕の内側・上寄りにあり、そこから外側の縁へ向かって深く沈む */
+    const SL='M454,80 C476,58 552,40 582,42 C616,84 668,150 716,236 L782,352 L782,402 L492,402 L486,340 C478,250 464,150 454,80 Z';
+    {SV(SL);const q=g.createLinearGradient(X(470),Y(214),X(700),Y(136));q.addColorStop(0,dc(25,27,32));q.addColorStop(0.08,dc(46,49,58));q.addColorStop(0.22,dc(77,82,95));q.addColorStop(0.36,dc(58,62,73));q.addColorStop(0.6,dc(34,36,42));q.addColorStop(0.85,dc(18,19,22));q.addColorStop(1,dc(10,11,13));g.fillStyle=q;g.fill();edge();
+      SV(SL);const q2=g.createLinearGradient(X(510),Y(60),X(560),Y(200));q2.addColorStop(0,bk(0.36));q2.addColorStop(0.3,bk(0));q2.addColorStop(1,bk(0));g.fillStyle=q2;g.fill();}
     g.save();SV(SL);g.clip();
-    fold(452,108,572,92,6,-2);fold(450,124,576,108,7,2);fold(454,140,552,130,5,3);
-    fold(448,196,540,184,7,4);fold(470,212,598,196,8,-3);fold(446,236,530,226,7,3);fold(480,250,610,234,8,0);fold(446,276,520,266,8,3);fold(470,294,622,278,9,-2);fold(446,318,540,308,8,2);
-    SV('M512,84 C512,140 516,200 522,250 L530,336');g.strokeStyle=bk(0.5);g.lineWidth=lw(1.1);g.stroke();SV('M514.5,84 C514.5,140 518.5,200 524.5,250 L532.5,336');g.strokeStyle=hl(0.07);g.lineWidth=lw(0.9);g.stroke();
-    fill('M447,174 C492,170 542,163 592,156 L594,172 C542,179 492,186 446,190 Z',p=>GV(p,shadeS));
-    fill('M460,88 C498,86 542,80 576,72 L580,88 C544,98 500,102 458,102 Z',p=>GV(p,shadeS));
+    /* シワ：腕を巻く輪として、手の側（奥）へ弓なりに反る */
+    fold(460,110,598,70,6,-8);fold(462,131,612,86,7,-9);fold(466,152,590,114,5,-7);
+    fold(474,220,640,152,8,-11);fold(478,254,676,178,9,-13);fold(482,292,700,216,9,-14);fold(486,328,716,256,9,-15);fold(490,366,760,292,9,-15);fold(540,398,782,330,9,-12);fold(640,404,782,370,8,-6);
+    SV('M516,64 C540,150 580,260 606,340 L624,402');g.strokeStyle=bk(0.5);g.lineWidth=lw(1.1);g.stroke();SV('M518.5,63 C542.5,149 582.5,259 608.5,339 L626.5,401');g.strokeStyle=hl(0.07);g.lineWidth=lw(0.9);g.stroke();
+    fill('M472,192 C512,164 606,134 648,130 L654,146 C616,150 528,180 474,208 Z',p=>GV(p,shadeS));
+    fill('M456,88 C484,70 556,52 584,50 L590,66 C560,68 488,86 458,104 Z',p=>GV(p,shadeS));
     g.restore();
-    fill('M448,152 C490,150 540,143 586,136 L590,158 C542,165 492,172 447,175 Z',p=>GV(p,strapS));edge();
-    fill('M496,148 L532,144 L535,162 L498,166 Z',tab);edge(1);SV('M497,149.5 L531,145.8');g.strokeStyle=hl(0.12);g.lineWidth=lw(1);g.stroke();
-    /* 袖口：輪を斜めから見るので、手前の縁が下へふくらむ帯 */
-    fill('M452,66 C486,58 532,52 564,54 L574,72 C542,84 498,90 460,90 Z',p=>GV(p,strapS));edge();
-    fill('M498,62 L534,58 L539,74 L503,79 Z',tab);edge(1);SV('M499,63.5 L533.5,59.7');g.strokeStyle=hl(0.12);g.lineWidth=lw(1);g.stroke();
+    fill('M468,168 C508,138 596,110 634,110 L648,130 C612,132 524,160 472,192 Z',p=>GV(p,strapS));edge();
+    fill('M530,138 L568,124 L576,142 L538,156 Z',tab);edge(1);SV('M531.5,139.5 L567,126.2');g.strokeStyle=hl(0.12);g.lineWidth=lw(1);g.stroke();
+    /* 袖口：手首を回り込む輪 */
+    fill('M448,70 C472,50 542,32 572,32 L584,50 C556,50 484,70 456,88 Z',p=>GV(p,strapS));edge();
+    fill('M500,52 L536,42 L542,56 L506,66 Z',tab);edge(1);SV('M501.5,53.5 L535.5,43.8');g.strokeStyle=hl(0.12);g.lineWidth=lw(1);g.stroke();
     }
     }
     return ARM.cv;
@@ -1997,12 +1997,12 @@ const scene=(function(){
       {const sp=armSprite(km),dw=sp[0].width/1.5,dh=sp[0].height/1.5,dx=ARM.ox*km,dy=Y(ARM.oy),
           vs=(piv,sc,sh)=>{ctx.translate(0,Y(piv)+sh*km);ctx.scale(1,sc);ctx.translate(0,-Y(piv));},
           side=t=>{
-            /* 指：ナックルの稜線を支点に */
-            ctx.save();vs(-24,1+0.95*t,6*t);ctx.drawImage(sp[0],dx,dy,dw,dh);ctx.restore();
-            /* 手：甲は奥へ倒れて見えるので、稜線から下を縦に詰める。捻ると起きてきて長く見える */
-            ctx.save();vs(-24,0.72*(1+0.3*t),6*t);ctx.drawImage(sp[1],dx,dy,dw,dh);ctx.restore();
-            /* 袖：手首の下から、ゆるやかに太くなりながら降りてくる。捻ると手首側だけ下がり、肘側はほとんど動かない */
-            ctx.save();vs(380,1-0.075*t,0);vs(-180,0.9,0);ctx.drawImage(sp[2],dx,dy,dw,dh);ctx.restore();};
+            /* 指：普段はナックルの陰。捻ると稜線の向こうから上がってくる */
+            ctx.save();vs(-24,1+1.6*t,6*t);ctx.drawImage(sp[0],dx,dy,dw,dh);ctx.restore();
+            /* 手：捻ると甲が起きてきて長く見え、手首が下がる */
+            ctx.save();vs(-24,1+0.26*t,6*t);ctx.drawImage(sp[1],dx,dy,dw,dh);ctx.restore();
+            /* 袖：捻ると手首側だけ下がり、肘側はほとんど動かない */
+            ctx.save();vs(460,1-0.07*t,0);ctx.drawImage(sp[2],dx,dy,dw,dh);ctx.restore();};
         ctx.save();ctx.translate(cx,0);ctx.scale(-1,1);side(0);ctx.restore();
         ctx.save();ctx.translate(cx,0);side(thH);ctx.restore();}
       ctx.lineJoin='miter';
