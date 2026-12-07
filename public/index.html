@@ -319,12 +319,12 @@ td{font-variant-numeric:tabular-nums}
 function makeEngineDSP(sr){
   var TAU=Math.PI*2;
   var P={w:0.05,tmax:0.0016,bodyK:1.6,bodyBase:70,body:1.5,mid:0.8,pres:0.22,presF:1150,lpBase:380,lpLoad:1500,lpRpm:0.05,
-         fb:-0.32,rt:0.0064,hfb:-0.22,hrt:0.0027,noise:0.25,pop:0.003,level:1.0,intake:0.4,boom:0.35,boomF:105,drive:1.5,vt:1,cyl:4,inF1:300,inF2:720,inHi:0,bur:4,popA:1.1,popW:2.4,fire:null,kickG:1.4,kickW:1.5,kickT:0.075,kickPost:0,clunk:0,smooth:0,whine:0,whineK:0.583,air:0,howl:0,vtPunch:0,hum:0,humF:440,bark:0,idleClr:0,sing:0,whineWob:0,stK:900,stRate:3,stHiN:2,stHiR:1.12,stMode:0,stFirst:1,stGl:0.6,stGlT:0.022,stDr:0,stHold:0.03,stDec:0.013,stUni:0.75,stSubG:0.4,stBody:0.25,stNzB:1.6,stNzL:2.2,stLpF:3900,stLpD:0.15,stPat:null,stNG:0.8,stNMul:1,stRough:0,stMech:0,stVG:1,stFm2:3000,stQ1:2.5,stQ2:3,stF2G:0.4,stHp:750,stSub:0.22,stTone:0.5,stLo:0,stLoF:340,stLoR:0.62,catchG:0.3,stFm:880,stFs:380,stLow:0.14,stG:0.3,stSq:0.13,
+         fb:-0.32,rt:0.0064,hfb:-0.22,hrt:0.0027,noise:0.25,pop:0.003,level:1.0,intake:0.4,boom:0.35,boomF:105,drive:1.5,vt:1,cyl:4,inF1:300,inF2:720,inHi:0,bur:4,popA:1.1,popW:2.4,fire:null,kickG:1.4,kickW:1.5,kickT:0.075,kickPost:0,clunk:0,smooth:0,whine:0,whineK:0.583,air:0,howl:0,vtPunch:0,hum:0,humF:440,bark:0,idleClr:0,sing:0,whineWob:0,stK:900,stRate:3,stHiN:2,stHiR:1.12,stMode:0,stFirst:1,stGl:0.6,stGlT:0.022,stDr:0,stHold:0.03,stDec:0.013,stUni:0.75,stSubG:0.4,stBody:0.25,stNzB:1.6,stNzL:2.2,stLpF:3900,stLpD:0.15,stPat:null,stNG:0.8,stNMul:1,stRough:0,stMech:0,stVG:1,stHr:2,stHa:0,stClk:0.5,stFm2:3000,stQ1:2.5,stQ2:3,stF2G:0.4,stHp:750,stSub:0.22,stTone:0.5,stLo:0,stLoF:340,stLoR:0.62,catchG:0.3,stFm:880,stFs:380,stLow:0.14,stG:0.3,stSq:0.13,
          gains:[1,0.86,0.97,0.9]};
   var PD={};for(var kd in P)PD[kd]=P[kd];   /* 既定値の控え。車種を切り替えたとき、前の車種のセル設定（st〜）が残らないように戻す */
   var T={rpm:0,load:0,thr:0,vol:0,starter:0,fire:0,vtec:0,pump:0,redline:13000,kick:0,kickAmp:1,clunk:0,burble:0,rain:0,spray:0,tunnel:0,lim:0,pass:0,passV:0,passS:1,passB:0};
   var rpm=0,load=0,thr=0,vol=0,starter=0,vtec=0,pump=0,prevSt=0,clk=0;
-  var phase=0,sph=0,sph2=0,clkN=0,stUp=0,stLp=0,kStHp=1-Math.exp(-TAU*750/sr),stCp=0,stCn=0,stRf=0,stLive=1,sph3=0,stRf2=0,sphA=0,sphB=0,sphS=0,stNl=0,stPv=0,kStNl=1-Math.exp(-TAU*1705/sr),stR4=0,stJr=0,stPr=0,stMe=1,kStR4=1-Math.exp(-TAU*154.3/sr),kStJr=1-Math.exp(-TAU*30.6/sr),kStMe=1-Math.exp(-1/(0.02*sr));
+  var phase=0,sph=0,sph2=0,clkN=0,stUp=0,stLp=0,kStHp=1-Math.exp(-TAU*750/sr),stCp=0,stCn=0,stRf=0,stLive=1,sph3=0,stRf2=0,sphA=0,sphB=0,sphS=0,stNl=0,stPv=0,kStNl=1-Math.exp(-TAU*1705/sr),stR4=0,stJr=0,stPr=0,stMe=1,sphH1=0,sphH2=0.37,kStR4=1-Math.exp(-TAU*154.3/sr),kStJr=1-Math.exp(-TAU*30.6/sr),kStMe=1-Math.exp(-1/(0.02*sr));
   var cylAmp=[0,0,0,0,0,0],cylW=[1,1,1,1,1,1],lastP=[0,0,0,0,0,0],nc=4,lastKick=0,kickAmt=0,clus=1,kEnv=0,kA=0,kK1=0.999,lastClunk=0,cE=0,cPh=0,cT=0,kC=Math.exp(-1/(0.04*sr));
   var N1=8192,M1=N1-1,d1=new Float32Array(N1),i1=0,Lm=1;
   var N2=4096,M2=N2-1,d2=new Float32Array(N2),i2=0,Lh=1;
@@ -391,7 +391,7 @@ function makeEngineDSP(sr){
       thrSl+=(T.thr-thrSl)*(1-Math.exp(-n/(0.22*sr)));
       var bk=Math.min(1,Math.max(0,T.thr-thrSl)*2.2)*P.bark;
       gM*=1+0.5*bk;gP*=1+0.6*bk;
-      if(T.starter>0.5&&prevSt<=0.5){clk=1;stUp=0;stCp=1-0.03*P.stRate;stCn=-1;stLive=0;stMe=1;}else if(T.starter<=0.5&&prevSt>0.5)clk=0.5;
+      if(T.starter>0.5&&prevSt<=0.5){clk=1;stUp=0;stCp=1-0.03*P.stRate;stCn=-1;stLive=0;stMe=1;if(P.stMode===4){sph=0;sphH1=0;sphH2=0.37;}}else if(T.starter<=0.5&&prevSt>0.5)clk=0.5;
       prevSt=T.starter;
       if(T.kick!==lastKick){lastKick=T.kick;kEnv=1;kA=T.kickAmp;}
       if(T.clunk!==lastClunk){lastClunk=T.clunk;if(P.clunk>0){cE=1;cPh=0;cT=0;clk=Math.max(clk,0.55*P.clunk);}}
@@ -457,17 +457,19 @@ function makeEngineDSP(sr){
           var chE=(1-Math.exp(-tc/0.003))*Math.exp(-Math.max(0,tc-P.stHold)/P.stDec)*stLive;      /* 1回は0.05秒ほどの短い「キュ」。余韻を残さず、すぐ次が続く */
           if(P.stMode===4){
             /* 「タ・タ・ン・タ・タ・タ」と同じ間隔で並ぶ打つような音（セル音チューナーの E をそのまま移したもの）。
-               澄んだ単音3つに、その倍の高さのまわりの雑音とこもった雑音を厚く重ねる。ン は同じ鳴り方で高さだけ低く、少し小さい（stPat の 1 の位置）。
+               澄んだ単音3つに上の音（ハモリ）を重ね、その倍の高さのまわりの雑音とこもった雑音を厚く足す。頭には短い当たりの音が付く。ン は同じ鳴り方で高さだけ低く、少し小さい（stPat の 1 の位置）。
                音と音のあいだは、ギヤとモーターの回る雑音（メカ音）が埋める。火が入ったらメカ音はすぐ引く */
             var isN4=stCn>=0&&P.stPat&&P.stPat[stCn]===1,g4=(isN4?P.stNG:1)*stLive;
             var f4=P.stK*(isN4?P.stNMul:1)*(1+(P.stGl-1)*Math.exp(-tc/P.stGlT));
             var e4=(1-Math.exp(-tc/0.002))*Math.exp(-Math.max(0,tc-P.stHold)/P.stDec)*g4;
-            sph+=f4/sr;if(sph>=1)sph-=1;sphA+=f4*1.006/sr;if(sphA>=1)sphA-=1;sphB+=f4*0.994/sr;if(sphB>=1)sphB-=1;sphS+=f4*0.5/sr;if(sphS>=1)sphS-=1;
+            if(stCn>=0){sph+=f4/sr;if(sph>=1)sph-=1;sphA+=f4*1.006/sr;if(sphA>=1)sphA-=1;sphB+=f4*0.994/sr;if(sphB>=1)sphB-=1;sphS+=f4*0.5/sr;if(sphS>=1)sphS-=1;
+              /* ハモリ：上に重ねる音（stHr＝高さの比、2 で1オクターブ上）。わずかにずらした2つ */
+              sphH1+=f4*P.stHr*1.003/sr;sphH1-=Math.floor(sphH1);sphH2+=f4*P.stHr*0.997/sr;sphH2-=Math.floor(sphH2);}
             if((stN++&15)===0){stF.set(f4*2,3);stF2.set(260,1.0);stF3.set(P.stLpF,0.7);stM1.set(850,0.9);stM2.set(2400,1.4);stM3.set(240,1.0);}
             stNl+=(wn-stNl)*kStNl;stR4+=(wn-stR4)*kStR4;
             stF.run(wn*4);stF2.run(wn);
             var cS4=sphS*TAU,
-                s4=((Math.sin(sph*TAU)+P.stUni*(Math.sin(sphA*TAU)+Math.sin(sphB*TAU))+stF.bp*P.stNzB+stNl*P.stNzL)*P.stVG
+                s4=((Math.sin(sph*TAU)+P.stUni*(Math.sin(sphA*TAU)+Math.sin(sphB*TAU))+P.stHa*(Math.sin(sphH1*TAU)+0.7*Math.sin(sphH2*TAU))+stF.bp*P.stNzB+stNl*P.stNzL)*P.stVG
                    +P.stSubG*(Math.sin(cS4)+0.3*Math.sin(2*cS4+0.7)))*e4*(1-0.45*P.stRough+7*P.stRough*stR4)+P.stBody*stF2.bp*e4;
             var lp4=stF3.run(s4);s4=lp4+(s4-lp4)*P.stLpD;
             stJr+=(wn-stJr)*kStJr;stPr+=88*(1+3*stJr)/sr;if(stPr>=1)stPr-=1;
@@ -476,7 +478,7 @@ function makeEngineDSP(sr){
             var mr4=(stUp-0.01)/0.015;if(mr4<0)mr4=0;else if(mr4>1)mr4=1;
             stM1.run(wn);stM2.run(wn);stM3.run(wn);
             var mech4=(stM1.bp+stM2.bp*0.35+stM3.bp*0.9)*(0.4+0.6*rt4*rt4)*mr4*stMe*(1-0.55*(e4>1?1:e4))*P.stMech;
-            var v4=(s4+wn*0.5*Math.exp(-tc/0.003)*g4+mech4)*starter*P.stG;o+=(v4-(1-kOut)*stPv)/kOut;stPv=v4;
+            var v4=(s4+wn*P.stClk*Math.exp(-tc/0.003)*g4+mech4)*starter*P.stG;o+=(v4-(1-kOut)*stPv)/kOut;stPv=v4;
           }else if(P.stMode===3){
             /* 澄んだ単音に機械の雑音を厚く重ねた「キュ」（セル音チューナーの G をそのまま移したもの）。
                同じ高さの単音3つ＋その高さのまわりの雑音＋こもった雑音で、笛のような一本調子にならない。1オクターブ下とケースの鳴りで下を支え、全体は高い成分を丸めてある。
@@ -627,7 +629,7 @@ var BIKES=[{
   label:'YZF-R1 2026',
   idle:1300,flare:500,redline:14000,limiter:14300,tachMax:16000,speedMax:320,speedLabel:40,vLimit:999,
   inertia:0.017,fi:true,crank:0.76,crankFree:196,startBurst:700,
-  starter:{stMode:4,stK:445,stPat:[0,0,1,0,0,0],stRate:7.6923,stNG:0.8,stNMul:0.5,stGl:0.9,stGlT:0.006,stHold:0.04,stDec:0.011,stUni:0.7,stNzB:1.1,stNzL:2.2,stVG:0.54,stSubG:0.8,stBody:0.9,stRough:0.1,stLpF:4425,stLpD:0.225,stMech:1.35,stG:0.024,catchG:0.45},  /* セル：少し低めで、間隔もわずかに広い */
+  starter:{stMode:4,stK:880,stHr:2,stHa:0.9,stClk:1.2,stPat:[0,0,1,0,0,0],stRate:7.6923,stNG:0.8,stNMul:0.5,stGl:0.9,stGlT:0.006,stHold:0.04,stDec:0.011,stUni:0.7,stNzB:1.1,stNzL:2.2,stVG:0.54,stSubG:0.8,stBody:0.9,stRough:0.1,stLpF:4425,stLpD:0.225,stMech:1.35,stG:0.022,catchG:0.45},  /* セル：少し低めで、間隔もわずかに広い */
   shiftCut:0.05,qsPop:true,launchLo:2500,launchK:4500,eff:0.91,
   fricK:2.3,revRef:15500,clutchCap:220,clutchK:20,starterT:26,wheelieG:1.0,
   torque:[[0,10],[500,24],[1000,36],[2000,50],[3000,62],[4000,72],[5000,80],[6000,84],[7000,90],[8000,100],[9000,110],[9300,112],
