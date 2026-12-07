@@ -319,11 +319,11 @@ td{font-variant-numeric:tabular-nums}
 function makeEngineDSP(sr){
   var TAU=Math.PI*2;
   var P={w:0.05,tmax:0.0016,bodyK:1.6,bodyBase:70,body:1.5,mid:0.8,pres:0.22,presF:1150,lpBase:380,lpLoad:1500,lpRpm:0.05,
-         fb:-0.32,rt:0.0064,hfb:-0.22,hrt:0.0027,noise:0.25,pop:0.003,level:1.0,intake:0.4,boom:0.35,boomF:105,drive:1.5,vt:1,cyl:4,inF1:300,inF2:720,inHi:0,bur:4,popA:1.1,popW:2.4,fire:null,kickG:1.4,kickW:1.5,kickT:0.075,kickPost:0,clunk:0,smooth:0,whine:0,whineK:0.583,air:0,howl:0,vtPunch:0,hum:0,humF:440,bark:0,idleClr:0,sing:0,whineWob:0,stK:900,stRate:3,stHiN:2,stHiR:1.12,stMode:0,stFirst:1,stGl:0.6,stGlT:0.022,stDr:0,stHold:0.03,stDec:0.013,stUni:0.75,stSubG:0.4,stBody:0.25,stFm2:3000,stQ1:2.5,stQ2:3,stF2G:0.4,stHp:750,stSub:0.22,stTone:0.5,stLo:0,stLoF:340,stLoR:0.62,catchG:0.3,stFm:880,stFs:380,stLow:0.14,stG:0.3,stSq:0.13,
+         fb:-0.32,rt:0.0064,hfb:-0.22,hrt:0.0027,noise:0.25,pop:0.003,level:1.0,intake:0.4,boom:0.35,boomF:105,drive:1.5,vt:1,cyl:4,inF1:300,inF2:720,inHi:0,bur:4,popA:1.1,popW:2.4,fire:null,kickG:1.4,kickW:1.5,kickT:0.075,kickPost:0,clunk:0,smooth:0,whine:0,whineK:0.583,air:0,howl:0,vtPunch:0,hum:0,humF:440,bark:0,idleClr:0,sing:0,whineWob:0,stK:900,stRate:3,stHiN:2,stHiR:1.12,stMode:0,stFirst:1,stGl:0.6,stGlT:0.022,stDr:0,stHold:0.03,stDec:0.013,stUni:0.75,stSubG:0.4,stBody:0.25,stNzB:1.6,stNzL:2.2,stLpF:3900,stLpD:0.15,stFm2:3000,stQ1:2.5,stQ2:3,stF2G:0.4,stHp:750,stSub:0.22,stTone:0.5,stLo:0,stLoF:340,stLoR:0.62,catchG:0.3,stFm:880,stFs:380,stLow:0.14,stG:0.3,stSq:0.13,
          gains:[1,0.86,0.97,0.9]};
   var T={rpm:0,load:0,thr:0,vol:0,starter:0,fire:0,vtec:0,pump:0,redline:13000,kick:0,kickAmp:1,clunk:0,burble:0,rain:0,spray:0,tunnel:0,lim:0,pass:0,passV:0,passS:1,passB:0};
   var rpm=0,load=0,thr=0,vol=0,starter=0,vtec=0,pump=0,prevSt=0,clk=0;
-  var phase=0,sph=0,sph2=0,clkN=0,stUp=0,stLp=0,kStHp=1-Math.exp(-TAU*750/sr),stCp=0,stCn=0,stRf=0,stLive=1,sph3=0,stRf2=0,sphA=0,sphB=0,sphS=0;
+  var phase=0,sph=0,sph2=0,clkN=0,stUp=0,stLp=0,kStHp=1-Math.exp(-TAU*750/sr),stCp=0,stCn=0,stRf=0,stLive=1,sph3=0,stRf2=0,sphA=0,sphB=0,sphS=0,stNl=0,stPv=0,kStNl=1-Math.exp(-TAU*1705/sr);
   var cylAmp=[0,0,0,0,0,0],cylW=[1,1,1,1,1,1],lastP=[0,0,0,0,0,0],nc=4,lastKick=0,kickAmt=0,clus=1,kEnv=0,kA=0,kK1=0.999,lastClunk=0,cE=0,cPh=0,cT=0,kC=Math.exp(-1/(0.04*sr));
   var N1=8192,M1=N1-1,d1=new Float32Array(N1),i1=0,Lm=1;
   var N2=4096,M2=N2-1,d2=new Float32Array(N2),i2=0,Lh=1;
@@ -342,7 +342,7 @@ function makeEngineDSP(sr){
   SVF.prototype.run=function(x){var v3=x-this.ic2;var v1=this.a1*this.ic1+this.a2*v3;var v2=this.ic2+this.a2*this.ic1+this.a3*v3;
     this.ic1=2*v1-this.ic1;this.ic2=2*v2-this.ic2;this.bp=v1;return v2;};
   var bd1=new SVF(),bd2=new SVF(),md1=new SVF(),md2=new SVF(),prs=new SVF(),boom=new SVF(),in1=new SVF(),in2=new SVF(),
-      st1=new SVF(),st2=new SVF(),ck=new SVF(),rf1=new SVF(),rf2=new SVF(),rf3=new SVF(),gb=new SVF(),stF=new SVF(),stF2=new SVF(),vh1=new SVF(),vh2=new SVF(),airF=new SVF(),pF=new SVF(),fo1=new SVF(),fo2=new SVF(),sg1=new SVF(),sg2=new SVF();
+      st1=new SVF(),st2=new SVF(),ck=new SVF(),rf1=new SVF(),rf2=new SVF(),rf3=new SVF(),gb=new SVF(),stF=new SVF(),stF2=new SVF(),stF3=new SVF(),vh1=new SVF(),vh2=new SVF(),airF=new SVF(),pF=new SVF(),fo1=new SVF(),fo2=new SVF(),sg1=new SVF(),sg2=new SVF();
   function retune(){
     Lm=Math.min(N1-2,Math.max(1,Math.round(P.rt*sr)));Lh=Math.min(N2-2,Math.max(1,Math.round(P.hrt*sr)));
     nc=P.cyl;boom.set(P.boomF,1.6);prs.set(P.presF,1.3);in1.set(P.inF1,1.5);in2.set(P.inF2,2.0);st1.set(430,0.9);st2.set(3100,1.0);stF.set(1500,3.2);vh1.set(830,2.6);vh2.set(1280,2.8);airF.set(2300,0.7);fo1.set(P.humF,2.4);fo2.set(P.humF*1.89,2.6);ck.set(1050,2.5);rf1.set(2600,0.55);rf2.set(1300,0.5);rf3.set(4800,1.4);gb.set(430,1.8);kK1=Math.exp(-1/(P.kickT*sr));
@@ -454,7 +454,22 @@ function makeEngineDSP(sr){
           stUp+=1/sr;stCp+=P.stRate/sr;if(stCp>=1){stCp-=1;stCn++;stLive=fire?0:1;sphA=sph+0.8;sphA-=Math.floor(sphA);sphB=sph+0.2;sphB-=Math.floor(sphB);sphS=sph*0.5+0.1;}
           var tc=stCp/P.stRate,hi=stCn>=P.stHiN?P.stHiR:1;
           var chE=(1-Math.exp(-tc/0.003))*Math.exp(-Math.max(0,tc-P.stHold)/P.stDec)*stLive;      /* 1回は0.05秒ほどの短い「キュ」。余韻を残さず、すぐ次が続く */
-          if(P.stMode===2){
+          if(P.stMode===3){
+            /* 澄んだ単音に機械の雑音を厚く重ねた「キュ」（セル音チューナーの G をそのまま移したもの）。
+               同じ高さの単音3つ＋その高さのまわりの雑音＋こもった雑音で、笛のような一本調子にならない。1オクターブ下とケースの鳴りで下を支え、全体は高い成分を丸めてある。
+               音程の動き（頭でごく短く立ち上がり、終わりでわずかに下がる）と1回目だけ低いのは今までどおり */
+            var fT3=P.stK*(stCn<1?P.stFirst:1),f3=fT3*(P.stGl+(1-P.stGl)*(1-Math.exp(-tc/P.stGlT)))*(1-P.stDr*Math.max(0,tc-0.018)/0.03);
+            sph+=f3/sr;if(sph>=1)sph-=1;sphA+=f3*1.006/sr;if(sphA>=1)sphA-=1;sphB+=f3*0.994/sr;if(sphB>=1)sphB-=1;sphS+=f3*0.5/sr;if(sphS>=1)sphS-=1;
+            if((stN++&15)===0){stF.set(f3,3);stF2.set(430,1.1);stF3.set(P.stLpF,0.7);}
+            stNl+=(wn-stNl)*kStNl;
+            stF.run(wn*4);var nb3=stF.bp;stF.run(wn*3);stF2.run(wn);
+            var cS3=sphS*TAU,
+                s3=Math.sin(sph*TAU)+P.stUni*(Math.sin(sphA*TAU)+Math.sin(sphB*TAU))+nb3*P.stNzB+stNl*P.stNzL
+                  +P.stSubG*(Math.sin(cS3)+0.25*Math.sin(2*cS3+0.7))+P.stBody*stF2.bp;
+            var lp3=stF3.run(s3);s3=lp3+(s3-lp3)*P.stLpD;
+            /* 最終段で高い成分が少し丸められるぶんを先に持ち上げておく（チューナーで聴いた音と同じ明るさで出すため） */
+            var v3=(s3*starter*(0.015+0.985*chE)+wn*0.4*Math.exp(-tc/0.0035)*starter*stLive)*P.stG;o+=(v3-(1-kOut)*stPv)/kOut;stPv=v3;
+          }else if(P.stMode===2){
             /* 澄んだ単音の「キュ」。音程は頭でごく短く立ち上がり、すぐ頂点に達して、終わりへ向かってわずかに下がる（長く滑らせるとスライド音に聞こえる）。
                頭にごく短い擦れ音が付いて歯切れがよくなる。回り始めの1回目はまだ回転が低い */
             var fT=P.stK*(stCn<1?P.stFirst:1),f2=fT*(P.stGl+(1-P.stGl)*(1-Math.exp(-tc/P.stGlT)))*(1-P.stDr*Math.max(0,tc-0.018)/0.03);
@@ -558,7 +573,7 @@ var BIKES=[{
   spec:'888cc 水冷DOHC直列3気筒 ・ 120PS/10,000rpm ・ 93N·m/7,000rpm ・ 6速 ・ クイックシフター',
   idle:1100,flare:500,redline:10500,limiter:10700,tachMax:12000,speedMax:260,speedLabel:40,vLimit:999,
   inertia:0.022,fi:true,crank:0.4,crankFree:276,startBurst:760,
-  starter:{stMode:2,stK:1568,stFirst:0.63,stGl:0.86,stGlT:0.007,stDr:0.03,stHold:0.054,stDec:0.013,stFm:1600,stUni:0.9,stSubG:0.85,stBody:0.6,stRate:10.5,stG:0.0185,catchG:0.4},   /* セル：ギアの噛み合い音が小さく3回。stK＝噛み合い音の高さ(Hz)、stRate＝1秒あたりの回数 */
+  starter:{stMode:3,stK:1540,stFirst:0.63,stGl:0.86,stGlT:0.007,stDr:0.03,stHold:0.05,stDec:0.013,stUni:0.7,stSubG:0.825,stBody:0.77,stNzB:1.6,stNzL:2.2,stLpF:3900,stLpD:0.15,stRate:10.5,stG:0.0118,catchG:0.4},   /* セル：ギアの噛み合い音が小さく3回。stK＝噛み合い音の高さ(Hz)、stRate＝1秒あたりの回数 */
   shiftCut:0.07,qsPop:true,launchLo:1700,launchK:2800,eff:0.90,
   fricK:2.0,revRef:11500,clutchCap:150,clutchK:16,starterT:24,wheelieG:0.95,
   torque:[[0,10],[500,24],[1000,40],[1500,50],[2000,62],[2500,72],[3000,78],[4000,82],[5000,80],[5500,80],[6000,85],
