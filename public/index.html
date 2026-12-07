@@ -319,7 +319,7 @@ td{font-variant-numeric:tabular-nums}
 function makeEngineDSP(sr){
   var TAU=Math.PI*2;
   var P={w:0.05,tmax:0.0016,bodyK:1.6,bodyBase:70,body:1.5,mid:0.8,pres:0.22,presF:1150,lpBase:380,lpLoad:1500,lpRpm:0.05,
-         fb:-0.32,rt:0.0064,hfb:-0.22,hrt:0.0027,noise:0.25,pop:0.003,level:1.0,intake:0.4,boom:0.35,boomF:105,drive:1.5,vt:1,cyl:4,inF1:300,inF2:720,inHi:0,bur:4,popA:1.1,popW:2.4,fire:null,kickG:1.4,kickW:1.5,kickT:0.075,kickPost:0,clunk:0,smooth:0,whine:0,whineK:0.583,air:0,howl:0,vtPunch:0,hum:0,humF:440,bark:0,idleClr:0,sing:0,whineWob:0,stK:900,stRate:3,stHiN:2,stHiR:1.12,stMode:0,stFirst:1,stFm2:3000,stQ1:2.5,stQ2:3,stF2G:0.4,stHp:750,stSub:0.22,stTone:0.5,stLo:0,stLoF:340,stLoR:0.62,catchG:0.3,stFm:880,stFs:380,stLow:0.14,stG:0.3,stSq:0.13,
+         fb:-0.32,rt:0.0064,hfb:-0.22,hrt:0.0027,noise:0.25,pop:0.003,level:1.0,intake:0.4,boom:0.35,boomF:105,drive:1.5,vt:1,cyl:4,inF1:300,inF2:720,inHi:0,bur:4,popA:1.1,popW:2.4,fire:null,kickG:1.4,kickW:1.5,kickT:0.075,kickPost:0,clunk:0,smooth:0,whine:0,whineK:0.583,air:0,howl:0,vtPunch:0,hum:0,humF:440,bark:0,idleClr:0,sing:0,whineWob:0,stK:900,stRate:3,stHiN:2,stHiR:1.12,stMode:0,stFirst:1,stGl:0.6,stGlT:0.022,stFm2:3000,stQ1:2.5,stQ2:3,stF2G:0.4,stHp:750,stSub:0.22,stTone:0.5,stLo:0,stLoF:340,stLoR:0.62,catchG:0.3,stFm:880,stFs:380,stLow:0.14,stG:0.3,stSq:0.13,
          gains:[1,0.86,0.97,0.9]};
   var T={rpm:0,load:0,thr:0,vol:0,starter:0,fire:0,vtec:0,pump:0,redline:13000,kick:0,kickAmp:1,clunk:0,burble:0,rain:0,spray:0,tunnel:0,lim:0,pass:0,passV:0,passS:1,passB:0};
   var rpm=0,load=0,thr=0,vol=0,starter=0,vtec=0,pump=0,prevSt=0,clk=0;
@@ -454,7 +454,17 @@ function makeEngineDSP(sr){
           stUp+=1/sr;stCp+=P.stRate/sr;if(stCp>=1){stCp-=1;stCn++;stLive=fire?0:1;}
           var tc=stCp/P.stRate,hi=stCn>=P.stHiN?P.stHiR:1;
           var chE=(1-Math.exp(-tc/0.003))*Math.exp(-Math.max(0,tc-0.03)/0.013)*stLive;      /* 1回は0.05秒ほどの短い「キュ」。余韻を残さず、すぐ次が続く */
-          if(P.stMode===1){
+          if(P.stMode===2){
+            /* 澄んだ単音の「キュ」。雑味のないほぼ純音だが、鳴っているあいだ音程が止まらずにすくい上がり続けるので、決まった音階としては聞き取りにくい。
+               頭にごく短い擦れ音が付いて歯切れがよくなる。回り始めの1回目はまだ回転が低い */
+            var fT=P.stK*(stCn<1?P.stFirst:1),f2=fT*(P.stGl+(1-P.stGl)*(1-Math.exp(-tc/P.stGlT)));
+            sph+=f2/sr;if(sph>=1)sph-=1;
+            var c1=sph*TAU,tn=Math.sin(c1)+0.2*Math.sin(2*c1+0.4)+0.06*Math.sin(3*c1+1.0);
+            var sv2=tn*starter*(0.015+0.985*chE)+wn*0.45*Math.exp(-tc/0.0035)*starter*stLive;
+            if((stN++&15)===0)stF.set(P.stFm,0.8);
+            stF.run(sv2);
+            o+=(stF.bp*0.55+sv2*0.45)*P.stG;
+          }else if(P.stMode===1){
             /* 実車のセルらしい音。モーターと減速ギヤのうなりは倍音の多いブザーのような音で、ケースの共鳴（高さの決まった2つの山）を通って聞こえる。
                回転は圧縮のたびに落ち、越えると一気に上がるので、1回ごとに音程がすくい上がる。回り始めの1回目はまだ回転が低い。
                共鳴の山は動かさないので、音階をなぞるメロディではなく、同じ声が速さを変えて鳴るように聞こえる */
@@ -543,7 +553,7 @@ var BIKES=[{
   spec:'888cc 水冷DOHC直列3気筒 ・ 120PS/10,000rpm ・ 93N·m/7,000rpm ・ 6速 ・ クイックシフター',
   idle:1100,flare:500,redline:10500,limiter:10700,tachMax:12000,speedMax:260,speedLabel:40,vLimit:999,
   inertia:0.022,fi:true,crank:0.385,crankFree:276,startBurst:760,
-  starter:{stMode:1,stK:800,stFirst:0.63,stFm:1500,stQ1:2.6,stFm2:3100,stQ2:3,stF2G:0.45,stRate:10.5,stHp:420,stG:0.027,catchG:0.4},   /* セル：ギアの噛み合い音が小さく3回。stK＝噛み合い音の高さ(Hz)、stRate＝1秒あたりの回数 */
+  starter:{stMode:2,stK:1700,stFirst:0.63,stGl:0.6,stGlT:0.022,stFm:1600,stRate:10.5,stG:0.03,catchG:0.4},   /* セル：ギアの噛み合い音が小さく3回。stK＝噛み合い音の高さ(Hz)、stRate＝1秒あたりの回数 */
   shiftCut:0.07,qsPop:true,launchLo:1700,launchK:2800,eff:0.90,
   fricK:2.0,revRef:11500,clutchCap:150,clutchK:16,starterT:24,wheelieG:0.95,
   torque:[[0,10],[500,24],[1000,40],[1500,50],[2000,62],[2500,72],[3000,78],[4000,82],[5000,80],[5500,80],[6000,85],
