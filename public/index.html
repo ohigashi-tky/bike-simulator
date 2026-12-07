@@ -1379,6 +1379,7 @@ const scene=(function(){
   function drawCar(c){
     const z=c.z,T=c.t;if(z+T.L<1.4||z>420)return;
     const zr=Math.max(z,1.4),inn=c.x<CAMX?1:-1,sx=c.x+inn*T.w/2,nl=clamp(1.1-z/75,0.3,1),lit=nl+(1-nl)*A;
+    if(z<260){const sw=T.w/2,sa=clamp(1.2-z/220,0,1);gq(c.x-sw-0.16,c.x+sw+0.16,c.x-sw-0.16,c.x+sw+0.16,Math.max(z-0.35,1.4),z+T.L+0.25,'rgba(0,0,0,'+((0.1+0.1*A)*sa).toFixed(3)+')');gq(c.x-sw+0.05,c.x+sw-0.05,c.x-sw+0.05,c.x+sw-0.05,zr,z+T.L,'rgba(0,0,0,'+((0.22+0.16*A)*sa).toFixed(3)+')');}
     /* 側面：乗用車は横から見た外形（ボンネット・窓・屋根）に、窓とピラー、ドアの線、丸い車輪を描く。トラックは箱形の荷台 */
     const S=T.sd,zf=z+T.L;
     if(S){
@@ -1648,9 +1649,9 @@ const scene=(function(){
       ctx.save();ctx.translate(mxc+Math.sin(tt*26+sg)*vibA*0.4,myc+Math.sin(tt*33.3+sg*2)*vibA*0.4);ctx.rotate(-sg*0.07);
       mshape(mw,mh,sg,1);
       if(chrome){const cg2=ctx.createLinearGradient(0,-mh/2,0,mh/2);cg2.addColorStop(0,amb([74,80,88],[214,220,226]));cg2.addColorStop(0.55,amb([40,44,50],[150,156,164]));cg2.addColorStop(1,amb([22,24,28],[92,98,106]));ctx.fillStyle=cg2;}
-      else ctx.fillStyle='#08090b';
+      else{const bg2=ctx.createLinearGradient(0,-mh/2,0,mh/2);bg2.addColorStop(0,amb([17,18,22],[52,55,62]));bg2.addColorStop(0.35,'#0c0d10');bg2.addColorStop(1,'#050607');ctx.fillStyle=bg2;}
       ctx.fill();
-      ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=Math.max(1,mh*0.025);ctx.stroke();
+      ctx.strokeStyle='rgba(255,255,255,'+(chrome?0.1+0.25*A:0.05+0.1*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,mh*0.025);ctx.stroke();
       mshape(mw,mh,sg,0.9);ctx.save();ctx.clip();drawRear(sg,mw,mh);ctx.restore();
       ctx.restore();
     }
@@ -1662,39 +1663,51 @@ const scene=(function(){
          ・黒い内装：弧より下。中にメーターとリザーバータンク
          ・カウルの張り出し：裾の角から外へ少し下がりながら伸び、先で折れて下へ落ちる板。見えているのは黒い内側の面で、上と外の縁だけ車体色
          ・その下に車体色の側面が縦に続く */
-      const kq=0.00159*W,Y=py=>H*SCY+(py-127)*kq;
-      const sg2=ctx.createLinearGradient(0,Y(38),0,Y(127));sg2.addColorStop(0,'rgba(10,13,18,0.14)');sg2.addColorStop(1,'rgba(6,8,12,0.5)');
+      const kq=0.00159*W,Y=py=>H*SCY+(py-127)*kq,wa=a=>'rgba(255,255,255,'+a.toFixed(3)+')';
       const XL=px=>cx-(322.5-px)*kq,XR=px=>cx+(322.5-px)*kq;
-      /* 側面（車体色） */
+      const domeP=()=>{ctx.beginPath();ctx.moveTo(XL(200),Y(127));ctx.bezierCurveTo(XL(225),Y(95),XL(262),Y(40),cx,Y(38));ctx.bezierCurveTo(XR(262),Y(40),XR(225),Y(95),XR(200),Y(127));};
+      /* 側面（車体色）：塗装のつやは、縦に走る明るい帯と、上から下への陰りで出す */
       for(let sg=-1;sg<=1;sg+=2){
         const X=px=>cx+sg*(322.5-px)*kq;
-        const fg2=ctx.createLinearGradient(X(150),0,X(188),0);fg2.addColorStop(0,amb([5,8,24],[20,40,122]));fg2.addColorStop(1,amb([7,11,32],[30,56,158]));
+        const fg2=ctx.createLinearGradient(X(150),0,X(190),0);fg2.addColorStop(0,amb([4,7,22],[16,34,108]));fg2.addColorStop(0.42,amb([8,13,38],[40,72,188]));fg2.addColorStop(0.6,amb([7,11,32],[28,54,154]));fg2.addColorStop(1,amb([4,7,20],[14,30,96]));
         ctx.fillStyle=fg2;ctx.beginPath();ctx.moveTo(X(150),Y(190));ctx.lineTo(X(186),Y(168));ctx.lineTo(X(188),H*1.9);ctx.lineTo(X(168),H*1.9);ctx.closePath();ctx.fill();
+        const fs=ctx.createLinearGradient(0,Y(168),0,Y(300));fs.addColorStop(0,'rgba(0,0,0,0.3)');fs.addColorStop(0.25,'rgba(0,0,0,0)');fs.addColorStop(1,'rgba(0,0,0,0.35)');ctx.fillStyle=fs;ctx.fill();
       }
-      /* 黒い内装 */
-      ctx.fillStyle='#07080a';ctx.beginPath();ctx.moveTo(XL(188),H*1.9);ctx.lineTo(XL(186),Y(168));ctx.lineTo(XL(200),Y(127));ctx.quadraticCurveTo(cx,Y(108),XR(200),Y(127));ctx.lineTo(XR(186),Y(168));ctx.lineTo(XR(188),H*1.9);ctx.closePath();ctx.fill();
-      /* スクリーン */
+      /* 黒い内装：つや消しの樹脂。上の縁が少し明るく、奥へ行くほど沈む */
+      const ig=ctx.createLinearGradient(0,Y(112),0,Y(250));ig.addColorStop(0,amb([12,13,17],[34,36,42]));ig.addColorStop(0.3,'#0a0b0e');ig.addColorStop(1,'#050608');
+      ctx.fillStyle=ig;ctx.beginPath();ctx.moveTo(XL(188),H*1.9);ctx.lineTo(XL(186),Y(168));ctx.lineTo(XL(200),Y(127));ctx.quadraticCurveTo(cx,Y(108),XR(200),Y(127));ctx.lineTo(XR(186),Y(168));ctx.lineTo(XR(188),H*1.9);ctx.closePath();ctx.fill();
+      /* スクリーン：スモークの樹脂。縁へ向かって濃くなり、空が斜めの淡い帯で映り込む。縁には厚みの照りが出る */
       ctx.lineJoin='round';
-      ctx.beginPath();ctx.moveTo(XL(200),Y(127));ctx.bezierCurveTo(XL(225),Y(95),XL(262),Y(40),cx,Y(38));ctx.bezierCurveTo(XR(262),Y(40),XR(225),Y(95),XR(200),Y(127));ctx.quadraticCurveTo(cx,Y(108),XL(200),Y(127));ctx.closePath();
-      ctx.fillStyle=sg2;ctx.fill();
-      ctx.strokeStyle='rgba(0,0,0,0.45)';ctx.lineWidth=Math.max(1,H*0.007);ctx.beginPath();ctx.moveTo(XL(200),Y(127));ctx.bezierCurveTo(XL(225),Y(95),XL(262),Y(40),cx,Y(38));ctx.bezierCurveTo(XR(262),Y(40),XR(225),Y(95),XR(200),Y(127));ctx.stroke();
-      ctx.strokeStyle='rgba(255,255,255,'+(0.03+0.1*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.moveTo(XL(200),Y(127));ctx.quadraticCurveTo(cx,Y(108),XR(200),Y(127));ctx.stroke();
-      /* カウルの張り出し */
+      const sg2=ctx.createLinearGradient(0,Y(38),0,Y(127));sg2.addColorStop(0,'rgba(10,13,18,0.14)');sg2.addColorStop(1,'rgba(6,8,12,0.5)');
+      domeP();ctx.quadraticCurveTo(cx,Y(108),XL(200),Y(127));ctx.closePath();ctx.fillStyle=sg2;ctx.fill();
+      ctx.save();ctx.clip();
+      const eg=ctx.createRadialGradient(cx,Y(150),70*kq,cx,Y(150),132*kq);eg.addColorStop(0,'rgba(4,6,12,0)');eg.addColorStop(1,'rgba(4,6,12,0.34)');ctx.fillStyle=eg;ctx.fillRect(XL(195),Y(34),255*kq,98*kq);
+      const rf=ctx.createLinearGradient(XL(232),Y(40),XL(330),Y(132));rf.addColorStop(0.2,'rgba(205,224,255,0)');rf.addColorStop(0.46,'rgba(205,224,255,'+(0.015+0.1*A).toFixed(3)+')');rf.addColorStop(0.56,'rgba(205,224,255,'+(0.01+0.035*A).toFixed(3)+')');rf.addColorStop(0.8,'rgba(205,224,255,0)');ctx.fillStyle=rf;ctx.fillRect(XL(195),Y(34),255*kq,98*kq);
+      const rf2=ctx.createLinearGradient(XL(330),Y(40),XL(420),Y(132));rf2.addColorStop(0.3,'rgba(205,224,255,0)');rf2.addColorStop(0.5,'rgba(205,224,255,'+(0.01+0.045*A).toFixed(3)+')');rf2.addColorStop(0.7,'rgba(205,224,255,0)');ctx.fillStyle=rf2;ctx.fillRect(XL(195),Y(34),255*kq,98*kq);
+      ctx.restore();
+      ctx.strokeStyle='rgba(0,0,0,0.5)';ctx.lineWidth=Math.max(1,H*0.008);domeP();ctx.stroke();
+      ctx.save();ctx.translate(cx,Y(127));ctx.scale(0.972,0.962);ctx.translate(-cx,-Y(127));ctx.strokeStyle=wa(0.05+0.2*A);ctx.lineWidth=Math.max(1,H*0.0035);domeP();ctx.stroke();ctx.restore();
+      ctx.strokeStyle=wa(0.03+0.12*A);ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.moveTo(XL(200),Y(127));ctx.quadraticCurveTo(cx,Y(108),XR(200),Y(127));ctx.stroke();
+      /* カウルの張り出し：黒い内側の面は上が少し明るいつや消し。車体色の縁は中ほどが光る */
       for(let sg=-1;sg<=1;sg+=2){
         const X=px=>cx+sg*(322.5-px)*kq;
-        ctx.fillStyle='#0b0c10';ctx.beginPath();ctx.moveTo(X(199),Y(127));ctx.lineTo(X(172),Y(140));ctx.lineTo(X(142),Y(157));ctx.lineTo(X(136),Y(196));ctx.lineTo(X(160),Y(182));ctx.lineTo(X(186),Y(168));ctx.closePath();ctx.fill();
+        const pg=ctx.createLinearGradient(0,Y(127),0,Y(196));pg.addColorStop(0,amb([14,15,19],[40,42,48]));pg.addColorStop(0.45,'#0c0d11');pg.addColorStop(1,'#07080a');
+        ctx.fillStyle=pg;ctx.beginPath();ctx.moveTo(X(199),Y(127));ctx.lineTo(X(172),Y(140));ctx.lineTo(X(142),Y(157));ctx.lineTo(X(136),Y(196));ctx.lineTo(X(160),Y(182));ctx.lineTo(X(186),Y(168));ctx.closePath();ctx.fill();
         ctx.strokeStyle='rgba(0,0,0,0.6)';ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.moveTo(X(136),Y(196));ctx.lineTo(X(160),Y(182));ctx.lineTo(X(186),Y(168));ctx.stroke();
-        ctx.fillStyle=amb([7,11,32],[30,56,158]);ctx.beginPath();ctx.moveTo(X(199),Y(127));ctx.lineTo(X(172),Y(140));ctx.lineTo(X(142),Y(157));ctx.lineTo(X(136),Y(196));ctx.lineTo(X(142),Y(189));ctx.lineTo(X(147.5),Y(160.5));ctx.lineTo(X(174.5),Y(144.5));ctx.lineTo(X(197),Y(133));ctx.closePath();ctx.fill();
-        ctx.strokeStyle='rgba(255,255,255,'+(0.04+0.2*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,H*0.0035);ctx.beginPath();ctx.moveTo(X(199),Y(127));ctx.lineTo(X(172),Y(140));ctx.lineTo(X(142),Y(157));ctx.lineTo(X(136),Y(196));ctx.stroke();
+        const rg2=ctx.createLinearGradient(X(199),Y(127),X(136),Y(190));rg2.addColorStop(0,amb([6,9,28],[24,46,136]));rg2.addColorStop(0.45,amb([10,16,46],[58,96,214]));rg2.addColorStop(0.7,amb([7,11,32],[30,56,158]));rg2.addColorStop(1,amb([5,8,24],[18,36,112]));
+        ctx.fillStyle=rg2;ctx.beginPath();ctx.moveTo(X(199),Y(127));ctx.lineTo(X(172),Y(140));ctx.lineTo(X(142),Y(157));ctx.lineTo(X(136),Y(196));ctx.lineTo(X(142),Y(189));ctx.lineTo(X(147.5),Y(160.5));ctx.lineTo(X(174.5),Y(144.5));ctx.lineTo(X(197),Y(133));ctx.closePath();ctx.fill();
+        ctx.strokeStyle=wa(0.05+0.3*A);ctx.lineWidth=Math.max(1,H*0.0035);ctx.beginPath();ctx.moveTo(X(199),Y(127));ctx.lineTo(X(172),Y(140));ctx.lineTo(X(142),Y(157));ctx.lineTo(X(136),Y(196));ctx.stroke();
       }
       ctx.lineJoin='miter';
-      /* メーター：横長の箱で、上半分の両肩が斜めに落ちて上辺が少し狭い。上面と表示面の境い目で厚みを見せる */
+      /* メーター：横長の箱で、上半分の両肩が斜めに落ちて上辺が少し狭い。表示面はガラスで、空が斜めに薄く映る */
       {const mx0=cx-47*kq,mx1=cx+47*kq,my=Y(136),ch=10*kq,cy=my+15*kq,tf=4.5*kq;
         ctx.fillStyle='#0b0c0f';ctx.beginPath();ctx.moveTo(mx0,H*1.9);ctx.lineTo(mx0,cy);ctx.lineTo(mx0+ch,my);ctx.lineTo(mx1-ch,my);ctx.lineTo(mx1,cy);ctx.lineTo(mx1,H*1.9);ctx.closePath();ctx.fill();
-        ctx.fillStyle=amb([17,18,21],[48,51,56]);ctx.beginPath();ctx.moveTo(mx0+ch,my);ctx.lineTo(mx1-ch,my);ctx.lineTo(mx1-ch*0.68,my+tf);ctx.lineTo(mx0+ch*0.68,my+tf);ctx.closePath();ctx.fill();
+        const tg=ctx.createLinearGradient(0,my,0,my+tf);tg.addColorStop(0,amb([24,26,30],[74,78,86]));tg.addColorStop(1,amb([13,14,17],[36,39,44]));
+        ctx.fillStyle=tg;ctx.beginPath();ctx.moveTo(mx0+ch,my);ctx.lineTo(mx1-ch,my);ctx.lineTo(mx1-ch*0.68,my+tf);ctx.lineTo(mx0+ch*0.68,my+tf);ctx.closePath();ctx.fill();
         const fg=ctx.createLinearGradient(0,my+tf,0,my+H*0.1);fg.addColorStop(0,amb([9,10,13],[22,25,31]));fg.addColorStop(1,'#060709');
         ctx.fillStyle=fg;ctx.beginPath();ctx.moveTo(mx0+W*0.006,H*1.9);ctx.lineTo(mx0+W*0.006,cy+H*0.004);ctx.lineTo(mx0+ch*0.68+W*0.005,my+tf+H*0.005);ctx.lineTo(mx1-ch*0.68-W*0.005,my+tf+H*0.005);ctx.lineTo(mx1-W*0.006,cy+H*0.004);ctx.lineTo(mx1-W*0.006,H*1.9);ctx.closePath();ctx.fill();
-        ctx.strokeStyle='rgba(255,255,255,'+(0.05+0.15*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.moveTo(mx0,cy);ctx.lineTo(mx0+ch,my);ctx.lineTo(mx1-ch,my);ctx.lineTo(mx1,cy);ctx.stroke();
+        const gs=ctx.createLinearGradient(mx0,my,mx0+60*kq,my+52*kq);gs.addColorStop(0.15,'rgba(190,210,245,0)');gs.addColorStop(0.42,'rgba(190,210,245,'+(0.012+0.07*A).toFixed(3)+')');gs.addColorStop(0.5,'rgba(190,210,245,'+(0.006+0.02*A).toFixed(3)+')');gs.addColorStop(0.8,'rgba(190,210,245,0)');ctx.fillStyle=gs;ctx.fill();
+        ctx.strokeStyle=wa(0.05+0.15*A);ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.moveTo(mx0,cy);ctx.lineTo(mx0+ch,my);ctx.lineTo(mx1-ch,my);ctx.lineTo(mx1,cy);ctx.stroke();
         ctx.strokeStyle='rgba(0,0,0,0.6)';ctx.beginPath();ctx.moveTo(mx0+ch*0.68,my+tf+H*0.001);ctx.lineTo(mx1-ch*0.68,my+tf+H*0.001);ctx.stroke();
       }
     }
@@ -1710,47 +1723,57 @@ const scene=(function(){
       /* タンク（伏せたときに下から見えてくる） */
       ctx.fillStyle='#07080a';ctx.beginPath();ctx.moveTo(XL(520),H*1.9);ctx.lineTo(XL(500),Y(440));ctx.quadraticCurveTo(cx,Y(318),XR(500),Y(440));ctx.lineTo(XR(520),H*1.9);ctx.closePath();ctx.fill();
       /* トップブリッジとキーシリンダー */
-      ctx.fillStyle='#0a0b0e';P(XR,[[258,292],[366,292],[352,345],[272,345]]);ctx.fill();
+      {const g0=ctx.createLinearGradient(0,Y(292),0,Y(345));g0.addColorStop(0,amb([13,14,17],[40,42,48]));g0.addColorStop(1,'#07080a');ctx.fillStyle=g0;}P(XR,[[258,292],[366,292],[352,345],[272,345]]);ctx.fill();
       /* ステーの柱 */
       for(const X of [XR,XL]){ctx.fillStyle='#0b0c0f';P(X,[[516,205],[540,207],[540,260],[514,258]]);ctx.fill();}
       /* ハンドルバー（メッキ） */
-      const bar=()=>{ctx.beginPath();ctx.moveTo(XL(500),Y(287));ctx.lineTo(XL(440),Y(271));ctx.lineTo(XR(440),Y(271));ctx.lineTo(XR(500),Y(287));};
+      const bar=d=>{d=d||0;ctx.beginPath();ctx.moveTo(XL(500),Y(287+d));ctx.lineTo(XL(440),Y(271+d));ctx.lineTo(XR(440),Y(271+d));ctx.lineTo(XR(500),Y(287+d));};
       ctx.lineJoin='round';ctx.strokeStyle='#050607';ctx.lineWidth=26.5*kc;bar();ctx.stroke();ctx.strokeStyle=chr;ctx.lineWidth=23*kc;bar();ctx.stroke();
-      ctx.strokeStyle=hl;ctx.lineWidth=Math.max(1,4*kc);ctx.beginPath();ctx.moveTo(XL(436),Y(264.5));ctx.lineTo(XR(436),Y(264.5));ctx.stroke();ctx.lineJoin='miter';
+      ctx.strokeStyle=chrD;ctx.lineWidth=7*kc;bar(3.5);ctx.stroke();ctx.strokeStyle=amb([82,88,96],[224,229,235]);ctx.lineWidth=6*kc;bar(-5);ctx.stroke();ctx.strokeStyle=hl;ctx.lineWidth=Math.max(1,2.2*kc);bar(-6.5);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,'+(0.04+0.2*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,1.6*kc);bar(9.6);ctx.stroke();ctx.lineJoin='miter';
       /* マスターシリンダー（右だけ） */
       ctx.fillStyle='#0b0c0f';P(XR,[[452,246],[498,250],[500,284],[458,280]]);ctx.fill();
       ctx.fillStyle='#0d0e12';P(XR,[[425,205],[470,200],[507,226],[505,256],[430,250],[422,226]]);ctx.fill();
       ctx.fillStyle=amb([20,22,26],[56,60,68]);P(XR,[[425,205],[470,200],[507,226],[460,231]]);ctx.fill();
       /* グリップとスイッチボックス */
       for(const X of [XR,XL]){
-        ctx.strokeStyle='#0a0b0d';ctx.lineWidth=36*kc;ctx.beginPath();ctx.moveTo(X(540),Y(298));ctx.lineTo(X(650),Y(324.5));ctx.stroke();
-        ctx.fillStyle='#0d0e11';P(X,[[482,254],[542,258],[546,330],[486,328]]);ctx.fill();
+        const gp=()=>{ctx.beginPath();ctx.moveTo(X(540),Y(298));ctx.lineTo(X(650),Y(324.5));};
+        ctx.strokeStyle='#0a0b0d';ctx.lineWidth=36*kc;gp();ctx.stroke();
+        ctx.setLineDash([1.6*kc,3.4*kc]);ctx.strokeStyle='rgba(255,255,255,'+(0.025+0.05*A).toFixed(3)+')';ctx.lineWidth=31*kc;gp();ctx.stroke();ctx.setLineDash([]);
+        ctx.strokeStyle='rgba(255,255,255,'+(0.03+0.07*A).toFixed(3)+')';ctx.lineWidth=Math.max(1,3*kc);ctx.beginPath();ctx.moveTo(X(546),Y(286));ctx.lineTo(X(650),Y(311));ctx.stroke();
+        {const g1=ctx.createLinearGradient(0,Y(254),0,Y(330));g1.addColorStop(0,amb([17,18,22],[50,53,60]));g1.addColorStop(0.3,'#0e0f13');g1.addColorStop(1,'#08090b');ctx.fillStyle=g1;}P(X,[[482,254],[542,258],[546,330],[486,328]]);ctx.fill();
         ctx.strokeStyle='rgba(255,255,255,'+(0.03+0.08*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,1.6*kc);ctx.beginPath();ctx.moveTo(X(482),Y(254));ctx.lineTo(X(542),Y(258));ctx.stroke();
       }
       ctx.fillStyle=amb([78,14,14],[204,36,36]);ctx.fillRect(XR(497),Y(270),25*kc,24*kc);
       /* メーターまわり */
-      ctx.fillStyle=chrD;P(XR,[[257,224],[367,224],[352,264],[272,264]]);ctx.fill();
+      {const g2=ctx.createLinearGradient(0,Y(224),0,Y(264));g2.addColorStop(0,amb([24,27,31],[96,102,110]));g2.addColorStop(0.5,amb([40,44,50],[150,156,164]));g2.addColorStop(1,amb([26,29,33],[104,110,118]));ctx.fillStyle=g2;}P(XR,[[257,224],[367,224],[352,264],[272,264]]);ctx.fill();
       ctx.fillStyle='#08090b';P(XR,[[294,160],[330,160],[332,234],[292,234]]);ctx.fill();
       for(const mx of [257,367]){
         const x=XR(mx),y=Y(185),r=45*kc;
         ctx.fillStyle='#0a0b0d';ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill();
         const rg3=ctx.createLinearGradient(0,y-r,0,y+r);rg3.addColorStop(0,amb([96,102,110],[226,230,236]));rg3.addColorStop(1,amb([36,40,46],[110,116,124]));
         ctx.strokeStyle=rg3;ctx.lineWidth=Math.max(1.5,7*kc);ctx.beginPath();ctx.arc(x,y,r-3.5*kc,0,6.283);ctx.stroke();
-        ctx.strokeStyle='rgba(255,255,255,'+(0.03+0.07*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,1.5*kc);ctx.beginPath();ctx.arc(x,y,r*0.62,3.6,5.8);ctx.stroke();
+        ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=Math.max(1,1.4*kc);ctx.beginPath();ctx.arc(x,y,r-7.4*kc,0,6.283);ctx.stroke();
+        ctx.setLineDash([1.1*kc,(r-13*kc)*0.2618-1.1*kc]);ctx.strokeStyle='rgba(235,238,242,'+(0.1+0.3*A).toFixed(2)+')';ctx.lineWidth=5*kc;ctx.beginPath();ctx.arc(x,y,r-13*kc,2.45,6.98);ctx.stroke();ctx.setLineDash([]);
+        {const gg=ctx.createLinearGradient(x-r,y-r,x+r*0.4,y+r*0.6);gg.addColorStop(0.1,'rgba(200,218,250,'+(0.03+0.16*A).toFixed(3)+')');gg.addColorStop(0.42,'rgba(200,218,250,'+(0.008+0.03*A).toFixed(3)+')');gg.addColorStop(0.6,'rgba(200,218,250,0)');ctx.fillStyle=gg;ctx.beginPath();ctx.arc(x,y,r-7.4*kc,0,6.283);ctx.fill();}
       }
-      for(const px of [266,336]){const x=XR(px),y=Y(254),w2=22*kc,h2=48*kc,rr=8*kc;ctx.fillStyle=chr;ctx.beginPath();ctx.moveTo(x+rr,y);ctx.arcTo(x+w2,y,x+w2,y+h2,rr);ctx.arcTo(x+w2,y+h2,x,y+h2,rr);ctx.arcTo(x,y+h2,x,y,rr);ctx.arcTo(x,y,x+w2,y,rr);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=Math.max(1,1.4*kc);ctx.stroke();}
+      for(const px of [266,336]){const x=XR(px),y=Y(254),w2=22*kc,h2=48*kc,rr=8*kc;{const g3=ctx.createLinearGradient(x,0,x+w2,0);g3.addColorStop(0,amb([34,37,42],[124,130,138]));g3.addColorStop(0.35,amb([86,92,100],[232,236,240]));g3.addColorStop(0.6,chr);g3.addColorStop(1,amb([26,29,33],[100,106,114]));ctx.fillStyle=g3;}ctx.beginPath();ctx.moveTo(x+rr,y);ctx.arcTo(x+w2,y,x+w2,y+h2,rr);ctx.arcTo(x+w2,y+h2,x,y+h2,rr);ctx.arcTo(x,y+h2,x,y,rr);ctx.arcTo(x,y,x+w2,y,rr);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=Math.max(1,1.4*kc);ctx.stroke();}
       ctx.fillStyle=chrD;ctx.beginPath();ctx.arc(cx,Y(318),13*kc,0,6.283);ctx.fill();
     }else{
       /* ネイキッド（MT-09 SP）：ハンドルの奥に立つ横長のメーターの上の縁が少しだけ見える。右にスモークのリザーバータンク */
-      ctx.fillStyle='#060709';ctx.beginPath();ctx.moveTo(W*0.02,H*1.9);ctx.quadraticCurveTo(W*0.2,H*1.16,W*0.3,H*1.03);ctx.lineTo(W*0.7,H*1.03);ctx.quadraticCurveTo(W*0.8,H*1.16,W*0.98,H*1.9);ctx.closePath();ctx.fill();
+      {const g4=ctx.createLinearGradient(0,H*1.03,0,H*1.3);g4.addColorStop(0,amb([12,13,16],[32,34,40]));g4.addColorStop(1,'#050608');ctx.fillStyle=g4;}ctx.beginPath();ctx.moveTo(W*0.02,H*1.9);ctx.quadraticCurveTo(W*0.2,H*1.16,W*0.3,H*1.03);ctx.lineTo(W*0.7,H*1.03);ctx.quadraticCurveTo(W*0.8,H*1.16,W*0.98,H*1.9);ctx.closePath();ctx.fill();
       const mx0=W*0.352,mx1=W*0.648,my=H*0.908,ch=W*0.022;
       ctx.fillStyle='#090a0c';ctx.beginPath();ctx.moveTo(mx0-W*0.006,H*1.9);ctx.lineTo(mx0,my+ch*1.5);ctx.lineTo(mx0+ch,my);ctx.lineTo(mx1-ch,my);ctx.lineTo(mx1,my+ch*1.5);ctx.lineTo(mx1+W*0.006,H*1.9);ctx.closePath();ctx.fill();
       /* 上面（奥行きのある縁）と、手前の表示面との境い目 */
       ctx.fillStyle=amb([17,18,21],[46,49,54]);ctx.beginPath();ctx.moveTo(mx0+ch,my);ctx.lineTo(mx1-ch,my);ctx.lineTo(mx1-ch*0.55,my+H*0.02);ctx.lineTo(mx0+ch*0.55,my+H*0.02);ctx.closePath();ctx.fill();
       ctx.strokeStyle='rgba(255,255,255,'+(0.05+0.16*A).toFixed(2)+')';ctx.lineWidth=Math.max(1,H*0.004);ctx.beginPath();ctx.moveTo(mx0,my+ch*1.5);ctx.lineTo(mx0+ch,my);ctx.lineTo(mx1-ch,my);ctx.lineTo(mx1,my+ch*1.5);ctx.stroke();
       ctx.strokeStyle='rgba(0,0,0,0.6)';ctx.beginPath();ctx.moveTo(mx0+ch*0.55,my+H*0.021);ctx.lineTo(mx1-ch*0.55,my+H*0.021);ctx.stroke();
+      /* 表示面のガラスに空が斜めに薄く映る */
+      {const gs=ctx.createLinearGradient(mx0,my,mx0+W*0.16,my+H*0.2);gs.addColorStop(0.1,'rgba(190,210,245,0)');gs.addColorStop(0.4,'rgba(190,210,245,'+(0.012+0.07*A).toFixed(3)+')');gs.addColorStop(0.5,'rgba(190,210,245,'+(0.006+0.02*A).toFixed(3)+')');gs.addColorStop(0.8,'rgba(190,210,245,0)');ctx.fillStyle=gs;ctx.fillRect(mx0+W*0.008,my+H*0.026,mx1-mx0-W*0.016,H*0.9);}
       /* ハンドルバー（通常は画面のすぐ下。伏せると見えてくる） */
-      ctx.strokeStyle='#0b0c0e';ctx.lineWidth=H*0.05;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(W*0.04,H*1.01);ctx.quadraticCurveTo(W*0.2,H*1.04,W*0.36,H*1.045);ctx.lineTo(W*0.64,H*1.045);ctx.quadraticCurveTo(W*0.8,H*1.04,W*0.96,H*1.01);ctx.stroke();ctx.lineCap='butt';
+      ctx.strokeStyle='#0b0c0e';ctx.lineWidth=H*0.05;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(W*0.04,H*1.01);ctx.quadraticCurveTo(W*0.2,H*1.04,W*0.36,H*1.045);ctx.lineTo(W*0.64,H*1.045);ctx.quadraticCurveTo(W*0.8,H*1.04,W*0.96,H*1.01);ctx.stroke();
+      /* つや消しの黒いバー：上側がなだらかに明るく、下側が沈む */
+      const hb=(d,w,col)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(W*0.04,H*(1.01+d));ctx.quadraticCurveTo(W*0.2,H*(1.04+d),W*0.36,H*(1.045+d));ctx.lineTo(W*0.64,H*(1.045+d));ctx.quadraticCurveTo(W*0.8,H*(1.04+d),W*0.96,H*(1.01+d));ctx.stroke();};
+      hb(-0.009,H*0.026,'rgba(255,255,255,'+(0.02+0.055*A).toFixed(3)+')');hb(-0.014,H*0.009,'rgba(255,255,255,'+(0.03+0.09*A).toFixed(3)+')');hb(0.014,H*0.018,'rgba(0,0,0,0.35)');ctx.lineCap='butt';
       drawRes(W*0.722,H*0.905,W*0.042,H*0.075,1);
     }
     W=W0;cx=cx0;
@@ -2199,8 +2222,9 @@ const scene=(function(){
       const xL=PX(RX0,z),wd=PX(RX1,z)-xL,xa=Math.max(xL,vx0),xb=Math.min(xL+wd,vx1);if(xb-xa<1)continue;
       const u0=(xa-xL)/wd,u1=(xb-xa)/wd;
       ctx.globalAlpha=clamp(1.25-z/90,0,1);
-      ctx.drawImage(texFar,u0*512,((((pos+z)/TFL)%1)*512)|0,Math.max(1,u1*512),1,xa,y-4,xb-xa,4.7);
-      if(z<20){ctx.globalAlpha=clamp((20-z)/7,0,1)*0.85;ctx.drawImage(texNear,u0*1024,((((pos+z)/TNL)%1)*512)|0,Math.max(1,u1*1024),1,xa,y-4,xb-xa,4.7);}
+      const dz=z*z/(f*CH)*4.7,hF=clamp(dz/TFL*512,1,96)|0,hN=clamp(dz/TNL*512,1,160)|0;
+      ctx.drawImage(texFar,u0*512,Math.min(((((pos+z)/TFL)%1)*512)|0,512-hF),Math.max(1,u1*512),hF,xa,y-4,xb-xa,4.7);
+      if(z<20){ctx.globalAlpha=clamp((20-z)/7,0,1)*0.85;ctx.drawImage(texNear,u0*1024,Math.min(((((pos+z)/TNL)%1)*512)|0,512-hN),Math.max(1,u1*1024),hN,xa,y-4,xb-xa,4.7);}
     }
     ctx.globalAlpha=1;
     band(-8.2,-7.75,0.008,amb([39,41,43],[150,150,146],wk),300);band(5.95,6.4,0.008,amb([39,41,43],[150,150,146],wk),300);     /* 側溝・縁石 */
@@ -2216,6 +2240,9 @@ const scene=(function(){
       }
       ctx.globalCompositeOperation='lighter';bandZ(-8.2,6.4,0.005,'rgba(255,176,90,0.06)',tza,tzb);ctx.globalCompositeOperation='source-over';
     }
+    /* 路肩の際：壁や分離帯の足元は、陰と汚れで少し暗い */
+    band(5.98,6.4,0,'rgba(0,0,0,0.11)',160);band(6.22,6.4,0,'rgba(0,0,0,0.12)',90);
+    if(!icAt(pos)&&!icAt(pos+170)){band(-8.2,-7.82,0,'rgba(0,0,0,0.1)',160);band(-8.2,-8.02,0,'rgba(0,0,0,0.11)',90);}
     /* 自車のヘッドライトと、照明柱が路面に落とす光 */
     ctx.globalCompositeOperation='lighter';
     if(ign&&NL>0.08){
