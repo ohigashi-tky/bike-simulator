@@ -1946,7 +1946,7 @@ const scene=(function(){
     for(let i=0;i<8;i++){ctx.fillStyle=i<D.fuel?(D.fuel<=2?'#ffb326':'#d3d8de'):'#30343a';ctx.fillRect(X(287+i*10),Yy(184),8.4*u,12*u);}
   }
   function drawBike(){
-    const SCY=0.875,CBY=0.965,MTY=0.9,R1Y=0.78,ka=0.00066*WB,vw=bike.view||{},tw=vw.dash==='twin',kc=0.001005*WB,km=0.00083*WB,scr=vw.dash==='screen',nk=!tw&&!scr,chrome=vw.mirror==='rect'||!!vw.chrome,stc=chrome?amb([56,60,66],[186,192,200]):'#0a0b0d';mSt=vw.mirror||'angular';
+    const SCY=0.875,CBY=0.965,MTY=0.9,R1Y=0.9,ka=0.00066*WB,vw=bike.view||{},tw=vw.dash==='twin',kc=0.001005*WB,km=0.00083*WB,scr=vw.dash==='screen',nk=!tw&&!scr,chrome=vw.mirror==='rect'||!!vw.chrome,stc=chrome?amb([56,60,66],[186,192,200]):'#0a0b0d';mSt=vw.mirror||'angular';
     /* 車体はエンジンと路面の振動で小さく震え、継ぎ目の突き上げにも少し遅れて揺れる */
     ctx.save();ctx.translate((Math.sin(tt*17)+Math.sin(tt*29.3))*vibA*0.5,(Math.sin(tt*21.7)+Math.sin(tt*12.1))*vibA*0.5-bY*0.35);
     /* 車体はスマホと同じ縦横比の枠の中に描き、横長の画面ではその枠を中央に置く */
