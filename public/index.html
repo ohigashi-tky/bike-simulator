@@ -1851,7 +1851,7 @@ const scene=(function(){
     }
     return ARM.cv;
   }
-  const dash={ign:false,rpm:0,kmh:0,temp:25,fuel:7,gear:0,trip:'0.0',qs:0,warn:false,shift:false,clk:'',tachMax:12000,redline:10500,g:0,gt:'',thr:0,brk:0,peak:0,rpmS:0,zones:null,gPop:0};
+  const dash={ign:false,rpm:0,kmh:0,temp:25,fuel:7,gear:0,trip:'0.0',qs:0,warn:false,shift:false,clk:'',tachMax:12000,redline:10500,g:0,gt:'',thr:0,brk:0,peak:0,rpmS:0,zones:null,gPop:0,spd:0,speedMax:180,speedLabel:20,band:0,oil:false,analog:false};
   /* YZF-R1 のコックピット（線画から作った描画リスト）。座標は線画のまま：原点はトップブリッジの中心、x は右、y は下。
      [パス, 塗り, 線の色, 線の太さ, 不透明度]。塗りは色か、['v'|'h', 色の並び]（形の上下／左右に沿うぼかし）、['u',x1,y1,x2,y2, 色の並び]（決まった位置のぼかし）。
      層0＝カウルと張り出し（スクリーンより先に描く）、層1＝メーターの枠・トップブリッジ・フォーク・ハンドル・タンク。
@@ -1879,6 +1879,33 @@ const scene=(function(){
       }
     }
     return R1S.cv;
+  }
+  /* 二眼のアナログメーターを車体の丸い盤面に映す：下のメーター画面と同じ目盛り・帯・レッドゾーン・針・液晶（200×200の座標、盤面の半径90.4）を
+     盤面の大きさに縮めて描く。針の動きも同じ。小さすぎて読めない数字と細かい目盛りは省く。キーOFFのときは照明が消えるので、外の明るさぶんだけ見える */
+  function dialTw(x,y,R,o){
+    const u=R/90.4,Dh=dash,lit=Dh.ign?1:0.2+0.62*A,ink='rgba(240,241,243,'+lit.toFixed(2)+')',red='rgba(232,44,30,'+lit.toFixed(2)+')',FW='"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif';
+    const an=v=>(-125+250*clamp(v/o.max,0,1.03))*0.0174533,px=(a,r)=>x+r*u*Math.sin(a),py=(a,r)=>y-r*u*Math.cos(a);
+    const arc=(v0,v1,r,w,c)=>{ctx.strokeStyle=c;ctx.lineWidth=Math.max(0.6,w*u);ctx.beginPath();ctx.arc(x,y,r*u,an(v0)-1.5708,Math.min(an(v1),2.18166)-1.5708);ctx.stroke();};
+    const top=o.red!=null?o.red:o.max,thick=o.band?o.band:top,small=u<0.26;
+    ctx.lineCap='butt';
+    arc(0,thick,85.6,1.3,ink);if(thick<top)arc(thick,top,83.6,5.2,ink);if(o.red!=null)arc(o.red,o.max,83.6,5.2,red);
+    const n=Math.round(o.max/o.minor),mj=Math.round(o.major/o.minor),lb=Math.round(o.label/o.minor),fs=15.5*u;
+    if(fs>=3.3){ctx.font='600 '+fs.toFixed(1)+'px '+FW;ctx.textAlign='center';ctx.textBaseline='middle';}
+    for(let i=0;i<=n;i++){
+      const v=i*o.minor,a=an(v),major=i%mj===0,hot=o.red!=null&&v>=o.red,inb=v>=thick;
+      if(small&&!major)continue;
+      ctx.strokeStyle=hot?red:ink;ctx.lineWidth=Math.max(0.6,(major?2.3:1.1)*u);ctx.beginPath();ctx.moveTo(px(a,inb?80.6:85),py(a,inb?80.6:85));ctx.lineTo(px(a,major?73:(inb?76.5:79.5)),py(a,major?73:(inb?76.5:79.5)));ctx.stroke();
+      if(fs>=3.3&&i%lb===0){ctx.fillStyle=hot?red:ink;ctx.save();ctx.translate(px(a,60.5),py(a,60.5));ctx.scale(0.84,1);ctx.fillText(''+(Math.round(v*10)/10),0,0);ctx.restore();}
+    }
+    /* 液晶：時計（タコ側）と走行距離（スピード側） */
+    {const k=Dh.ign?1:0.3+0.55*A,X=a=>x+(a-100)*u,Y=b=>y+(b-100)*u;
+      ctx.fillStyle='#030304';ctx.fillRect(X(65),Y(139),70*u,25*u);ctx.fillStyle='rgb('+(154*k|0)+','+(165*k|0)+','+(148*k|0)+')';ctx.fillRect(X(67),Y(141),66*u,21*u);
+      if(17*u>=3.6){ctx.font='600 '+(17*u).toFixed(1)+'px '+FW;ctx.textAlign='right';ctx.textBaseline='alphabetic';ctx.fillStyle='#161b12';ctx.fillText(o.read||'',X(129),Y(157.4));}}
+    /* 針と軸 */
+    {const a=an(o.val),kn=lit;ctx.strokeStyle='rgba(0,0,0,0.45)';ctx.lineWidth=Math.max(1.2,5*u);ctx.beginPath();ctx.moveTo(px(a,-19)+1.6*u,py(a,-19)+2.2*u);ctx.lineTo(px(a,79)+1.6*u,py(a,79)+2.2*u);ctx.stroke();
+      ctx.strokeStyle='rgb('+(240*kn|0)+','+(53*kn|0)+','+(28*kn|0)+')';ctx.lineWidth=Math.max(1.2,4.6*u);ctx.beginPath();ctx.moveTo(px(a,-19),py(a,-19));ctx.lineTo(px(a,81.5),py(a,81.5));ctx.stroke();
+      ctx.fillStyle='#0d0e11';ctx.beginPath();ctx.arc(x,y,12.5*u,0,6.283);ctx.fill();ctx.fillStyle=amb([24,26,30],[44,47,53]);ctx.beginPath();ctx.arc(x,y,9.2*u,0,6.283);ctx.fill();}
+    ctx.textBaseline='alphabetic';
   }
   /* YZF-R1 のメーターを車体の表示面に映す：下のメーター画面と同じ配置（400×206の座標）を、表示面の大きさに縮めて描く。動きも同じ。小さすぎて読めない文字は省く */
   const RCP=(()=>{const P=[],n=96;let L=0,px=26,py=152;for(let i=0;i<=n;i++){const t=i/n,m=1-t,x=m*m*m*26+3*m*m*t*52+3*m*t*t*120+t*t*t*374,y=m*m*m*152+3*m*m*t*72+3*m*t*t*40+t*t*t*40;if(i)L+=Math.hypot(x-px,y-py);P.push([x,y,L]);px=x;py=y;}return {P:P,L:L};})();
@@ -2071,9 +2098,19 @@ const scene=(function(){
         const rg3=ctx.createLinearGradient(0,y-r,0,y+r);rg3.addColorStop(0,amb([96,102,110],[226,230,236]));rg3.addColorStop(1,amb([36,40,46],[110,116,124]));
         ctx.strokeStyle=rg3;ctx.lineWidth=Math.max(1.5,7*kc);ctx.beginPath();ctx.arc(x,y,r-3.5*kc,0,6.283);ctx.stroke();
         ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=Math.max(1,1.4*kc);ctx.beginPath();ctx.arc(x,y,r-7.4*kc,0,6.283);ctx.stroke();
-        ctx.setLineDash([1.1*kc,(r-13*kc)*0.2618-1.1*kc]);ctx.strokeStyle='rgba(235,238,242,'+(0.1+0.3*A).toFixed(2)+')';ctx.lineWidth=5*kc;ctx.beginPath();ctx.arc(x,y,r-13*kc,2.45,6.98);ctx.stroke();ctx.setLineDash([]);
+        /* 盤面：左がスピード、右がタコ。下のメーター画面と同じ表示が動く */
+        if(mx<312)dialTw(x,y,r-7.4*kc,{max:dash.speedMax,minor:10,major:20,label:dash.speedLabel,val:dash.spd,read:dash.trip});
+        else dialTw(x,y,r-7.4*kc,{max:dash.tachMax/1000,minor:0.5,major:1,label:1,val:dash.rpm/1000,read:dash.clk,red:dash.redline/1000,band:dash.band/1000});
         {const gg=ctx.createLinearGradient(x-r,y-r,x+r*0.4,y+r*0.6);gg.addColorStop(0.1,'rgba(200,218,250,'+(0.03+0.16*A).toFixed(3)+')');gg.addColorStop(0.42,'rgba(200,218,250,'+(0.008+0.03*A).toFixed(3)+')');gg.addColorStop(0.6,'rgba(200,218,250,0)');ctx.fillStyle=gg;ctx.beginPath();ctx.arc(x,y,r-7.4*kc,0,6.283);ctx.fill();}
       }
+      /* 中央のパネル：ギア表示と、ニュートラル（緑）・油圧（赤）の表示灯。下のメーター画面と同じ条件で点く */
+      {const lit=dash.ign?1:0.2+0.62*A,gs=17*kc,x=cx;
+        ctx.fillStyle='#030304';ctx.fillRect(x-11*kc,Y(166),22*kc,24*kc);
+        ctx.font='italic 700 '+gs.toFixed(1)+'px "Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillStyle=dash.gear===0?'rgba(52,210,127,'+lit.toFixed(2)+')':'rgba(240,241,243,'+lit.toFixed(2)+')';ctx.fillText(dash.gear===0?'N':''+dash.gear,x,Y(178.6));ctx.textBaseline='alphabetic';
+        const lp=(py,on,rgbc)=>{const y=Y(py),rr=Math.max(1,3.6*kc);ctx.fillStyle='#030304';ctx.beginPath();ctx.arc(x,y,rr*1.25,0,6.283);ctx.fill();if(!on)return;
+          const hg=ctx.createRadialGradient(x,y,rr*0.5,x,y,rr*2.6);hg.addColorStop(0,'rgba('+rgbc+',0.45)');hg.addColorStop(1,'rgba('+rgbc+',0)');ctx.fillStyle=hg;ctx.beginPath();ctx.arc(x,y,rr*2.6,0,6.283);ctx.fill();ctx.fillStyle='rgb('+rgbc+')';ctx.beginPath();ctx.arc(x,y,rr,0,6.283);ctx.fill();};
+        lp(202,dash.ign&&dash.gear===0,'52,210,127');lp(219,dash.oil,'232,44,30');}
       for(const px of [266,336]){const x=XR(px),y=Y(254),w2=22*kc,h2=48*kc,rr=8*kc;{const g3=ctx.createLinearGradient(x,0,x+w2,0);g3.addColorStop(0,amb([34,37,42],[124,130,138]));g3.addColorStop(0.35,amb([86,92,100],[232,236,240]));g3.addColorStop(0.6,chr);g3.addColorStop(1,amb([26,29,33],[100,106,114]));ctx.fillStyle=g3;}ctx.beginPath();ctx.moveTo(x+rr,y);ctx.arcTo(x+w2,y,x+w2,y+h2,rr);ctx.arcTo(x+w2,y+h2,x,y+h2,rr);ctx.arcTo(x,y+h2,x,y,rr);ctx.arcTo(x,y,x+w2,y,rr);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=Math.max(1,1.4*kc);ctx.stroke();}
       ctx.fillStyle=chrD;ctx.beginPath();ctx.arc(cx,Y(318),13*kc,0,6.283);ctx.fill();
     }else{
@@ -3045,6 +3082,9 @@ function render(dt){
     const hr=scene.env().hour;
     put('aclk',Math.floor(hr)+':'+String(Math.floor(hr%1*60)).padStart(2,'0'),v=>tacho.read.textContent=v);
     put('atrip',(S.dist/1000).toFixed(1),v=>speedo.read.textContent=v);
+    /* 走行画面の車体のメーターにも同じ内容を映す */
+    const dh=scene.dash;dh.ign=S.ign;dh.rpm=dRpm;dh.spd=Math.max(UI.needleV,sw*bike.speedMax);dh.clk=cache.aclk||'';dh.trip=cache.atrip||'0.0';dh.gear=S.gear;
+    dh.tachMax=bike.tachMax;dh.redline=bike.redline;dh.speedMax=bike.speedMax;dh.speedLabel=bike.speedLabel||20;dh.band=bike.vtec?bike.vtec.low:0;dh.oil=S.ign&&S.rpm<700;
   }
   put('bar',Math.floor(clamp(S.rpm/bike.limiter,0,1)*16+0.001),v=>segs.forEach((s,i)=>s.classList.toggle('on',i<v)));
   put('gear',S.gear,v=>{gearEl.textContent=v===0?'N':v;gearEl.classList.toggle('n',v===0);});
