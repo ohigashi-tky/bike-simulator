@@ -658,7 +658,7 @@ var EXHAUSTS={
 };
 /* 車種データ。追加するときはここに1件足す */
 var BIKES=[{
-  id:'mt09sp-2024',display:'digital',view:{mirror:'wing',pos:[1.41,1.27,0.055,0.055]},
+  id:'mt09sp-2024',display:'digital',view:{mirror:'wing',pos:[1.41,1.355,0.028,0.055]},
   label:'MT-09 SP 2024',
   spec:'888cc 水冷DOHC直列3気筒 ・ 120PS/10,000rpm ・ 93N·m/7,000rpm ・ 6速 ・ クイックシフター',
   idle:1100,flare:500,redline:10500,limiter:10700,tachMax:12000,speedMax:260,speedLabel:40,vLimit:999,
@@ -690,7 +690,7 @@ var BIKES=[{
   ],
   note:'諸元はヤマハ公表値（8BL-RN87J）。アイドリング1,200rpm、レッドゾーン10,500rpm、リミッター10,700rpm、トルクカーブの形（5,000rpm付近の谷を含む）、駆動損失10%、空気抵抗、ライダー75kgは推定です。1速全開ではリフトコントロール相当の制御で加速を約0.95Gに抑えています。国内仕様でも180km/hリミッターは無い前提で、最高速は空気抵抗で決まります。'
 },{
-  id:'yzf-r1-2026',display:'race',tachZones:[7500,10800],view:{mirror:'tear',dash:'screen',pos:[1.29,1.17,0.045,0.045]},   /* pos：目の高さ[通常,伏せる]m と、頭の前への移動[伏せる,ブレーキ]m */
+  id:'yzf-r1-2026',display:'race',tachZones:[7500,10800],view:{mirror:'tear',dash:'screen',pos:[1.29,1.24,0.024,0.045]},   /* pos：目の高さ[通常,伏せる]m と、頭の前への移動[伏せる,ブレーキ]m */
   label:'YZF-R1 2026',
   idle:1300,flare:500,redline:14000,limiter:14300,tachMax:16000,speedMax:320,speedLabel:40,vLimit:999,
   inertia:0.017,fi:true,crank:0.84,crankFree:196,startBurst:700,
@@ -720,7 +720,7 @@ var BIKES=[{
     ['実測の目安','0–96km/h 3.10秒、0–400m 10.12秒（終速248km/h）、最高速 約307km/h']
   ]
 },{
-  id:'cb400sf-nc42',view:{mirror:'round',chrome:1,dash:'twin',pos:[1.38,1.28,0.045,0.05]},
+  id:'cb400sf-nc42',view:{mirror:'round',chrome:1,dash:'twin',pos:[1.38,1.335,0.022,0.05]},
   label:'CB400SF 2022',
   spec:'399cc 水冷DOHC直列4気筒 ・ 56PS/11,000rpm ・ 39N·m/9,500rpm ・ 6速 ・ PGM-FI',
   idle:1300,flare:600,redline:13000,limiter:13400,tachMax:14000,speedMax:180,vLimit:180,
@@ -2222,11 +2222,12 @@ const scene=(function(){
     /* 路面の継ぎ目（50mごと）を踏んだときの突き上げ */
     const jn=Math.floor(pos/50);if(jn!==jLast){jLast=jn;bV-=H*0.36*clamp(v/30,0,1);}
     bV+=(-355*bY-13*bV)*dt;bY+=bV*dt;
-    /* ライダーの姿勢：通常は自然な位置。加速が強いほど深く伏せ、アクセルを戻すと自然な位置へ戻る（高速でアクセルを開けている間は伏せたまま）。
+    /* ライダーの姿勢：通常は自然な位置。加速が強いほど上体を伏せ、アクセルを戻すと自然な位置へ戻る（高速でアクセルを開けている間は伏せたまま）。
+       前を見たまま目の位置が少し下がるだけの動きにとどめる（下げすぎると車体が大きく持ち上がって、前輪が浮いたように見える）。
        ブレーキでは強さに応じて体が前へ押し出される。体の動きなので少し遅れて追従する。pos＝[目の高さ 通常,伏せ] と [頭の前後移動 伏せ,ブレーキ]（m） */
-    const PS=(bike.view&&bike.view.pos)||[1.36,1.26,0.05,0.06];
+    const PS=(bike.view&&bike.view.pos)||[1.36,1.31,0.025,0.06];
     {const still=reduce||v<0.5,tk=still?0:Math.max(clamp((aS-0.4)/6,0,1),0.8*(st.thrEff||0)*ss(40,68,v)),bk=still?0:ss(1.5,10,-aS)*(st.brake>0.02?1:0.3);
-     rdP+=(tk*(1-bk)-rdP)*(1-Math.exp(-dt/0.4));
+     rdP+=(tk*(1-bk)-rdP)*(1-Math.exp(-dt/0.55));
      rdB+=(bk-rdB)*(1-Math.exp(-dt/(bk>rdB?0.16:0.32)));}
     rdY=(PS[1]-PS[0])*rdP-0.04*rdB;rdZ=PS[2]*rdP+PS[3]*rdB;
     CH=PS[0]+rdY+0.01*pitch;
