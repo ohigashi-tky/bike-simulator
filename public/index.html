@@ -319,12 +319,12 @@ td{font-variant-numeric:tabular-nums}
 function makeEngineDSP(sr){
   var TAU=Math.PI*2;
   var P={w:0.05,tmax:0.0016,bodyK:1.6,bodyBase:70,body:1.5,mid:0.8,pres:0.22,presF:1150,lpBase:380,lpLoad:1500,lpRpm:0.05,
-         fb:-0.32,rt:0.0064,hfb:-0.22,hrt:0.0027,noise:0.25,pop:0.003,level:1.0,intake:0.4,boom:0.35,boomF:105,drive:1.5,vt:1,cyl:4,inF1:300,inF2:720,inHi:0,bur:4,popA:1.1,popW:2.4,fire:null,kickG:1.4,kickW:1.5,kickT:0.075,kickPost:0,clunk:0,smooth:0,whine:0,whineK:0.583,air:0,howl:0,vtPunch:0,hum:0,humF:440,bark:0,idleClr:0,sing:0,whineWob:0,stK:900,stRate:3,stHiN:2,stHiR:1.12,stMode:0,stFirst:1,stGl:0.6,stGlT:0.022,stDr:0,stHold:0.03,stDec:0.013,stUni:0.75,stSubG:0.4,stBody:0.25,stNzB:1.6,stNzL:2.2,stLpF:3900,stLpD:0.15,stPat:null,stNG:0.8,stNMul:1,stRough:0,stMech:0,stVG:1,stHr:2,stHa:0,stClk:0.5,stDt:0.006,stW2:0,stRing:0,stSynA:0,stSynF:2640,stSynG:0,stSynH:0.046,stSynS:0.5,stDrv:0,stFm2:3000,stQ1:2.5,stQ2:3,stF2G:0.4,stHp:750,stSub:0.22,stTone:0.5,stLo:0,stLoF:340,stLoR:0.62,catchG:0.3,stFm:880,stFs:380,stLow:0.14,stG:0.3,stSq:0.13,
+         fb:-0.32,rt:0.0064,hfb:-0.22,hrt:0.0027,noise:0.25,pop:0.003,level:1.0,intake:0.4,boom:0.35,boomF:105,drive:1.5,vt:1,cyl:4,inF1:300,inF2:720,inHi:0,bur:4,popA:1.1,popW:2.4,fire:null,kickG:1.4,kickW:1.5,kickT:0.075,kickPost:0,clunk:0,smooth:0,whine:0,whineK:0.583,air:0,howl:0,vtPunch:0,hum:0,humF:440,bark:0,idleClr:0,sing:0,whineWob:0,idTone:0,idToneF:260,idToneQ:10,idTone2:0.3,idToneR:2,idMech:0,idMechF:3200,idMechN:8,idMechW:0.4,idTop:3200,idSolo:0,stK:900,stRate:3,stHiN:2,stHiR:1.12,stMode:0,stFirst:1,stGl:0.6,stGlT:0.022,stDr:0,stHold:0.03,stDec:0.013,stUni:0.75,stSubG:0.4,stBody:0.25,stNzB:1.6,stNzL:2.2,stLpF:3900,stLpD:0.15,stPat:null,stNG:0.8,stNMul:1,stRough:0,stMech:0,stVG:1,stHr:2,stHa:0,stClk:0.5,stDt:0.006,stW2:0,stRing:0,stSynA:0,stSynF:2640,stSynG:0,stSynH:0.046,stSynS:0.5,stDrv:0,stFm2:3000,stQ1:2.5,stQ2:3,stF2G:0.4,stHp:750,stSub:0.22,stTone:0.5,stLo:0,stLoF:340,stLoR:0.62,catchG:0.3,stFm:880,stFs:380,stLow:0.14,stG:0.3,stSq:0.13,
          gains:[1,0.86,0.97,0.9]};
-  var PD={};for(var kd in P)PD[kd]=P[kd];   /* 既定値の控え。車種を切り替えたとき、前の車種のセル設定（st〜）が残らないように戻す */
+  var PD={};for(var kd in P)PD[kd]=P[kd];   /* 既定値の控え。車種やマフラーを切り替えるたびにいったん全部これに戻す（前の車種の設定が残らないように） */
   var T={rpm:0,load:0,thr:0,vol:0,starter:0,fire:0,vtec:0,pump:0,redline:13000,kick:0,kickAmp:1,clunk:0,burble:0,rain:0,spray:0,tunnel:0,lim:0,pass:0,passV:0,passS:1,passB:0};
   var rpm=0,load=0,thr=0,vol=0,starter=0,vtec=0,pump=0,prevSt=0,clk=0;
-  var phase=0,sph=0,sph2=0,clkN=0,stUp=0,stLp=0,kStHp=1-Math.exp(-TAU*750/sr),stCp=0,stCn=0,stRf=0,stLive=1,sph3=0,stRf2=0,sphA=0,sphB=0,sphS=0,stNl=0,stPv=0,kStNl=1-Math.exp(-TAU*1705/sr),stR4=0,stJr=0,stPr=0,stMe=1,sphH1=0,sphH2=0.37,sph5=0,sph6=0,sphY=0,kStR4=1-Math.exp(-TAU*154.3/sr),kStJr=1-Math.exp(-TAU*30.6/sr),kStMe=1-Math.exp(-1/(0.02*sr));
+  var phase=0,sph=0,sph2=0,clkN=0,stUp=0,stLp=0,kStHp=1-Math.exp(-TAU*750/sr),stCp=0,stCn=0,stRf=0,stLive=1,sph3=0,stRf2=0,sphA=0,sphB=0,sphS=0,stNl=0,stPv=0,kStNl=1-Math.exp(-TAU*1705/sr),stR4=0,stJr=0,stPr=0,stMe=1,sphH1=0,sphH2=0.37,sph5=0,sph6=0,sphY=0,idG=0,idXe=0,idTe=0,idMp=0,kId=1-Math.exp(-1/(0.01*sr)),kIdX=Math.exp(-1/(0.0015*sr)),kIdT=Math.exp(-1/(0.0012*sr)),kStR4=1-Math.exp(-TAU*154.3/sr),kStJr=1-Math.exp(-TAU*30.6/sr),kStMe=1-Math.exp(-1/(0.02*sr));
   var cylAmp=[0,0,0,0,0,0],cylW=[1,1,1,1,1,1],lastP=[0,0,0,0,0,0],nc=4,lastKick=0,kickAmt=0,clus=1,kEnv=0,kA=0,kK1=0.999,lastClunk=0,cE=0,cPh=0,cT=0,kC=Math.exp(-1/(0.04*sr));
   var N1=8192,M1=N1-1,d1=new Float32Array(N1),i1=0,Lm=1;
   var N2=4096,M2=N2-1,d2=new Float32Array(N2),i2=0,Lh=1;
@@ -338,13 +338,14 @@ function makeEngineDSP(sr){
   var cbN=[Math.round(0.0297*sr),Math.round(0.0371*sr),Math.round(0.0411*sr),Math.round(0.0537*sr)],cb=[],cbi=[0,0,0,0],cbl=[0,0,0,0];
   for(var qi=0;qi<4;qi++)cb.push(new Float32Array(cbN[qi]));
   var apA=new Float32Array(Math.round(0.005*sr)),apAi=0,apB=new Float32Array(Math.round(0.0017*sr)),apBi=0;
+  var KID1=0.45,KID2=1.4,KID3=0.72;   /* アイドリングに重ねる音の基準の大きさ（量1で、澄んだ音が排気音の半分ほど、メカノイズが3〜4割ほど） */
   function stBlep(t,dt){if(t<dt){t/=dt;return t+t-t*t-1;}if(t>1-dt){t=(t-1)/dt;return t*t+t+t+1;}return 0;}   /* ノコギリ波の段差をなめらかにつなぐ（高い音でも濁った偽の音が出ないように） */
   function SVF(){this.ic1=0;this.ic2=0;this.a1=0;this.a2=0;this.a3=0;this.k=1;this.bp=0;}
   SVF.prototype.set=function(fc,Q){var g=Math.tan(Math.PI*Math.min(fc,sr*0.45)/sr);this.k=1/Q;this.a1=1/(1+g*(g+this.k));this.a2=g*this.a1;this.a3=g*this.a2;};
   SVF.prototype.run=function(x){var v3=x-this.ic2;var v1=this.a1*this.ic1+this.a2*v3;var v2=this.ic2+this.a2*this.ic1+this.a3*v3;
     this.ic1=2*v1-this.ic1;this.ic2=2*v2-this.ic2;this.bp=v1;return v2;};
   var bd1=new SVF(),bd2=new SVF(),md1=new SVF(),md2=new SVF(),prs=new SVF(),boom=new SVF(),in1=new SVF(),in2=new SVF(),
-      st1=new SVF(),st2=new SVF(),ck=new SVF(),rf1=new SVF(),rf2=new SVF(),rf3=new SVF(),gb=new SVF(),stF=new SVF(),stF2=new SVF(),stF3=new SVF(),stM1=new SVF(),stM2=new SVF(),stM3=new SVF(),stR1=new SVF(),stR2=new SVF(),stSF=new SVF(),vh1=new SVF(),vh2=new SVF(),airF=new SVF(),pF=new SVF(),fo1=new SVF(),fo2=new SVF(),sg1=new SVF(),sg2=new SVF();
+      st1=new SVF(),st2=new SVF(),ck=new SVF(),rf1=new SVF(),rf2=new SVF(),rf3=new SVF(),gb=new SVF(),stF=new SVF(),stF2=new SVF(),stF3=new SVF(),stM1=new SVF(),stM2=new SVF(),stM3=new SVF(),idT1=new SVF(),idT2=new SVF(),idM1=new SVF(),idM2=new SVF(),stR1=new SVF(),stR2=new SVF(),stSF=new SVF(),vh1=new SVF(),vh2=new SVF(),airF=new SVF(),pF=new SVF(),fo1=new SVF(),fo2=new SVF(),sg1=new SVF(),sg2=new SVF();
   function retune(){
     Lm=Math.min(N1-2,Math.max(1,Math.round(P.rt*sr)));Lh=Math.min(N2-2,Math.max(1,Math.round(P.hrt*sr)));
     nc=P.cyl;boom.set(P.boomF,1.6);prs.set(P.presF,1.3);in1.set(P.inF1,1.5);in2.set(P.inF2,2.0);st1.set(430,0.9);st2.set(3100,1.0);stF.set(1500,3.2);vh1.set(830,2.6);vh2.set(1280,2.8);airF.set(2300,0.7);fo1.set(P.humF,2.4);fo2.set(P.humF*1.89,2.6);ck.set(1050,2.5);rf1.set(2600,0.55);rf2.set(1300,0.5);rf3.set(4800,1.4);gb.set(430,1.8);kK1=Math.exp(-1/(P.kickT*sr));
@@ -354,7 +355,7 @@ function makeEngineDSP(sr){
       kHP=1-TAU*18/sr,kHP2=1-TAU*42/sr,kOut=1-Math.exp(-TAU*5500/sr),kEa=1-Math.exp(-1/(0.03*sr)),kEr=1-Math.exp(-1/(0.4*sr)),kN=1-Math.exp(-TAU*350/sr),kClk=Math.exp(-1/(0.004*sr));
   return {
     set:function(o){
-      if(o.P){for(var k0 in PD)if(k0.charCodeAt(0)===115&&k0.charCodeAt(1)===116)P[k0]=PD[k0];for(var k in o.P)P[k]=o.P[k];retune();}
+      if(o.P){for(var k0 in PD)P[k0]=PD[k0];for(var k in o.P)P[k]=o.P[k];retune();}
       for(var t in T){if(o[t]!==undefined)T[t]=o[t];}
     },
     process:function(L,R,n){
@@ -388,6 +389,9 @@ function makeEngineDSP(sr){
       var gS=P.sing*ld*(0.2+0.8*rn);
       if(gS>0.001){sg1.set(Math.min(3000,Math.max(120,f0*2)),5);sg2.set(Math.min(3600,Math.max(160,f0*3)),5);}
       var gF=P.hum*Math.pow(1-ld,1.5)*(1-vtec)*Math.min(1,rpm/900)*(T.fire?1:0.3);
+      /* アイドリング付近だけに重なる音：爆発のたびに鳴る澄んだ「ドゥル」と、バルブまわり・ギヤのメカノイズ。回転が上がるかアクセルを開けると消える */
+      var gId=((P.idTone>0||P.idMech>0)&&T.fire)?Math.min(1,Math.max(0,(P.idTop-rpm)/Math.max(200,P.idTop-1500)))*(1-0.6*ld):0;
+      if(gId>0||idG>0.001){idT1.set(P.idToneF,P.idToneQ);idT2.set(P.idToneF*P.idToneR,P.idToneQ*1.3);idM1.set(P.idMechF,2.5);idM2.set(P.idMechF*0.45,1.2);}
       /* アクセルを急に開けた瞬間は、吸気と排気が一拍強く出る */
       thrSl+=(T.thr-thrSl)*(1-Math.exp(-n/(0.22*sr)));
       var bk=Math.min(1,Math.max(0,T.thr-thrSl)*2.2)*P.bark;
@@ -421,7 +425,7 @@ function makeEngineDSP(sr){
             }
             /* 点火が戻った直後の数十ミリ秒、排気管に溜まった未燃ガスが爆発のたびに燃える。エンジン自身の排気脈動が太く・不揃いに膨らむ */
             if(fire&&kEnv>0.02){a+=0.45*kA*kEnv*(0.3+Math.random());cylW[c]=1+(P.kickW-1)*kEnv;}
-            cylAmp[c]=a;
+            cylAmp[c]=a;if(fire)idXe+=P.gains[c];
           }
           lastP[c]=p;
           var u=p/(w*cylW[c]);if(u<14)ex+=cylAmp[c]*u*Math.exp(1-u);
@@ -445,6 +449,17 @@ function makeEngineDSP(sr){
         var isrc=inn*Math.pow(thr,1.2)*(0.3+0.7*rn);
         in1.run(isrc);in2.run(isrc);
         var o=y*xg+(in1.bp+in2.bp*i2G)*iG;
+        idG+=(gId-idG)*kId;var idO=0;
+        if(idG>0.001){
+          idXe*=kIdX;
+          /* 澄んだ音：爆発のたびに、決まった高さの共鳴が短く鳴って減る（上の音を少し重ねて澄ませる） */
+          if(P.idTone>0){idT1.run(idXe);idT2.run(idXe);idO+=(idT1.bp+P.idTone2*idT2.bp)*P.idTone*KID1;}
+          /* メカノイズ：クランクの回転に合わせた細かい「カチカチ」と、ギヤやチェーンの「シャー」 */
+          if(P.idMech>0){var mp=phase*P.idMechN;mp-=Math.floor(mp);if(mp<idMp)idTe=0.55+0.45*Math.random();idMp=mp;idTe*=kIdT;
+            idM1.run(wn*idTe);idM2.run(nz);
+            idO+=(idM1.bp*(1-P.idMechW)*KID2+idM2.bp*P.idMechW*KID3*(0.65+0.35*Math.sin(phase*2*TAU)))*P.idMech;}
+          idO*=idG;o+=idO;
+        }else idXe=0;
         /* 1次減速ギアの噛み合い音：回転に比例して上がる澄んだ「イーン」。吸気の「シュー」はごく薄く */
         if(wA>0.0005){wph+=rpm*P.whineK/sr;if(wph>=1)wph-=1;wph2+=rpm*P.whineK*0.5/sr;if(wph2>=1)wph2-=1;if(P.whineWob>0){wob+=7.3/sr;if(wob>=1)wob-=1;}o+=wA*(1+P.whineWob*Math.sin(wob*TAU))*(Math.sin(wph*TAU)*0.7+Math.sin(wph2*TAU)*0.5);}
         if(aA>0.0005){airF.run(nz*aA);o+=airF.bp;}
@@ -557,6 +572,7 @@ function makeEngineDSP(sr){
           o+=(Math.sin(cPh*TAU)*0.5*cE+gb.bp*1.6)*P.clunk*0.55;cE*=kC;
         }
         if(clk>0||clkN>0){if(clk>0)clkN=Math.round(0.05*sr);clkN--;ck.run(clk*8);clk=0;o+=ck.bp*0.1;}
+        if(P.idSolo>0.5)o=idO;   /* 確認用：重ねる音だけを聴く（チューナーから使う。ゲームでは使わない） */
         var hp=o-hx+kHP*hy;hx=o;hy=hp;
         var hp2=hp-hx2+kHP2*hy2;hx2=hp;hy2=hp2;
         var ax=hp2<0?-hp2:hp2;env+=(ax-env)*(ax>env?kEa:kEr);
@@ -598,10 +614,10 @@ function makeEngineDSP(sr){
 var EXHAUSTS={
   stock:{w:0.05,tmax:0.0008,bodyK:1.6,bodyBase:70,body:1.0,mid:1.9,pres:0.6,presF:1150,lpBase:750,lpLoad:2800,lpRpm:0.09,
          fb:-0.32,rt:0.0064,hfb:-0.22,hrt:0.0027,noise:0.12,pop:0.003,level:1.0,intake:0.4,boom:0.35,boomF:105,drive:1.6,vt:1.0,smooth:0.5,whine:0.02,air:0.015,hum:0.8,bark:0.8,howl:0.9,vtPunch:0.3,cyl:4,inF1:300,inF2:720,inHi:0,bur:4,popA:1.1,popW:2.4,
-         gains:[1,0.86,0.97,0.9]},
+         humF:380,idleClr:1,sing:0.4,whineK:0.25,whineWob:0.35,kickG:2.6,kickW:1.5,gains:[1,0.86,0.97,0.9]},
   race:{w:0.042,tmax:0.0006,bodyK:1.4,bodyBase:60,body:1.6,mid:2.2,pres:0.8,presF:950,lpBase:850,lpLoad:3600,lpRpm:0.12,
         fb:-0.45,rt:0.0052,hfb:-0.30,hrt:0.0024,noise:0.20,pop:0.06,level:1.2,intake:0.3,boom:0.8,boomF:95,drive:2.0,vt:1.2,smooth:0.35,whine:0.012,air:0.01,hum:0.6,bark:1,howl:1.2,vtPunch:0.35,cyl:4,inF1:300,inF2:720,inHi:0,bur:9,popA:1.6,popW:1.3,
-        gains:[1,0.82,0.96,0.86]}
+        humF:380,idleClr:1,sing:0.4,whineK:0.25,whineWob:0.35,kickG:2.6,kickW:1.5,gains:[1,0.82,0.96,0.86]}
 };
 /* 車種データ。追加するときはここに1件足す */
 var BIKES=[{
@@ -651,10 +667,10 @@ var BIKES=[{
   exhausts:{
     stock:{cyl:4,fire:[0,0.375,0.625,0.75],w:0.05,tmax:0.0007,bodyK:1.5,bodyBase:60,body:1.4,mid:2.1,pres:1.0,presF:1250,lpBase:850,lpLoad:3400,lpRpm:0.10,
            fb:-0.38,rt:0.0050,hfb:-0.26,hrt:0.0023,noise:0.14,pop:0.012,level:1.1,intake:0.75,inF1:260,inF2:900,inHi:1.6,
-           boom:0.55,boomF:95,drive:1.8,vt:0,bur:6,popA:1.3,popW:2.0,kickG:1.5,kickW:1.5,gains:[1,0.9,0.97,0.88]},
+           boom:0.55,boomF:95,drive:1.8,vt:0,bur:6,popA:1.3,popW:2.0,kickG:1.5,kickW:1.5,hum:0.4,humF:380,idleClr:1,sing:0.4,whine:0.022,whineK:0.25,whineWob:0.35,gains:[1,0.9,0.97,0.88]},
     race:{cyl:4,fire:[0,0.375,0.625,0.75],w:0.042,tmax:0.0006,bodyK:1.4,bodyBase:55,body:2.0,mid:2.5,pres:1.3,presF:1100,lpBase:950,lpLoad:4200,lpRpm:0.14,
           fb:-0.5,rt:0.0042,hfb:-0.33,hrt:0.002,noise:0.22,pop:0.09,level:1.3,intake:0.55,inF1:260,inF2:900,inHi:1.3,
-          boom:0.95,boomF:88,drive:2.2,vt:0,bur:11,popA:1.7,popW:1.3,kickG:1.9,kickW:1.25,gains:[1,0.86,0.95,0.84]}
+          boom:0.95,boomF:88,drive:2.2,vt:0,bur:11,popA:1.7,popW:1.3,kickG:1.9,kickW:1.25,hum:0.4,humF:380,idleClr:1,sing:0.4,whine:0.022,whineK:0.25,whineWob:0.35,gains:[1,0.86,0.95,0.84]}
   },
   rows:[
     ['エンジン','水冷4ストローク DOHC 4バルブ 直列4気筒（クロスプレーン、点火間隔 270°-180°-90°-180°）'],
