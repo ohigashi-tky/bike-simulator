@@ -1645,7 +1645,7 @@ const scene=(function(){
   function svgp(d){let r=svgc.get(d);if(r)return r;const t=d.match(/[MLCQZ]|-?\d*\.?\d+/g),c=[];let i=0,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     while(i<t.length){const k=t[i++],n=k==='M'||k==='L'?2:k==='Q'?4:k==='C'?6:0,a=[k];for(let j=0;j<n;j++){const v=+t[i++];a.push(v);if(j&1){y0=Math.min(y0,v);y1=Math.max(y1,v);}else{x0=Math.min(x0,v);x1=Math.max(x1,v);}}c.push(a);}
     r={c:c,x0:x0,x1:x1,y0:y0,y1:y1};svgc.set(d,r);return r;}
-  const ARM={cv:null,key:'',ox:336,oy:-76,w:268,h:410};
+  const ARM={cv:null,key:'',ox:286,oy:-76,w:344,h:410};
   function armSprite(km){
     const u=km*1.5,key=u.toFixed(4)+'|'+Math.round(A*20);
     if(ARM.key===key)return ARM.cv;
@@ -1693,17 +1693,17 @@ const scene=(function(){
     }
     if(LY===2){
     /* 袖：手首から手前へ、近づくぶん太くなる。胴へ向かってわずかに内側へ寄る */
-    const SL='M456,82 C490,76 536,70 568,66 C578,110 584,180 584,250 L584,334 L344,334 L378,250 C404,190 430,130 456,82 Z';
-    {SV(SL);const q=g.createLinearGradient(X(410),Y(178),X(584),Y(160));q.addColorStop(0,dc(20,22,26));q.addColorStop(0.22,dc(39,42,50));q.addColorStop(0.5,dc(57,61,71));q.addColorStop(0.78,dc(41,44,52));q.addColorStop(1,dc(21,23,27));g.fillStyle=q;g.fill();edge();
+    const SL='M456,82 C490,76 536,70 568,66 C582,110 600,180 612,250 L626,334 L296,334 L350,250 C390,190 424,130 456,82 Z';
+    {SV(SL);const q=g.createLinearGradient(X(388),Y(180),X(604),Y(160));q.addColorStop(0,dc(20,22,26));q.addColorStop(0.22,dc(39,42,50));q.addColorStop(0.5,dc(57,61,71));q.addColorStop(0.78,dc(41,44,52));q.addColorStop(1,dc(21,23,27));g.fillStyle=q;g.fill();edge();
       fill(SL,p=>GV(p,[0,bk(0.34),0.14,bk(0),0.7,bk(0),1,bk(0.2)]));}
     g.save();SV(SL);g.clip();
     fold(444,108,574,92,6,-2);fold(436,124,578,108,7,2);fold(446,140,550,130,5,3);
-    fold(410,194,522,182,7,4);fold(462,212,584,196,8,-3);fold(394,234,502,226,7,3);fold(476,247,584,232,8,0);fold(372,272,470,262,8,3);fold(440,292,584,276,9,-2);fold(360,316,480,306,8,2);
+    fold(392,196,522,182,7,4);fold(462,212,604,196,8,-3);fold(366,236,502,226,7,3);fold(476,247,612,232,8,0);fold(340,274,470,262,8,3);fold(440,292,620,276,9,-2);fold(318,318,480,306,8,2);
     SV('M512,84 C506,140 492,200 478,250 L458,334');g.strokeStyle=bk(0.5);g.lineWidth=lw(1.1);g.stroke();SV('M514.5,84 C508.5,140 494.5,200 480.5,250 L460.5,334');g.strokeStyle=hl(0.07);g.lineWidth=lw(0.9);g.stroke();
-    fill('M414,172 C470,168 532,161 584,154 L585,170 C532,177 470,184 410,188 Z',p=>GV(p,shadeS));
+    fill('M402,172 C470,168 532,161 596,154 L598,170 C532,177 470,184 396,188 Z',p=>GV(p,shadeS));
     fill('M460,88 C498,86 542,80 576,72 L580,88 C544,98 500,102 458,102 Z',p=>GV(p,shadeS));
     g.restore();
-    fill('M424,150 C474,148 530,141 582,134 L584,156 C532,163 470,170 414,174 Z',p=>GV(p,strapS));edge();
+    fill('M414,150 C474,148 530,141 592,134 L596,156 C532,163 470,170 402,174 Z',p=>GV(p,strapS));edge();
     fill('M484,148 L522,144 L525,162 L486,166 Z',tab);edge(1);SV('M485,149.5 L521,145.8');g.strokeStyle=hl(0.12);g.lineWidth=lw(1);g.stroke();
     /* 袖口：輪を斜めから見るので、手前の縁が下へふくらむ帯 */
     fill('M452,66 C486,58 532,52 564,54 L574,72 C542,84 498,90 460,90 Z',p=>GV(p,strapS));edge();
@@ -1994,10 +1994,17 @@ const scene=(function(){
       /* ライダーの腕と手：右を描いた3枚の層（指・手・袖）を重ねる。左は鏡映し。
          右手はアクセルの開け具合で捻る：グリップの上側が手前へ回るので、ナックルの稜線が少し手前へ来て、向こう側へ落ちていた指の付け根が上がって見え、
          甲はこちらを向いて長く見え、手首が下がる。袖は手首側だけが下がり、肘側はほとんど動かない */
-      {const sp=armSprite(km),dw=sp[0].width/1.5,dh=sp[0].height/1.5,dx=ARM.ox*km,dy=Y(ARM.oy),t=thH,
-          lay=(i,piv,sc,sh)=>{ctx.save();ctx.translate(0,Y(piv)+sh*km);ctx.scale(1,sc);ctx.translate(0,-Y(piv));ctx.drawImage(sp[i],cx+dx,dy,dw,dh);ctx.restore();};
-        ctx.save();ctx.translate(cx,0);ctx.scale(-1,1);for(let i=0;i<3;i++)ctx.drawImage(sp[i],dx,dy,dw,dh);ctx.restore();
-        lay(0,-24,1+0.95*t,6*t);lay(1,-24,1+0.26*t,6*t);lay(2,430,1-0.078*t,0);}
+      {const sp=armSprite(km),dw=sp[0].width/1.5,dh=sp[0].height/1.5,dx=ARM.ox*km,dy=Y(ARM.oy),
+          vs=(piv,sc,sh)=>{ctx.translate(0,Y(piv)+sh*km);ctx.scale(1,sc);ctx.translate(0,-Y(piv));},
+          side=t=>{
+            /* 指：ナックルの稜線を支点に */
+            ctx.save();vs(-24,1+0.95*t,6*t);ctx.drawImage(sp[0],dx,dy,dw,dh);ctx.restore();
+            /* 手：甲は奥へ倒れて見えるので、稜線から下を縦に詰める。捻ると起きてきて長く見える */
+            ctx.save();vs(-24,0.66*(1+0.3*t),6*t);ctx.drawImage(sp[1],dx,dy,dw,dh);ctx.restore();
+            /* 袖：腕は目の少し下の肩から伸びてくるので、根元側から見て短く詰まり、手前へ強く広がる。胴の側へ少し寄る。捻ると手首側だけ下がる */
+            ctx.save();vs(300,1-0.085*t,0);ctx.transform(1,0,-0.12,1,0.12*Y(34),0);vs(-10,0.6,0);ctx.drawImage(sp[2],dx,dy,dw,dh);ctx.restore();};
+        ctx.save();ctx.translate(cx,0);ctx.scale(-1,1);side(0);ctx.restore();
+        ctx.save();ctx.translate(cx,0);side(thH);ctx.restore();}
       ctx.lineJoin='miter';
     }
     W=W0;cx=cx0;
