@@ -3728,9 +3728,9 @@ function timers(dt){
  const put=()=>{bf.setAttribute('aria-pressed',on);bf.querySelector('b').textContent=on?'表示':'非表示';scene.setFast(on);};
  bf.addEventListener('click',()=>{on=!on;try{localStorage.setItem('fastCars',on?'1':'0');}catch(e){}put();});put();}
 /* グラフィックの切り替え：標準（これまでの描画）と高画質（GPU で仕上げる）。選んだ側を覚えておく。GPU が使えない端末ではボタンを出さない */
-{const bg=$('btnGfx');let on=false;try{on=localStorage.getItem('gfx')==='1';}catch(e){}
+{const bg=$('btnGfx');let on=true;try{on=localStorage.getItem('gfx2')!=='0';}catch(e){}      /* 初期値は高画質。標準を選んだときだけ、それを覚えておく */
  const put=()=>{on=scene.setGfx(on);bg.setAttribute('aria-pressed',on);bg.querySelector('b').textContent=on?'高画質':'標準';};
- if(!scene.gfxOK())bg.hidden=true;else{bg.addEventListener('click',()=>{on=!on;put();try{localStorage.setItem('gfx',on?'1':'0');}catch(e){}});addEventListener('gfxlost',()=>{on=false;put();});put();}}
+ if(!scene.gfxOK())bg.hidden=true;else{bg.addEventListener('click',()=>{on=!on;put();try{localStorage.setItem('gfx2',on?'1':'0');}catch(e){}});addEventListener('gfxlost',()=>{on=false;put();});put();}}
 let last=performance.now(),emgOn=false;
 function frame(now){
   const dt=clamp((now-last)/1000,0.001,0.05);last=now;
