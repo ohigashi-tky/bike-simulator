@@ -153,6 +153,14 @@ button,select{font-family:inherit;color:inherit}
 .under b{font:600 15px var(--f-display);color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.03em}
 
 .digi svg{display:block;width:100%;height:auto}
+/* H2R 型のメーター：丸いアナログ回転計と青い液晶（独自の絵） */
+.h2-rim{fill:#15161a;stroke:#3a3d44;stroke-width:1.2}.h2-face{fill:#050608}.h2-tk{stroke:#eef0f3;stroke-linecap:butt}.h2-tk.r{stroke:#f0463a}
+.h2-num{fill:#f0463a;font:700 17px var(--f-display);text-anchor:middle;dominant-baseline:central;letter-spacing:.02em}.h2-unit{fill:#e8eaee;font:600 6.5px var(--f-display);text-anchor:middle;letter-spacing:.04em}
+.h2-ndl{stroke:#f2392c;stroke-width:3.4;stroke-linecap:round}.h2-hub{fill:#1b1c20;stroke:#2c2e34;stroke-width:1}
+.h2-lcdf{fill:#0c0d10;stroke:#3a3d44;stroke-width:1.2}.h2-lbl{fill:#f4f8ff;font:700 8px var(--f-display);letter-spacing:.08em}.h2-val{fill:#f4f8ff;font:700 15px var(--f-display);text-anchor:end;font-variant-numeric:tabular-nums}
+.sg{fill:rgba(255,255,255,.085)}.sg.on{fill:#f6f9ff}.h2-bs{fill:rgba(255,255,255,.16)}.h2-bs.on{fill:#f6f9ff}
+.h2-lamp{opacity:.13}.h2-lamp.on{opacity:1}.h2-ln{fill:#39d07f;font:700 15px var(--f-display);text-anchor:middle}.h2-lw{fill:none;stroke:#ffa826;stroke-width:1.8;stroke-linejoin:round}.h2-sh{fill:#f4f6f8}
+.digi.dg-off .h2-lcd{opacity:.35}
 .dg-bg0{stop-color:var(--panel-hi)}
 .dg-bg1{stop-color:var(--face)}
 #dgS0,#dgS1{stop-color:var(--ink)}
@@ -804,7 +812,7 @@ var BIKES=[{
   note:'上の表はホンダ公表値（2BL-NC42）。アイドリング1,300rpm、レッドゾーン13,000rpm、リミッター13,400rpm、2バルブ／4バルブそれぞれのトルクカーブ、駆動損失12%、空気抵抗（伏せ姿勢）、ライダー75kgは推定です。全開加速で0–100km/h 約4.8秒、0–400m 約13.5秒になり、180km/hで速度リミッターが作動します。'
 },{
   /* サーキット専用車。公道では走れない別格の1台として入れる。ミラーは無く、同じ位置に整流翼が付く */
-  id:'ninja-h2r',display:'race',tachZones:[8000,12000],view:{mirror:'none',dash:'screen',tint:'h2r',pos:[1.27,1.12,0.032,0.045]},
+  id:'ninja-h2r',display:'h2',view:{mirror:'none',dash:'screen',tint:'h2r',pos:[1.27,1.12,0.032,0.045]},
   label:'Ninja H2R',
   idle:1300,flare:500,redline:14000,limiter:15300,tachMax:16000,speedMax:420,speedLabel:40,vLimit:999,
   inertia:0.019,fi:true,crank:0.84,crankFree:196,startBurst:700,
@@ -1171,7 +1179,55 @@ function renderRace(dt,dRpm){
   const dh=scene.dash;dh.ign=S.ign;dh.rpm=dRpm;dh.rpmS=S.ign?S.rpm:0;dh.kmh=cache.kmh||0;dh.temp=Math.round(UI.temp);dh.gear=S.gear;dh.trip=cache.trip||'0.0';dh.clk=cache.clk||'';dh.gt=cache.gt||'0.0 G';
   dh.qs=UI.qsT>0?UI.qsDir:0;dh.warn=!!S.lift;dh.tachMax=bike.tachMax;dh.redline=bike.redline;dh.zones=bike.tachZones||null;dh.g=UI.g;dh.thr=S.thrEff;dh.brk=S.brake;dh.peak=UI.peak;dh.gPop=UI.gPop>0.005?UI.gPop:0;
 }
+/* H2R 型：左に丸いアナログ回転計（白い目盛り、赤い数字と針。0 は右下、時計回りに 16 まで）、右に重なる青い液晶（過給の棒、トリップ、ギア、速度）。
+   実車と同じ構成の独自の絵で、液晶の数字は7セグメントを自前で描く。ロゴや実物の表示デザインは写さない */
+const SEG7={0:'1111110',1:'0110000',2:'1101101',3:'1111001',4:'0110011',5:'1011011',6:'1011111',7:'1110000',8:'1111111',9:'1111011',N:'01101101',' ':'0000000'};
+function seg7(x,y,w,ht,t,diag){
+  const m=ht/2,g=t*0.16,P=p=>'<polygon class="sg" points="'+p.map(q=>(x+q[0]).toFixed(1)+','+(y+q[1]).toFixed(1)).join(' ')+'"/>';
+  const hz=yy=>[[t*0.5+g,yy],[t+g,yy-t/2],[w-t-g,yy-t/2],[w-t*0.5-g,yy],[w-t-g,yy+t/2],[t+g,yy+t/2]],vt=(xx,y0,y1)=>[[xx,y0+t*0.5+g],[xx+t/2,y0+t+g],[xx+t/2,y1-t-g],[xx,y1-t*0.5-g],[xx-t/2,y1-t-g],[xx-t/2,y0+t+g]];
+  return '<g>'+P(hz(t/2))+P(vt(w-t/2,0,m))+P(vt(w-t/2,m,ht))+P(hz(ht-t/2))+P(vt(t/2,m,ht))+P(vt(t/2,0,m))+P(hz(m))+(diag?P([[t+g,t+g],[t*1.9+g,t+g],[w-t-g,ht-t-g],[w-t*1.9-g,ht-t-g]]):'')+'</g>';}
+function segSet(g,ch){const s=SEG7[ch]||SEG7[' '],k=g.children;for(let i=0;i<k.length;i++)k[i].classList.toggle('on',s[i]==='1');}
+function buildH2(host,b){
+  const CX=110,CY=104,R=80,A0=152,SW=246,an=v=>(A0+v/16*SW)*Math.PI/180,px=(a,r)=>(CX+Math.sin(a)*r).toFixed(1),py=(a,r)=>(CY-Math.cos(a)*r).toFixed(1);
+  let s='<svg viewBox="0 0 400 206" role="img" aria-label="アナログ回転計と液晶のメーター"><defs>'
+    +'<radialGradient id="h2Bg" cx="50%" cy="110%" r="95%"><stop offset="0" class="dg-bg0"/><stop offset="1" class="dg-bg1"/></radialGradient>'
+    +'<linearGradient id="h2Lc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a88f6"/><stop offset="1" stop-color="#1f47c2"/></linearGradient></defs>'
+    +'<rect class="dg-bgr" x="0" y="0" width="400" height="206" fill="url(#h2Bg)"/>'
+    +'<circle class="h2-rim" cx="'+CX+'" cy="'+CY+'" r="'+(R+15)+'"/><rect class="h2-lcdf" x="176" y="52" width="216" height="104" rx="9"/><circle class="h2-face" cx="'+CX+'" cy="'+CY+'" r="'+R+'"/>';
+  /* 目盛り：500rpm ごとの短い線、1000 ごとに少し長く。14 以上は赤 */
+  for(let i=0;i<=32;i++){const v=i/2,a=an(v),lg=i%2===0,r0=R*(lg?0.83:0.87);s+='<line class="h2-tk'+(v>=14?' r':'')+'" x1="'+px(a,r0)+'" y1="'+py(a,r0)+'" x2="'+px(a,R*0.93)+'" y2="'+py(a,R*0.93)+'" stroke-width="'+(lg?2.2:1.2)+'"/>';}
+  for(const v of [1,2,3,4,6,8,10,12,14,16]){const a=an(v),rr=R*(v<5?0.69:0.66);s+='<text class="h2-num" x="'+px(a,rr)+'" y="'+py(a,rr)+'"'+(v<5?' style="font-size:13px"':'')+'>'+v+'</text>';}
+  s+='<text class="h2-unit" x="'+(CX-34)+'" y="'+(CY+1)+'">×1000</text><text class="h2-unit" x="'+(CX-34)+'" y="'+(CY+9)+'">r/min</text>'
+    /* 回転計の外周：シフトの合図（白い2つの灯）、警告（橙の三角）、ニュートラル（緑の N） */
+    +'<rect class="h2-lamp h2-sh" id="h2S1" x="'+(CX-97)+'" y="'+(CY-22)+'" width="12" height="7" rx="1.5"/><rect class="h2-lamp h2-sh" id="h2S2" x="'+(CX-99)+'" y="'+(CY-8)+'" width="12" height="7" rx="1.5"/>'
+    +'<path class="h2-lamp h2-lw" id="h2W" d="M'+(CX-22)+','+(CY-85)+' l7,-12 l7,12 z"/><text class="h2-lamp h2-ln" id="h2N" x="'+(CX+48)+'" y="'+(CY-73)+'">N</text>'
+    /* 液晶 */
+    +'<g class="h2-lcd"><rect x="184" y="60" width="200" height="88" rx="3" fill="url(#h2Lc)"/>'
+    +'<text class="h2-lbl" x="216" y="73">BOOST</text><rect x="212" y="76" width="62" height="1.2" fill="#f4f8ff"/>';
+  for(let i=0;i<10;i++)s+='<rect class="h2-bs" x="'+(212+i*6.3).toFixed(1)+'" y="80" width="4.9" height="7"/>';
+  s+='<text class="h2-lbl" x="296" y="73">TRIP</text><text class="h2-val" id="h2Trip" x="366" y="90">0.0</text><text class="h2-lbl" x="369" y="90" style="font-size:6.5px">km</text>'
+    +'<text class="h2-lbl" x="192" y="103">GEAR</text><g id="h2G">'+seg7(194,108,22,34,4.2,1)+'</g>'
+    +'<g id="h2D2">'+seg7(286,104,20,38,4.2)+'</g><g id="h2D1">'+seg7(310,104,20,38,4.2)+'</g><g id="h2D0">'+seg7(334,104,20,38,4.2)+'</g><text class="h2-lbl" x="358" y="141">km/h</text></g>'
+    +'<line class="h2-ndl" id="h2Nd" x1="'+CX+'" y1="'+(CY+14)+'" x2="'+CX+'" y2="'+(CY-R*0.9).toFixed(1)+'"/><circle class="h2-hub" cx="'+CX+'" cy="'+CY+'" r="11"/>'
+    +'<text id="h2Gt" x="0" y="0" opacity="0">N</text></svg>';
+  host.innerHTML=s;const q=id=>host.querySelector('#'+id);
+  return {h2:true,host:host,gear:q('h2Gt'),nd:q('h2Nd'),gs:q('h2G').firstChild,ds:[q('h2D0').firstChild,q('h2D1').firstChild,q('h2D2').firstChild],bs:[].slice.call(host.querySelectorAll('.h2-bs')),trip:q('h2Trip'),lN:q('h2N'),lW:q('h2W'),lS:[q('h2S1'),q('h2S2')],cx:CX,cy:CY,a0:A0,sw:SW};
+}
+function renderH2(dt,dRpm){
+  const d=digi,R=bike.redline;
+  put('h2n',Math.round((d.a0+clamp(dRpm,0,16400)/16000*d.sw)*4)/4,v=>d.nd.setAttribute('transform','rotate('+v+' '+d.cx+' '+d.cy+')'));
+  put('h2g',S.gear,v=>segSet(d.gs,v===0?'N':v));
+  UI.spdT+=dt;
+  if(UI.spdT>=0.1){UI.spdT=0;put('kmh',Math.round(S.v*3.6),v=>{const t=String(v);for(let i=0;i<3;i++)segSet(d.ds[i],i<t.length?t[t.length-1-i]:' ');});}      /* 速度は1秒に10回 */
+  put('h2b',S.ign?Math.round(Math.pow(clamp((S.rpm-3500)/8500,0,1),1.2)*clamp(S.thrEff,0,1)*10):0,v=>d.bs.forEach((e,i)=>e.classList.toggle('on',i<v)));
+  put('trip',(S.dist/1000).toFixed(1),v=>d.trip.textContent=v);
+  const fl=S.ign&&S.rpm>R-250,near=S.ign&&S.rpm>R-1200;
+  put('h2s',fl?(Math.floor(performance.now()/60)%2?2:0):near?1:0,v=>{d.lS[0].classList.toggle('on',v>=1);d.lS[1].classList.toggle('on',v>=2);});
+  put('h2nl',S.ign&&S.gear===0,v=>d.lN.classList.toggle('on',v));put('dlift',!!S.lift,v=>d.lW.classList.toggle('on',v));
+  put('doff',!S.ign,v=>d.host.classList.toggle('dg-off',v));
+}
 function buildDigi(host,b){
+  if(b.display==='h2')return buildH2(host,b);
   if(b.display==='race')return buildRace(host,b);
   /* 上段：左上にギア、中央に速度。中段：横一直線のバー式タコメーター（右へ行くほど背が高い）。下段：水温・トリップ・燃料 */
   const X0=24,XW=352,D='M'+X0+',107 H'+(X0+XW),n=Math.round(b.tachMax/250);
@@ -1225,7 +1281,7 @@ function loadBike(i){
   speedo=buildDial($('speedo'),{id:'S',aria:'スピードメーター',max:bike.speedMax,minor:10,major:20,label:bike.speedLabel||20,fmt:v=>v,unit:'km/h'});
   tacho=buildDial($('tacho'),{id:'T',aria:'タコメーター',max:bike.tachMax/1000,minor:0.5,major:1,label:1,fmt:v=>v,
     unit:'×1000 r/min',redFrom:bike.redline/1000,bandFrom:bike.vtec?bike.vtec.low/1000:null});
-  const dg=bike.display==='digital'||bike.display==='race';
+  const dg=bike.display==='digital'||bike.display==='race'||bike.display==='h2';
   $('digi').hidden=!dg;$('dials').hidden=dg;revbar.hidden=true;$('cluster').classList.toggle('is-digi',dg);UI.lastGear=0;
   digi=dg?buildDigi($('digi'),bike):null;
   gearEl=dg?digi.gear:$('gear');
@@ -1994,6 +2050,7 @@ const scene=(function(){
       const cvs=R1S.day[LY];cvs.width=Math.ceil(1200*u);cvs.height=Math.ceil(R1H*u);
       const g=cvs.getContext('2d'),X=px=>(px+600)*u,Y=py=>(py-R1T)*u;g.lineJoin='round';g.lineCap='round';
       for(const op of R1ART[LY]){
+        if(TN&&/^M-?(215,-174C|304,-112C)/.test(op[0]))continue;      /* 左右へ張り出すカウルはこの車種には無い */
         const p=svgp(op[0]),al=op[4]===undefined?1:op[4],f=op[1];
         g.beginPath();for(const a of p.c){const k=a[0];if(k==='M')g.moveTo(X(a[1]),Y(a[2]));else if(k==='L')g.lineTo(X(a[1]),Y(a[2]));else if(k==='Q')g.quadraticCurveTo(X(a[1]),Y(a[2]),X(a[3]),Y(a[4]));else if(k==='C')g.bezierCurveTo(X(a[1]),Y(a[2]),X(a[3]),Y(a[4]),X(a[5]),Y(a[6]));else g.closePath();}
         if(f){
@@ -2109,11 +2166,12 @@ const scene=(function(){
     /* ミラーとステー。フルカウル車ではステーはカウルに付く：付け根はカウルの帯の向こう側に隠れ、帯の外の縁から出てくる（カウルより先に描く） */
     const mirrors=()=>{
     if(mSt==='none'){      /* ミラーの無い車種：スクリーンの付け根の左右から、ほぼ水平に外へ伸びるカーボンの細長い整流翼。外の端は少し下がり、小さな翼端板が付く */
-      for(let sg=-1;sg<=1;sg+=2){const P=(px,py)=>[cx+sg*px*ka,H*R1Y+py*ka],a=P(214,-176),b=P(486,-206),c=P(494,-190),d=P(222,-158),e=P(250,-150);
-        const g=ctx.createLinearGradient(0,b[1],0,d[1]);g.addColorStop(0,amb([30,32,35],[92,96,102]));g.addColorStop(0.35,amb([14,15,17],[46,48,52]));g.addColorStop(1,amb([8,9,10],[26,28,31]));
-        ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.lineTo(e[0],e[1]);ctx.lineTo(d[0],d[1]);ctx.closePath();ctx.fill();
-        ctx.strokeStyle=amb([52,56,60],[168,174,182]);ctx.lineWidth=Math.max(1,1.5*ka);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
-        ctx.fillStyle=amb([10,11,12],[32,34,37]);ctx.beginPath();const t0=P(484,-212),t1=P(498,-204),t2=P(502,-170),t3=P(488,-178);ctx.moveTo(t0[0],t0[1]);ctx.lineTo(t1[0],t1[1]);ctx.lineTo(t2[0],t2[1]);ctx.lineTo(t3[0],t3[1]);ctx.closePath();ctx.fill();}
+      for(let sg=-1;sg<=1;sg+=2){const P=(px,py)=>[cx+sg*px*ka,H*R1Y+py*ka],a=P(212,-180),b=P(474,-212),c=P(494,-160),d=P(428,-136),e=P(392,-170),f=P(214,-162),q=P(416,-190);
+        const g=ctx.createLinearGradient(0,b[1],0,d[1]);g.addColorStop(0,amb([34,36,40],[104,108,114]));g.addColorStop(0.3,amb([16,17,19],[52,54,58]));g.addColorStop(1,amb([8,9,10],[26,28,31]));
+        ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.lineTo(d[0],d[1]);ctx.lineTo(e[0],e[1]);ctx.lineTo(f[0],f[1]);ctx.closePath();ctx.fill();
+        ctx.fillStyle=amb([7,8,9],[22,24,27]);ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.lineTo(d[0],d[1]);ctx.lineTo(q[0],q[1]);ctx.closePath();ctx.fill();      /* 外端の折れた面は陰になる */
+        ctx.strokeStyle=amb([56,60,64],[176,182,190]);ctx.lineWidth=Math.max(1,1.6*ka);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+        ctx.strokeStyle=amb([30,32,35],[96,100,106]);ctx.lineWidth=Math.max(0.8,1*ka);ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(q[0],q[1]);ctx.lineTo(d[0],d[1]);ctx.moveTo(q[0],q[1]);ctx.lineTo(e[0],e[1]);ctx.stroke();}
       return;}
     for(let sg=-1;sg<=1;sg+=2){
       const mw=nk?188*km:tw?104*kc:scr?216*ka:W*0.2,mh=nk?82*km:tw?96*kc:mw*(mSt==='tear'?0.48:0.44),mxc=nk?cx+sg*486*km:tw?cx+sg*365*kc:scr?cx+sg*447*ka:cx+sg*W*0.375,myc=nk?H*MTY-179*km:tw?H*CBY-101.5*kc:scr?H*R1Y-190*ka:H*0.815;
@@ -4120,7 +4178,8 @@ function render(dt){
     if(UI.lastGear>0&&S.gear>0&&S.v>1.5&&!S.clutch){UI.qsDir=S.gear>UI.lastGear?1:-1;UI.qsT=0.35;}
     UI.lastGear=S.gear;UI.gPop=1;
   }
-  if(digi&&digi.race)renderRace(dt,dRpm);
+  if(digi&&digi.h2)renderH2(dt,dRpm);
+  else if(digi&&digi.race)renderRace(dt,dRpm);
   else if(digi){
     const L=digi.len;
     put('dlit',Math.round(L*clamp(dRpm/bike.tachMax,0,1)*2)/2,v=>{const da=v+' '+(L+20).toFixed(0);
