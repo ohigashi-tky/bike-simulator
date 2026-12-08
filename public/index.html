@@ -304,7 +304,8 @@ td{font-variant-numeric:tabular-nums}
       <button type="button" id="exRace" data-ex="race" aria-pressed="false">社外マフラー</button>
     </div>
     <div class="under"><span>0–100km/h <b id="zh">—</b></span><span>0–400m <b id="zq">—</b></span>
-      <button type="button" class="tog" id="btnFast" aria-pressed="true">追越し車線の車<b>表示</b></button></div>
+      <button type="button" class="tog" id="btnFast" aria-pressed="true">追越し車線の車<b>表示</b></button>
+      <button type="button" class="tog" id="btnGfx" aria-pressed="false">グラフィック<b>標準</b></button></div>
   </section>
 
   <details>
@@ -1227,7 +1228,7 @@ document.addEventListener('visibilitychange',()=>{
 
 /* ---------- 走行ビュー：夜の高速道路（左側通行・片側3車線の中央車線）。都会 → 地方の街 → 山間部（トンネル）を3kmずつ繰り返す ---------- */
 const scene=(function(){
-  const cv=$('road'),ctx=cv.getContext('2d');
+  const cv=$('road'),ctx0=cv.getContext('2d');let ctx=ctx0;      /* ctx は今の描画先。高画質モードでは、車体を描く間だけ別の絵に切り替える */
   let W=2,H=2,WB=2,rdP=0,rdY=0,rdYb=0,rdZ=0,pos=0,aS=0,rdB=0,fK=0,fujiW=0,vPrev=0,roll=0,tt=0,wh=0,cx=1,hy=1,f=1,CH=1.35,pitch=0,pV=0,bY=0,bV=0,jLast=0,c0g=0,mSt='angular',thH=0,dIgn=false,dGear=0,absOn=true,vibA=0,tunG=0,simT=0,A=0,NL=1,lampLv=1,cloud=0,rain=0,wet=0,envHour=15,rainAud=0,kfG=0,passN=0,passV=0,passS=1,passB=0,gLast=0,shN=0,q=2,emaDt=0.016,skM=[6,10,24],skH=[20,24,44];
   const NZ=101,DZ=4,off=new Float32Array(NZ),offY=new Float32Array(NZ);
   const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1326,7 +1327,7 @@ const scene=(function(){
     }
   }
   function resize(){
-    const r=cv.getBoundingClientRect(),d=Math.min(q,window.devicePixelRatio||1);
+    const r=(gfx?glcv:cv).getBoundingClientRect(),d=Math.min(q,window.devicePixelRatio||1);
     const w=Math.max(2,Math.round(r.width*d)),h=Math.max(2,Math.round(r.height*d));
     if(w!==W||h!==H){W=cv.width=w;H=cv.height=h;}
     WB=W/H>1.62?Math.round(H*1.5625):W;      /* 横長の画面では、視野と車体の大きさを高さ基準にして左右の景色を広げる */
@@ -3028,11 +3029,87 @@ const scene=(function(){
     const vg=ctx.createRadialGradient(cx,H*0.5,H*0.35,cx,H*0.5,W*0.8);
     vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,'+(0.16+0.2*sp).toFixed(2)+')');
     ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
-    drawBike();
+    if(gfx&&GX){
+      /* 高画質モード：車体は別の絵に描き（描画の設定は引き継いで、標準と同じ絵になるようにする）、GPU で景色と合わせて仕上げる */
+      if(cvB.width!==W||cvB.height!==H){cvB.width=W;cvB.height=H;}
+      cpState(ctx0,ctxB);ctxB.setTransform(1,0,0,1,0,0);ctxB.clearRect(0,0,W,H);ctx=ctxB;drawBike();ctx=ctx0;cpState(ctxB,ctx0);
+      {const k=1-Math.exp(-dt/0.5);gxDk+=(Math.max(NL,0.85*tunG)-gxDk)*k;gxTn+=(tunG-gxTn)*k;}      /* 暗さ（夜・トンネル）。にじみやかすみの強さはゆっくり切り替える */
+      const dk=gxDk,kmh=v*3.6;
+      GX.render({vx:cx/W,vy:1-hy/H,blur:reduce?0:0.05*clamp((kmh-50)/190,0,1),thr:0.9-0.1*dk,gain:1+3*dk,bloom:0.25+1.15*dk,con:0.05+0.1*A*(1-gxTn),tone:A*(1-gxTn),hz:skH,hzA:(0.07+0.1*A+0.12*cloud)*(1-gxTn),t:tt%64});
+    }else drawBike();
   }
   /* 追越車線の車を出す・出さないの切り替え。消すときは、追越車線にいる車をその場で片づける */
+  /* ---------- 高画質モード（下のボタンで切り替え。標準の描画はそのまま残す） ----------
+     これまでの描画をそのまま使い、景色と車体を別々の絵に描いてから、GPU で1枚に仕上げる。
+     ・景色だけに、速度に応じた流れ（進行方向の一点から外へ伸びるぶれ）をかける。車体・メーター・腕はぶれない
+     ・明るい所（ライト、街灯、太陽、点灯したメーター）のまわりに光のにじみを足す。夜とトンネルで強く、昼はごく弱く
+     ・道の先（進行方向の一点のまわり）に、空の色の薄いかすみを重ねて遠近感を出す。トンネルの中では出さない
+     ・全体の輪郭をわずかに立て、コントラストと色の濃さを少し整え、四隅をわずかに落とし、細かい粒を乗せて色の段差を消す
+     GPU が使えない端末では標準の描画のまま動く */
+  let gfx=false,GX=null,glcv=null,ctxB=null,gxDk=0,gxTn=0;
+  const cvB=document.createElement('canvas'),ST=['lineCap','lineJoin','miterLimit','lineWidth','globalAlpha','globalCompositeOperation','font','textAlign','textBaseline','fillStyle','strokeStyle','lineDashOffset','shadowBlur','shadowColor','shadowOffsetX','shadowOffsetY'];
+  function cpState(a,b){for(const k of ST)b[k]=a[k];b.setLineDash(a.getLineDash());}
+  function gxInit(){
+    if(!glcv){glcv=document.createElement('canvas');glcv.className=cv.className;glcv.setAttribute('aria-hidden','true');glcv.hidden=true;cv.after(glcv);
+      glcv.addEventListener('webglcontextlost',e=>{e.preventDefault();GX=null;setGfx(false);dispatchEvent(new Event('gfxlost'));});}
+    const gl=glcv.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});
+    if(!gl||gl.isContextLost())return null;
+    const HD='#version 300 es\nprecision highp float;in vec2 v;out vec4 o;\n',
+      VS='#version 300 es\nlayout(location=0) in vec2 p;out vec2 v;void main(){v=p*0.5+0.5;gl_Position=vec4(p,0.,1.);}';
+    const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);return gl.getShaderParameter(x,gl.COMPILE_STATUS)?x:null;};
+    const mk=fs=>{const a=sh(gl.VERTEX_SHADER,VS),b=sh(gl.FRAGMENT_SHADER,HD+fs);if(!a||!b)return null;const p=gl.createProgram();gl.attachShader(p,a);gl.attachShader(p,b);gl.linkProgram(p);
+      if(!gl.getProgramParameter(p,gl.LINK_STATUS))return null;const U={};return {p:p,u:n=>U[n]||(U[n]=gl.getUniformLocation(p,n))};};
+    /* 景色（流れをかける）＋車体 */
+    const PS=mk('uniform sampler2D uW,uB;uniform vec2 uVP;uniform float uBlur,uAsp,uHzA;uniform vec3 uHz;'
+      +'void main(){vec2 d=v-uVP;float r=length(d*vec2(uAsp,1.));float k=uBlur*smoothstep(0.1,0.8,r)*(d.y>0.?0.5:1.);vec3 c;'
+      +'if(k>0.0008){float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))));c=vec3(0.);for(int i=0;i<8;i++){float t=(float(i)+j)*0.125;c+=texture(uW,uVP+d*(1.-k*t)).rgb;}c*=0.125;}'
+      +'else c=texture(uW,v).rgb;c=mix(c,uHz,uHzA*exp(-abs(d.y)*13.)*exp(-r*r*2.6));vec4 b=texture(uB,v);o=vec4(b.rgb+c*(1.-b.a),1.);}');
+    /* にじみ：明るい所だけを取り出しながら半分ずつ縮め、広げながら戻す */
+    const PD=mk('uniform sampler2D uT;uniform vec2 uPx;uniform float uThr,uGain;'
+      +'void main(){vec3 c=texture(uT,v).rgb*4.+texture(uT,v+uPx*vec2(-1.,-1.)).rgb+texture(uT,v+uPx*vec2(1.,-1.)).rgb+texture(uT,v+uPx*vec2(-1.,1.)).rgb+texture(uT,v+uPx).rgb;c*=0.125;'
+      +'if(uThr>=0.){float l=max(c.r,max(c.g,c.b));c*=smoothstep(uThr,uThr+0.17,l)*uGain;}o=vec4(c,1.);}');
+    const PU=mk('uniform sampler2D uT,uA;uniform vec2 uPx;'
+      +'void main(){vec3 c=texture(uT,v+uPx*vec2(-2.,0.)).rgb+texture(uT,v+uPx*vec2(2.,0.)).rgb+texture(uT,v+uPx*vec2(0.,-2.)).rgb+texture(uT,v+uPx*vec2(0.,2.)).rgb'
+      +'+2.*(texture(uT,v+uPx*vec2(-1.,-1.)).rgb+texture(uT,v+uPx*vec2(1.,-1.)).rgb+texture(uT,v+uPx*vec2(-1.,1.)).rgb+texture(uT,v+uPx).rgb);o=vec4(mix(texture(uA,v).rgb,c/12.,0.62),1.);}');
+    /* 仕上げ */
+    const PF=mk('uniform sampler2D uS,uL;uniform vec2 uPx;uniform float uBloom,uSharp,uSat,uCon,uVig,uAsp,uT,uTone;'
+      +'void main(){vec3 c=texture(uS,v).rgb;vec3 n=texture(uS,v+vec2(uPx.x,0.)).rgb+texture(uS,v-vec2(uPx.x,0.)).rgb+texture(uS,v+vec2(0.,uPx.y)).rgb+texture(uS,v-vec2(0.,uPx.y)).rgb;'
+      +'c=max(c+(c-n*0.25)*uSharp,0.);c+=texture(uL,v).rgb*uBloom;c=min(c,1.);float l=dot(c,vec3(0.2126,0.7152,0.0722));c=mix(vec3(l),c,uSat);c=mix(c,c*c*(3.-2.*c),uCon);c=clamp(c+(l-0.5)*vec3(0.03,0.008,-0.03)*uTone,0.,1.);'
+      +'vec2 q=(v-0.5)*vec2(uAsp,1.);c*=1.-uVig*smoothstep(0.45,1.,length(q)/(0.5*sqrt(uAsp*uAsp+1.)));'
+      +'float g=fract(sin(dot(gl_FragCoord.xy+uT*61.7,vec2(12.9898,78.233)))*43758.5453)-0.5;o=vec4(c+g*0.0063,1.);}');
+    if(!PS||!PD||!PU||!PF)return null;
+    const va=gl.createVertexArray();gl.bindVertexArray(va);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+    const tex=(w,h)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);if(w)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);return t;};
+    const fbo=(w,h)=>{w=Math.max(2,w);h=Math.max(2,h);const t=tex(w,h),fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return {t:t,f:fb,w:w,h:h};};
+    const tW=tex(0,0),tB=tex(0,0);let FS=null,Dn=[],Up=[],w0=0,h0=0;
+    const bind=(i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);};
+    const run=(P,dst)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,dst?dst.f:null);gl.viewport(0,0,dst?dst.w:w0,dst?dst.h:h0);gl.drawArrays(gl.TRIANGLES,0,3);};
+    return {render(o){
+      if(w0!==W||h0!==H){w0=glcv.width=W;h0=glcv.height=H;
+        for(const x of [FS].concat(Dn,Up))if(x){gl.deleteTexture(x.t);gl.deleteFramebuffer(x.f);}
+        FS=fbo(W,H);Dn=[1,2,3,4].map(i=>fbo(W>>i,H>>i));Up=[1,2,3].map(i=>fbo(W>>i,H>>i));}
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+      bind(0,tW);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);bind(1,tB);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cvB);
+      gl.useProgram(PS.p);gl.uniform1i(PS.u('uW'),0);gl.uniform1i(PS.u('uB'),1);gl.uniform2f(PS.u('uVP'),o.vx,o.vy);gl.uniform1f(PS.u('uBlur'),o.blur);gl.uniform1f(PS.u('uAsp'),W/H);gl.uniform1f(PS.u('uHzA'),o.hzA);gl.uniform3f(PS.u('uHz'),o.hz[0]/255,o.hz[1]/255,o.hz[2]/255);run(PS,FS);
+      gl.useProgram(PD.p);gl.uniform1i(PD.u('uT'),0);
+      let src=FS;for(let i=0;i<4;i++){bind(0,src.t);gl.uniform2f(PD.u('uPx'),1/src.w,1/src.h);gl.uniform1f(PD.u('uThr'),i?-1:o.thr);gl.uniform1f(PD.u('uGain'),o.gain);run(PD,Dn[i]);src=Dn[i];}
+      gl.useProgram(PU.p);gl.uniform1i(PU.u('uT'),0);gl.uniform1i(PU.u('uA'),1);
+      for(let i=2;i>=0;i--){bind(0,src.t);bind(1,Dn[i].t);gl.uniform2f(PU.u('uPx'),0.5/src.w,0.5/src.h);run(PU,Up[i]);src=Up[i];}
+      gl.useProgram(PF.p);bind(0,FS.t);bind(1,src.t);gl.uniform1i(PF.u('uS'),0);gl.uniform1i(PF.u('uL'),1);gl.uniform2f(PF.u('uPx'),1/W,1/H);
+      gl.uniform1f(PF.u('uBloom'),o.bloom);gl.uniform1f(PF.u('uSharp'),0.22);gl.uniform1f(PF.u('uSat'),1.07);gl.uniform1f(PF.u('uCon'),o.con);gl.uniform1f(PF.u('uVig'),0.1);gl.uniform1f(PF.u('uAsp'),W/H);gl.uniform1f(PF.u('uT'),o.t);gl.uniform1f(PF.u('uTone'),o.tone);run(PF,null);
+    }};
+  }
+  function setGfx(on){
+    on=!!on;
+    if(on&&!GX){try{GX=gxInit();}catch(e){GX=null;}if(GX&&!ctxB)ctxB=cvB.getContext('2d');}
+    gfx=on&&!!GX;
+    if(glcv){glcv.hidden=!gfx;cv.hidden=gfx;}
+    W=H=2;                                        /* 表示する側の大きさで測り直す */
+    return gfx;
+  }
   function setFast(on){fastOn=!!on;if(!fastOn)for(const c of cars)if(c.fast&&!c.off&&(c.fs<3||c.fs===5)){c.off=true;c.z=1e6;c.lane=-9;c.blk=0;}}
-  return {draw:draw,setFast:setFast,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead})};
+  return {draw:draw,setFast:setFast,setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead})};
 })();
 
 /* ---------- 描画 ---------- */
@@ -3111,6 +3188,10 @@ function timers(dt){
 {const bf=$('btnFast');let on=true;try{on=localStorage.getItem('fastCars')!=='0';}catch(e){}
  const put=()=>{bf.setAttribute('aria-pressed',on);bf.querySelector('b').textContent=on?'表示':'非表示';scene.setFast(on);};
  bf.addEventListener('click',()=>{on=!on;try{localStorage.setItem('fastCars',on?'1':'0');}catch(e){}put();});put();}
+/* グラフィックの切り替え：標準（これまでの描画）と高画質（GPU で仕上げる）。選んだ側を覚えておく。GPU が使えない端末ではボタンを出さない */
+{const bg=$('btnGfx');let on=false;try{on=localStorage.getItem('gfx')==='1';}catch(e){}
+ const put=()=>{on=scene.setGfx(on);bg.setAttribute('aria-pressed',on);bg.querySelector('b').textContent=on?'高画質':'標準';};
+ if(!scene.gfxOK())bg.hidden=true;else{bg.addEventListener('click',()=>{on=!on;put();try{localStorage.setItem('gfx',on?'1':'0');}catch(e){}});addEventListener('gfxlost',()=>{on=false;put();});put();}}
 let last=performance.now(),emgOn=false;
 function frame(now){
   const dt=clamp((now-last)/1000,0.001,0.05);last=now;
