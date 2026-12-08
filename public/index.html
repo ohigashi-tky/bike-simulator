@@ -1266,7 +1266,7 @@ document.addEventListener('visibilitychange',()=>{
 /* ---------- 走行ビュー：夜の高速道路（左側通行・片側3車線の中央車線）。都会 → 地方の街 → 山間部（トンネル）を3kmずつ繰り返す ---------- */
 const scene=(function(){
   const cv=$('road'),ctx0=cv.getContext('2d');let ctx=ctx0;      /* ctx は今の描画先。高画質モードでは、車体を描く間だけ別の絵に切り替える */
-  let W=2,H=2,WB=2,rdP=0,rdY=0,rdYb=0,rdZ=0,pos=0,aS=0,rdB=0,fK=0,fujiW=0,vPrev=0,roll=0,tt=0,wh=0,cx=1,hy=1,f=1,CH=1.35,pitch=0,pV=0,bY=0,bV=0,jLast=0,c0g=0,mSt='angular',thH=0,dIgn=false,dGear=0,absOn=true,vibA=0,tunG=0,simT=0,A=0,NL=1,lampLv=1,cloud=0,rain=0,wet=0,envHour=15,rainAud=0,kfG=0,passN=0,passV=0,passS=1,passB=0,gLast=0,shN=0,q=2,emaDt=0.016,slowT=0.03,skM=[6,10,24],skH=[20,24,44];
+  let W=2,H=2,WB=2,rdP=0,rdY=0,rdYb=0,rdZ=0,pos=0,aS=0,rdB=0,fK=0,fujiW=0,vPrev=0,roll=0,tt=0,wh=0,cx=1,hy=1,f=1,CH=1.35,pitch=0,pV=0,bY=0,bV=0,jLast=0,c0g=0,mSt='angular',thH=0,dIgn=false,dGear=0,absOn=true,vibA=0,tunG=0,simT=0,A=0,NL=1,lampLv=1,cloud=0.06,rain=0,wet=0,wind=0.1,wxI=0,wxT=40+40*Math.random(),windT=0,envHour=15,rainAud=0,kfG=0,passN=0,passV=0,passS=1,passB=0,gLast=0,shN=0,q=2,emaDt=0.016,slowT=0.03,skM=[6,10,24],skH=[20,24,44];
   const NZ=101,DZ=4,off=new Float32Array(NZ),offY=new Float32Array(NZ);
   const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   const curv=s=>0.00042*Math.sin(s/1300)+0.00022*Math.sin(s/470+1.7);
@@ -1284,6 +1284,7 @@ const scene=(function(){
     return SKY[SKY.length-1].slice(1);
   }
   /* 天候の時間割：[秒, 雲量, 雨量] */
+  const WXS=[[0.06,0,0.1],[0.38,0,0.2],[0.82,0,0.32],[0.92,0.22,0.45],[1,0.55,0.65],[1,1,1]];      /* 天気ごとの［雲の量, 雨の強さ, 風の強さ］ */
   const WX=[[0,0.1,0],[240,0.15,0],[300,0.75,0],[450,0.85,0],[490,1,0.8],[650,1,0.9],[700,0.9,0],[790,0.5,0],[860,0.15,0],[960,0.1,0]];
   const clouds=[];for(let i=0;i<26;i++)clouds.push({x:hash(i*2.7+3),y:hash(i*4.3+8),r:0.12+0.2*hash(i*6.1),a:0.5+0.4*hash(i*8.9)});
   const drops=[];for(let i=0;i<170;i++)drops.push({x:(Math.random()-0.5)*26,y:Math.random()*7,z:2+Math.random()*40});
@@ -2344,7 +2345,9 @@ const scene=(function(){
     /* 時刻と天候：1時間=30秒（1日12分）。晴れ→曇り→雨→回復を16分周期で移り変わる */
     simT+=dt;emaDt+=(dt-emaDt)*0.04;if(emaDt>slowT&&q>1.01&&simT>4){q-=0.25;emaDt=slowT*0.53;}
     const hour=(15+simT/30)%24;envHour=hour;
-    {const t=(simT+150)%960;for(let i=1;i<WX.length;i++)if(t<=WX[i][0]){const a=WX[i-1],b2=WX[i],u=(t-a[0])/(b2[0]-a[0]);cloud=a[1]+(b2[1]-a[1])*u;rain=a[2]+(b2[2]-a[2])*u;break;}}
+    /* 天候：晴天・少し曇り・曇り・小雨・雨・大雨。となり合う天気へランダムに移り変わる（1つの天気は45〜110秒、切り替わりは20秒ほどかけてなめらかに）。雨が強いほど風も強い */
+    {wxT-=dt;if(wxT<=0){const p=Math.random(),n=wxI;wxI=n===0?(p<0.72?1:0):n===5?4:(p<[0,0.42,0.45,0.45,0.5][n]?n-1:n+1);wxT=45+65*Math.random();}
+      const tg=WXS[wxI],kw=1-Math.exp(-dt/8);cloud+=(tg[0]-cloud)*kw;rain+=(tg[1]-rain)*kw;wind+=(tg[2]-wind)*kw;if(tg[1]===0&&rain<0.01)rain=0;windT+=dt*(0.4+3.2*wind);}
     wet=clamp(wet+(rain>0.05?dt*rain/22:-dt/150),0,1);
     const inTun=sec(Math.floor(pos/4));rainAud=inTun?0:rain;tunG=inTun?1:0;
     const sunEl=62*Math.sin(Math.PI*(hour-6)/12),mhh=(hour+12)%24,moonEl=46*Math.sin(Math.PI*(mhh-6.5)/11),dl=clamp((sunEl+7)/17,0,1);
@@ -3639,17 +3642,27 @@ const scene=(function(){
         +'if(uThr>=0.){c=min(c,vec3(60.));float l=max(c.r,max(c.g,c.b));c*=smoothstep(uThr,uThr*1.6+0.2,l);}gl_FragColor=vec4(c,1.);}'),
       pU=SM({uT:{value:null},uA:{value:null},uPx:{value:new T.Vector2()}},'uniform sampler2D uT,uA;uniform vec2 uPx;void main(){vec3 c=texture2D(uT,v+uPx*vec2(-2.,0.)).rgb+texture2D(uT,v+uPx*vec2(2.,0.)).rgb+texture2D(uT,v+uPx*vec2(0.,-2.)).rgb+texture2D(uT,v+uPx*vec2(0.,2.)).rgb'
         +'+2.*(texture2D(uT,v+uPx*vec2(-1.,-1.)).rgb+texture2D(uT,v+uPx*vec2(1.,-1.)).rgb+texture2D(uT,v+uPx*vec2(-1.,1.)).rgb+texture2D(uT,v+uPx).rgb);gl_FragColor=vec4(mix(texture2D(uA,v).rgb,c/12.,0.6),1.);}'),
-      pF=SM({uS:{value:null},uL:{value:null},uG:{value:null},uB:{value:null},uVP:{value:new T.Vector2()},uSun:{value:new T.Vector3()},uSunC:{value:new T.Color()},uBlur:{value:0},uAsp:{value:1},uExp:{value:1},uBloom:{value:0.1},uT:{value:0},uGl:{value:0},uFl:{value:0},uPxB:{value:new T.Vector2()},uLs:{value:new T.Vector3(0,0.4,0.9)},uLc:{value:new T.Color(0,0,0)},uCkA:{value:new T.Color(1,1,1)},uLampC:{value:new T.Color(0,0,0)}},
-        'uniform sampler2D uS,uL,uG,uB;uniform vec2 uVP,uPxB;uniform vec3 uSun,uSunC,uLs,uLc,uCkA,uLampC;uniform float uBlur,uAsp,uExp,uBloom,uT,uGl,uFl;'
+      pF=SM({uS:{value:null},uL:{value:null},uG:{value:null},uB:{value:null},uVP:{value:new T.Vector2()},uSun:{value:new T.Vector3()},uSunC:{value:new T.Color()},uBlur:{value:0},uAsp:{value:1},uExp:{value:1},uBloom:{value:0.1},uT:{value:0},uGl:{value:0},uFl:{value:0},uPxB:{value:new T.Vector2()},uLs:{value:new T.Vector3(0,0.4,0.9)},uLc:{value:new T.Color(0,0,0)},uCkA:{value:new T.Color(1,1,1)},uLampC:{value:new T.Color(0,0,0)},uRain:{value:0},uWind:{value:0},uSpd:{value:0},uHl:{value:0}},
+        'uniform sampler2D uS,uL,uG,uB;uniform vec2 uVP,uPxB;uniform vec3 uSun,uSunC,uLs,uLc,uCkA,uLampC;uniform float uBlur,uAsp,uExp,uBloom,uT,uGl,uFl,uRain,uWind,uSpd,uHl;'
+        /* 雨：シールドに付く水滴（景色をゆがめる）と、降る雨の筋。止まっていれば風で斜めに落ち、速度が上がるほど進行方向の一点から向かってくるように見える */
+        +'float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}'
+        +'vec3 drop(vec2 p,float sc,float t){vec2 g=p*vec2(uAsp,1.)*sc,id=floor(g),f=fract(g)-0.5;float h=h1(id),life=fract(t*0.11*(0.5+h)+h*9.);vec2 o=(vec2(h1(id+3.1),h1(id+7.7))-0.5)*0.5+vec2(0.,(0.5-life)*0.25*uSpd);'
+        +'float r=0.09+0.15*h1(id+1.7),dd=length(f-o),mk=smoothstep(r,r*0.35,dd)*step(1.-uRain*0.75,h)*smoothstep(1.,0.8,life)*smoothstep(0.,0.06,life);return vec3((f-o)*mk,mk);}'
+        +'float rainf(vec2 q,float t){float s=clamp(uSpd*1.7,0.,1.),acc=0.;for(int i=0;i<3;i++){float fi=float(i),sc=28.+fi*19.;vec2 p=q;p.x+=p.y*(0.1+0.5*uWind)+fi*0.31;float cx=floor(p.x*sc),hc=h1(vec2(cx,fi*5.3));'
+        +'float y=p.y*(6.5+fi*2.5)+t*(15.+fi*6.+6.*uWind)+hc*17.,seg=fract(y),on=step(1.-(0.25+0.6*uRain),h1(vec2(cx,floor(y)+fi*9.)));acc+=on*(1.-smoothstep(0.,0.3,abs(fract(p.x*sc)-0.5)))*smoothstep(0.,0.15,seg)*smoothstep(0.7,0.2,seg)*(1.-0.8*s)*(0.5+0.25*fi);}'
+        +'float a=atan(q.y,q.x),r=length(q);for(int i=0;i<2;i++){float fi=float(i),sc=(34.+fi*27.)/3.14159;float ca=floor(a*sc),hc=h1(vec2(ca,7.+fi));float y=log(r+0.015)*(5.5+fi*2.)-t*(7.+9.*s+fi*2.)+hc*13.,seg=fract(y),on=step(1.-(0.2+0.55*uRain),h1(vec2(ca,floor(y)+fi*3.)));'
+        +'acc+=on*(1.-smoothstep(0.,0.3,abs(fract(a*sc)-0.5)))*smoothstep(0.,0.12,seg)*smoothstep(0.8,0.3,seg)*s*smoothstep(0.03,0.25,r)*(0.6+0.3*fi);}return acc;}'
         +'float hg(vec2 u){return texture2D(uB,u,2.4).a*0.6+dot(texture2D(uB,u,1.0).rgb,vec3(0.35));}'
-        +'void main(){vec2 d=v-uVP;float r=length(d*vec2(uAsp,1.)),k=uBlur*smoothstep(0.1,0.8,r)*texture2D(uS,v).a;vec3 c;'
-        +'if(k>0.0008){c=vec3(0.);for(int i=0;i<12;i++){float t=(float(i)+0.5)/12.;c+=texture2D(uS,uVP+d*(1.-k*t)).rgb;}c/=12.;}else c=texture2D(uS,v).rgb;'
-        +'c+=texture2D(uL,v).rgb*uBloom;'
+        +'void main(){vec3 dr=vec3(0.);if(uRain>0.01){dr=drop(v,9.,uT)+drop(v+3.7,17.,uT*1.3)*0.6;}vec2 vq=v-dr.xy*0.045;vec2 d=vq-uVP;float r=length(d*vec2(uAsp,1.)),k=uBlur*smoothstep(0.1,0.8,r)*texture2D(uS,vq).a;vec3 c;'
+        +'if(k>0.0008){c=vec3(0.);for(int i=0;i<12;i++){float t=(float(i)+0.5)/12.;c+=texture2D(uS,uVP+d*(1.-k*t)).rgb;}c/=12.;}else c=texture2D(uS,vq).rgb;'
+        +'c+=texture2D(uL,vq).rgb*uBloom;'
         /* 太陽が視界に入ったときのまぶしさ：太陽が実際に見えている量（建物や壁に隠れると減る）を、縮めた絵の太陽の位置の明るさから読む */
         +'float vis=0.;if(uSun.z>0.5){vec3 sv=texture2D(uG,uSun.xy).rgb;vis=clamp(max(sv.r,max(sv.g,sv.b))*0.5,0.,1.)*uGl;vec2 q=(v-uSun.xy)*vec2(uAsp,1.);float dq=length(q);'
         +'c+=uSunC*vis*(0.55*exp(-dq*dq*9.)+0.06/(dq*5.+0.2)+0.25*exp(-abs(q.y)*60.)*exp(-abs(q.x)*2.2));}'
         +'c*=uExp*(1.-0.22*vis);c=(c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));'
         +'vec2 q2=(v-0.5)*vec2(uAsp,1.);c*=1.-0.12*smoothstep(0.45,1.,length(q2)/(0.5*sqrt(uAsp*uAsp+1.)));'
+        +'if(uRain>0.01){vec2 qr=(v-uVP)*vec2(uAsp,1.);float rf=rainf(qr,uT),lum=dot(c,vec3(0.33));vec3 rc=mix(vec3(0.62,0.66,0.72),vec3(1.,0.97,0.9),uHl*smoothstep(0.6,0.,length(qr-vec2(0.,-0.12))));'
+        +'c=mix(c,vec3(0.55,0.58,0.62)*(0.35+0.65*lum+0.2),0.07*uRain);c+=(rc-c)*clamp(rf,0.,1.)*(0.06+0.11*uRain)*(0.45+0.55*(1.-lum)+uHl*0.5);c+=dr.z*0.05*(0.4+lum);}'
         +'vec4 b=texture2D(uB,v);if(b.a>0.004){vec2 e=uPxB*2.5;float hX=hg(v+vec2(e.x,0.))-hg(v-vec2(e.x,0.)),hY=hg(v+vec2(0.,e.y))-hg(v-vec2(0.,e.y));vec3 n=normalize(vec3(-hX*3.4,-hY*3.4,1.));'
         +'float dl=max(dot(n,uLs),0.),sp=pow(max(dot(n,normalize(uLs+vec3(0.,0.,1.))),0.),28.),dt2=max(n.y*0.45+n.z*0.89,0.);'
         +'b.rgb=b.rgb*(uCkA+uLc*dl+uLampC*(0.35+0.65*dt2))+b.a*(uLc*sp*0.10+uLampC*pow(dt2,20.)*0.06);}'
@@ -3750,7 +3763,7 @@ const scene=(function(){
       sunDir.set(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el));
       const mel=E.moonEl*0.01745,maz=(((E.hour+12)%24)-12)/5.5*40*0.01745-wh;skyU.moonD.value.set(Math.sin(maz)*Math.cos(mel),Math.sin(mel),-Math.cos(maz)*Math.cos(mel));
       const sI=4.2*day*(1-0.88*cl)*(1-0.45*low);tmpC.setRGB(1,1-0.42*low*low,1-0.78*low*low);
-      skyU.cTop.value.copy(lin(E.cTop));skyU.cMid.value.copy(lin(E.cMid));skyU.cHor.value.copy(lin(E.cHor));skyU.sunD.value.copy(sunDir);skyU.sunC.value.copy(tmpC);skyU.sunI.value=sI/4.2*(0.4+0.6*day);skyU.cloud.value=cl;skyU.mtK.value+=(regMix(pos,'mt')-skyU.mtK.value)*Math.min(1,o.dt*0.5);skyU.tm.value=tt;skyU.hd.value=wh;skyU.nt.value=NL;
+      skyU.cTop.value.copy(lin(E.cTop));skyU.cMid.value.copy(lin(E.cMid));skyU.cHor.value.copy(lin(E.cHor));skyU.sunD.value.copy(sunDir);skyU.sunC.value.copy(tmpC);skyU.sunI.value=sI/4.2*(0.4+0.6*day);skyU.cloud.value=cl;skyU.mtK.value+=(regMix(pos,'mt')-skyU.mtK.value)*Math.min(1,o.dt*0.5);skyU.tm.value=windT;skyU.hd.value=wh;skyU.nt.value=NL;
       sky.position.set(CAMX,CH,0);sky.updateMatrixWorld();
       if(el>-0.03){sun.color.copy(tmpC);sun.intensity=sI;sun.shadow.autoUpdate=sI>0.03;sv.copy(sunDir);}else{sun.color.setRGB(0.6,0.7,1);sun.intensity=0.06*(1-cl)*(E.moonEl>3?1:0);sun.shadow.autoUpdate=false;sv.copy(skyU.moonD.value);}
       if(sv.y<0.06){sv.y=0.06;sv.normalize();}
@@ -3770,7 +3783,7 @@ const scene=(function(){
       for(let i=3;i>=0;i--){pU.uniforms.uT.value=src.texture;pU.uniforms.uA.value=Dn[i].texture;pU.uniforms.uPx.value.set(0.5/src.width,0.5/src.height);pass(pU,Up[i]);src=Up[i];}
       /* 太陽の画面上の位置 */
       sv.copy(sunDir).multiplyScalar(1000).add(cam.position).applyMatrix4(cam.matrixWorldInverse.copy(cam.matrix).invert());const front=sv.z<0;sv.applyMatrix4(cam.projectionMatrix);
-      const U=pF.uniforms;U.uS.value=RTs.texture;U.uL.value=src.texture;U.uG.value=Dn[2].texture;U.uB.value=tB;tB.needsUpdate=true;U.uVP.value.set(cx/W,1-hy/H);
+      const U=pF.uniforms;U.uS.value=RTs.texture;U.uL.value=src.texture;U.uG.value=Dn[2].texture;U.uB.value=tB;tB.needsUpdate=true;U.uVP.value.set(cx/W,1-hy/H);U.uRain.value=rain*(1-o.tn);U.uWind.value=wind;U.uSpd.value=clamp(o.vv/70,0,1);U.uHl.value=o.ign?NL:0;
       U.uSun.value.set(sv.x*0.5+0.5,sv.y*0.5+0.5,front&&el>-0.02&&Math.abs(sv.x)<1.25&&Math.abs(sv.y)<1.25?1:0);U.uSunC.value.setRGB(1,1-0.3*low,1-0.6*low);U.uGl.value=(1-0.9*cl)*(1-inT);
       {const k=day*(1-0.8*cl)*(1-o.tn),sp2=lampSp(pos),dL=sp2>0?Math.min(pos%sp2,sp2-pos%sp2):99,pl=sp2>0&&!inT?lampLv*Math.exp(-dL*dL/144):0;
         U.uPxB.value.set(1/W,1/H);U.uLs.value.set(sunDir.x,-sunDir.z,Math.max(sunDir.y,0)+0.25).normalize();U.uLc.value.setRGB(1,1-0.3*low,1-0.6*low).multiplyScalar(0.62*k);
