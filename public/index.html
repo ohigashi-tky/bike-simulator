@@ -154,13 +154,12 @@ button,select{font-family:inherit;color:inherit}
 
 .digi svg{display:block;width:100%;height:auto}
 /* H2R 型のメーター：丸いアナログ回転計と青い液晶（独自の絵） */
-.h2-rim{fill:#15161a;stroke:#3a3d44;stroke-width:1.2}.h2-face{fill:#050608}.h2-tk{stroke:#eef0f3;stroke-linecap:butt}.h2-tk.r{stroke:#f0463a}
-.h2-num{fill:#f0463a;font:700 17px var(--f-display);text-anchor:middle;dominant-baseline:central;letter-spacing:.02em}.h2-unit{fill:#e8eaee;font:600 6.5px var(--f-display);text-anchor:middle;letter-spacing:.04em}
-.h2-ndl{stroke:#f2392c;stroke-width:3.4;stroke-linecap:round}.h2-hub{fill:#1b1c20;stroke:#2c2e34;stroke-width:1}
-.h2-lcdf{fill:#0c0d10;stroke:#3a3d44;stroke-width:1.2}.h2-lbl{fill:#f4f8ff;font:700 8px var(--f-display);letter-spacing:.08em}.h2-val{fill:#f4f8ff;font:700 15px var(--f-display);text-anchor:end;font-variant-numeric:tabular-nums}
-.sg{fill:rgba(255,255,255,.085)}.sg.on{fill:#f6f9ff}.h2-bs{fill:rgba(255,255,255,.16)}.h2-bs.on{fill:#f6f9ff}
-.h2-lamp{opacity:.13}.h2-lamp.on{opacity:1}.h2-ln{fill:#39d07f;font:700 15px var(--f-display);text-anchor:middle}.h2-lw{fill:none;stroke:#ffa826;stroke-width:1.8;stroke-linejoin:round}.h2-sh{fill:#f4f6f8}
-.digi.dg-off .h2-lcd{opacity:.35}
+.h2-tk{stroke:#f1f2f4;stroke-linecap:round}.h2-tk.r{stroke:#ee4034}
+.h2-num{fill:#ee4034;font:700 16px "Arial Rounded MT Bold","Hiragino Maru Gothic ProN",var(--f-body);text-anchor:middle;dominant-baseline:central}.h2-unit{fill:#d8dade;font:700 5.6px var(--f-body);text-anchor:middle;letter-spacing:.03em}
+.h2-lbl{fill:#eef3ff;font:700 7.4px var(--f-body);letter-spacing:.06em}
+.sg{fill:rgba(6,14,60,.3)}.sg.on{fill:#f3f7ff}.h2-bs{fill:rgba(6,14,60,.34)}.h2-bs.on{fill:#f3f7ff}
+.h2-lamp{opacity:.1}.h2-lamp.on{opacity:1}.h2-ln{fill:#3ddc84;font:700 13px "Arial Rounded MT Bold",var(--f-body);text-anchor:middle;dominant-baseline:central}.h2-la{fill:#ffb02e}.h2-lr{fill:#f0463a}.h2-lg{fill:#3ddc84}.h2-sh{fill:#f6f7f9}
+.digi.dg-off .h2-lcd{opacity:.3}
 .dg-bg0{stop-color:var(--panel-hi)}
 .dg-bg1{stop-color:var(--face)}
 #dgS0,#dgS1{stop-color:var(--ink)}
@@ -453,8 +452,8 @@ function makeEngineDSP(sr){
       thrSl+=(T.thr-thrSl)*(1-Math.exp(-n/(0.22*sr)));
       var bk=Math.min(1,Math.max(0,T.thr-thrSl)*2.2)*P.bark;
       /* 過給機（P.sc>0 の車種だけ）：過給は回転とアクセル開度で立ち上がる。過給がかかった状態でアクセルを急に戻すと、行き場を失った空気が吹き返して「ピュルルル」と鳴く */
-      if(P.sc>0){if(!scF){scF=new SVF();chF=new SVF();}var scT=Math.pow(Math.min(1,Math.max(0,(T.rpm-3500)/8500)),1.2)*T.thr;if(T.thr>0.6)scArm=1;scPk=Math.max(scB,scPk*Math.exp(-n/(0.5*sr)));if(scArm&&T.thr<0.2&&scPk>0.35){scCh=Math.min(1,scPk*1.15);chP=0;scArm=0;}      /* 大きく開けて過給がかかったあと、アクセルを閉じた瞬間に鳴く */
-        scB+=(scT-scB)*(1-Math.exp(-n/((scT>scB?0.18:0.07)*sr)));scF.set(3600+1800*rn,0.9);}
+      if(P.sc>0){if(!scF){scF=new SVF();chF=new SVF();}var scT=Math.pow(Math.min(1,Math.max(0,(T.rpm-3500)/8500)),1.2)*T.thr;if(T.thr>0.6)scArm=1;scPk=Math.max(scB,scPk*Math.exp(-n/(0.5*sr)));if(scArm&&T.thr<0.2&&scPk>0.22){scCh=Math.min(1,0.35+scPk*1.1);chP=0;scArm=0;}      /* 大きく開けて過給がかかったあと、アクセルを閉じた瞬間に鳴く */
+        scB+=(scT-scB)*(1-Math.exp(-n/((scT>scB?0.10:0.07)*sr)));scF.set(3600+1800*rn,0.9);}
       gM*=1+0.5*bk;gP*=1+0.6*bk;
       if(T.starter>0.5&&prevSt<=0.5){clk=1;stUp=0;stCp=1-0.03*P.stRate;stCn=-1;stLive=0;stMe=1;if(P.stMode===4){sph=0;sphH1=0;sphH2=0.37;sphY=0;}if(P.stEcho>0){ecB1.fill(0);ecB2.fill(0);ecB3.fill(0);ecL1=ecL2=ecL3=0;}}else if(T.starter<=0.5&&prevSt>0.5)clk=0.5;
       prevSt=T.starter;
@@ -538,9 +537,9 @@ function makeEngineDSP(sr){
         if(P.sc>0){var sf=rpm*P.scK/60/sr;scP+=sf;if(scP>=1)scP-=1;scP2+=sf*2.02;if(scP2>=1)scP2-=1;
           scO=P.sc*Math.min(1,Math.max(0,(rpm-2500)/3500))*(0.45+0.55*scB)*(1-0.6*ld)*(Math.sin(scP*TAU)*0.75+Math.sin(scP2*TAU)*0.35);      /* 全開では排気音に隠れ、パーシャルや戻したときによく聞こえる */
           if(P.scAir>0){scF.run(nz*P.scAir*scB*6);scO+=scF.bp;}
-          /* 鳴き：過給が残っている間、高い音が下がりながら短く繰り返す（毎秒約23回から始まり、過給が抜けるにつれて12回ほどまで遅くなる）。澄んだ音に、同じ高さの息の音を混ぜる */
-          if(scCh>0.003){scCh*=kCh;chP+=(11+12*scCh)/sr;if(chP>=1)chP-=1;var cq=chP/0.62;if(cq<1){var ce=Math.sin(cq*Math.PI),cf=2700+2400*(1-cq)+700*scCh;chX+=cf/sr;if(chX>=1)chX-=1;chF.set(cf,6);chF.run(wn);scO+=P.scChirp*scCh*ce*ce*(Math.sin(chX*TAU)*0.8+chF.bp*0.35);}}
-          scO*=vol;if(scO>0.3)scO=0.3;else if(scO<-0.3)scO=-0.3;scD=1-0.35*scCh;}      /* 鳴いている間は排気音が一瞬引く */
+          /* 鳴き：過給が残っている間、高い音が短く繰り返す「ピュルルルル」。高さは約5.4kHzから始まり、過給が抜けるにつれて2kHz台まで下がっていく。繰り返しは毎秒約24回から13回へ遅くなる。澄んだ音に、同じ高さの息の音を混ぜる */
+          if(scCh>0.003){scCh*=kCh;chP+=(13+11*scCh)/sr;if(chP>=1)chP-=1;var cq=chP/0.62;if(cq<1){var ce=Math.sin(cq*Math.PI),cf=(1700+3700*scCh)*(1-0.16*cq);chX+=cf/sr;if(chX>=1)chX-=1;chF.set(cf,6);chF.run(wn);scO+=P.scChirp*scCh*ce*ce*(Math.sin(chX*TAU)*0.8+chF.bp*0.35);}}
+          scO*=vol;if(scO>0.26)scO=0.26;else if(scO<-0.26)scO=-0.26;scD=0.92-0.32*scCh;}      /* 鳴いている間は排気音が一瞬引く */
         /* セルモーター、リレー、燃料ポンプ */
         if(starter>0.002){
           /* セルモーター：音の主役は減速ギアの噛み合い音（モーター側のピニオンと、クランク側の大きなギア）。
@@ -815,7 +814,7 @@ var BIKES=[{
   id:'ninja-h2r',display:'h2',view:{mirror:'none',dash:'screen',tint:'h2r',pos:[1.27,1.12,0.032,0.045]},
   label:'Ninja H2R',
   idle:1300,flare:500,redline:14000,limiter:15300,tachMax:16000,speedMax:420,speedLabel:40,vLimit:999,
-  inertia:0.019,fi:true,crank:0.84,crankFree:196,startBurst:700,
+  inertia:0.015,fi:true,crank:0.84,crankFree:196,startBurst:700,
   shiftCut:0.045,qsPop:true,launchLo:2800,launchK:5200,eff:0.91,
   fricK:2.4,revRef:15500,clutchCap:300,clutchK:22,starterT:26,wheelieG:1.02,
   /* 遠心式の過給機なので、回転が上がるほど過給が強まりトルクが伸び続ける。14,000rpm 以上は走行風の加圧（ラムエア）込みの値 */
@@ -837,7 +836,7 @@ var BIKES=[{
 }];
 BIKES[3].starter=BIKES[1].starter;
 /* 排気：直管のメガホン1種類だけ（マフラー切替のどちらでも同じ）。等間隔爆発の直4に、過給機の回転音（sc）・吸気の風音（scAir）・アクセルを戻したときの鳴き（scChirp）を重ねる */
-BIKES[3].exhausts=(function(){var o=Object.assign({},BIKES[1].exhausts.race,{fire:null,level:1.2,intake:0.9,inHi:1.8,pres:1.5,presF:1250,body:1.8,mid:2.7,drive:2.4,noise:0.26,pop:0.12,bur:7,popA:2.0,sing:0.25,whine:0.03,sc:0.20,scK:9.2,scAir:0.07,scChirp:0.30});return {stock:o,race:o};})();
+BIKES[3].exhausts=(function(){var o=Object.assign({},BIKES[1].exhausts.race,{fire:null,bark:0.9,level:1.2,intake:0.9,inHi:1.8,pres:1.5,presF:1250,body:1.8,mid:2.7,drive:2.4,noise:0.26,pop:0.12,bur:7,popA:2.0,sing:0.25,whine:0.03,sc:0.20,scK:9.2,scAir:0.07,scChirp:0.30});return {stock:o,race:o};})();
 
 function makeSim(b){
   var top=b.gears.length;
@@ -1188,30 +1187,52 @@ function seg7(x,y,w,ht,t,diag){
   return '<g>'+P(hz(t/2))+P(vt(w-t/2,0,m))+P(vt(w-t/2,m,ht))+P(hz(ht-t/2))+P(vt(t/2,m,ht))+P(vt(t/2,0,m))+P(hz(m))+(diag?P([[t+g,t+g],[t*1.9+g,t+g],[w-t-g,ht-t-g],[w-t*1.9-g,ht-t-g]]):'')+'</g>';}
 function segSet(g,ch){const s=SEG7[ch]||SEG7[' '],k=g.children;for(let i=0;i<k.length;i++)k[i].classList.toggle('on',s[i]==='1');}
 function buildH2(host,b){
-  const CX=110,CY=104,R=80,A0=152,SW=246,an=v=>(A0+v/16*SW)*Math.PI/180,px=(a,r)=>(CX+Math.sin(a)*r).toFixed(1),py=(a,r)=>(CY-Math.cos(a)*r).toFixed(1);
+  const CX=110,CY=104,R=80,A0=152,SW=246,rad=d=>d*Math.PI/180,an=v=>rad(A0+v/16*SW),px=(a,r)=>(CX+Math.sin(a)*r).toFixed(2),py=(a,r)=>(CY-Math.cos(a)*r).toFixed(2);
   let s='<svg viewBox="0 0 400 206" role="img" aria-label="アナログ回転計と液晶のメーター"><defs>'
     +'<radialGradient id="h2Bg" cx="50%" cy="110%" r="95%"><stop offset="0" class="dg-bg0"/><stop offset="1" class="dg-bg1"/></radialGradient>'
-    +'<linearGradient id="h2Lc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a88f6"/><stop offset="1" stop-color="#1f47c2"/></linearGradient></defs>'
+    +'<linearGradient id="h2Rm" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#6a6e78"/><stop offset="0.28" stop-color="#23252a"/><stop offset="0.62" stop-color="#0d0e10"/><stop offset="1" stop-color="#3c3f47"/></linearGradient>'
+    +'<radialGradient id="h2Fc" cx="46%" cy="40%" r="62%"><stop offset="0" stop-color="#15161a"/><stop offset="0.7" stop-color="#08090b"/><stop offset="1" stop-color="#020203"/></radialGradient>'
+    +'<linearGradient id="h2Lc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c55c4"/><stop offset="0.55" stop-color="#1f3f9e"/><stop offset="1" stop-color="#162c78"/></linearGradient>'
+    +'<radialGradient id="h2Lv" cx="50%" cy="45%" r="75%"><stop offset="0.55" stop-color="#000418" stop-opacity="0"/><stop offset="1" stop-color="#000418" stop-opacity="0.42"/></radialGradient>'
+    +'<linearGradient id="h2Gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.16"/><stop offset="0.6" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+    +'<radialGradient id="h2Hb" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#5b5f69"/><stop offset="0.45" stop-color="#1d1e22"/><stop offset="1" stop-color="#050506"/></radialGradient>'
+    +'<linearGradient id="h2Nl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff6a5c"/><stop offset="0.5" stop-color="#f0382b"/><stop offset="1" stop-color="#b3211a"/></linearGradient></defs>'
     +'<rect class="dg-bgr" x="0" y="0" width="400" height="206" fill="url(#h2Bg)"/>'
-    +'<circle class="h2-rim" cx="'+CX+'" cy="'+CY+'" r="'+(R+15)+'"/><rect class="h2-lcdf" x="176" y="52" width="216" height="104" rx="9"/><circle class="h2-face" cx="'+CX+'" cy="'+CY+'" r="'+R+'"/>';
-  /* 目盛り：500rpm ごとの短い線、1000 ごとに少し長く。14 以上は赤 */
-  for(let i=0;i<=32;i++){const v=i/2,a=an(v),lg=i%2===0,r0=R*(lg?0.83:0.87);s+='<line class="h2-tk'+(v>=14?' r':'')+'" x1="'+px(a,r0)+'" y1="'+py(a,r0)+'" x2="'+px(a,R*0.93)+'" y2="'+py(a,R*0.93)+'" stroke-width="'+(lg?2.2:1.2)+'"/>';}
-  for(const v of [1,2,3,4,6,8,10,12,14,16]){const a=an(v),rr=R*(v<5?0.69:0.66);s+='<text class="h2-num" x="'+px(a,rr)+'" y="'+py(a,rr)+'"'+(v<5?' style="font-size:13px"':'')+'>'+v+'</text>';}
-  s+='<text class="h2-unit" x="'+(CX-34)+'" y="'+(CY+1)+'">×1000</text><text class="h2-unit" x="'+(CX-34)+'" y="'+(CY+9)+'">r/min</text>'
-    /* 回転計の外周：シフトの合図（白い2つの灯）、警告（橙の三角）、ニュートラル（緑の N） */
-    +'<rect class="h2-lamp h2-sh" id="h2S1" x="'+(CX-97)+'" y="'+(CY-22)+'" width="12" height="7" rx="1.5"/><rect class="h2-lamp h2-sh" id="h2S2" x="'+(CX-99)+'" y="'+(CY-8)+'" width="12" height="7" rx="1.5"/>'
-    +'<path class="h2-lamp h2-lw" id="h2W" d="M'+(CX-22)+','+(CY-85)+' l7,-12 l7,12 z"/><text class="h2-lamp h2-ln" id="h2N" x="'+(CX+48)+'" y="'+(CY-73)+'">N</text>'
-    /* 液晶 */
-    +'<g class="h2-lcd"><rect x="184" y="60" width="200" height="88" rx="3" fill="url(#h2Lc)"/>'
-    +'<text class="h2-lbl" x="216" y="73">BOOST</text><rect x="212" y="76" width="62" height="1.2" fill="#f4f8ff"/>';
-  for(let i=0;i<10;i++)s+='<rect class="h2-bs" x="'+(212+i*6.3).toFixed(1)+'" y="80" width="4.9" height="7"/>';
-  s+='<text class="h2-lbl" x="296" y="73">TRIP</text><text class="h2-val" id="h2Trip" x="366" y="90">0.0</text><text class="h2-lbl" x="369" y="90" style="font-size:6.5px">km</text>'
-    +'<text class="h2-lbl" x="192" y="103">GEAR</text><g id="h2G">'+seg7(194,108,22,34,4.2,1)+'</g>'
-    +'<g id="h2D2">'+seg7(286,104,20,38,4.2)+'</g><g id="h2D1">'+seg7(310,104,20,38,4.2)+'</g><g id="h2D0">'+seg7(334,104,20,38,4.2)+'</g><text class="h2-lbl" x="358" y="141">km/h</text></g>'
-    +'<line class="h2-ndl" id="h2Nd" x1="'+CX+'" y1="'+(CY+14)+'" x2="'+CX+'" y2="'+(CY-R*0.9).toFixed(1)+'"/><circle class="h2-hub" cx="'+CX+'" cy="'+CY+'" r="11"/>'
+    /* 液晶の枠：金属の縁と、一段落ちた内側 */
+    +'<rect x="172" y="48" width="222" height="112" rx="12" fill="#08090b" stroke="url(#h2Rm)" stroke-width="2.2"/><rect x="178.5" y="54.5" width="209" height="99" rx="8" fill="#030304" stroke="#1d1f23" stroke-width="1"/>';
+  /* 回転計の外枠：取り付けの座、金属の縁、警告灯の並ぶ黒い帯、文字盤 */
+  for(const d of [-50,48,-132]){const a=rad(d);s+='<circle cx="'+px(a,R+20)+'" cy="'+py(a,R+20)+'" r="7.5" fill="#101114" stroke="url(#h2Rm)" stroke-width="1.4"/><circle cx="'+px(a,R+20)+'" cy="'+py(a,R+20)+'" r="3.6" fill="#050506" stroke="#2c2e33" stroke-width="0.8"/>';}
+  s+='<circle cx="'+CX+'" cy="'+CY+'" r="'+(R+17)+'" fill="#08090b"/><circle cx="'+CX+'" cy="'+CY+'" r="'+(R+16)+'" fill="none" stroke="url(#h2Rm)" stroke-width="2.6"/>'
+    +'<circle cx="'+CX+'" cy="'+CY+'" r="'+(R+3.2)+'" fill="none" stroke="url(#h2Rm)" stroke-width="2" opacity="0.9"/><circle cx="'+CX+'" cy="'+CY+'" r="'+(R+1.6)+'" fill="url(#h2Fc)" stroke="#000" stroke-width="1"/>';
+  /* 目盛り：数字の内側の円に、200rpm ごとの点、1000 ごとに少し長い線。14 以上は赤 */
+  for(let i=0;i<=80;i++){const v=i/5,a=an(v),lg=i%5===0,r0=R*(lg?0.545:0.585),r1=R*0.625;s+='<line class="h2-tk'+(v>=14?' r':'')+'" x1="'+px(a,r0)+'" y1="'+py(a,r0)+'" x2="'+px(a,r1)+'" y2="'+py(a,r1)+'" stroke-width="'+(lg?2:1)+'"'+(lg?'':' opacity="0.8"')+'/>';}
+  for(const v of [0,1,2,3,4,6,8,10,12,14,16]){const a=an(v),sm=v<5,rr=R*(sm?0.805:0.795);s+='<text class="h2-num" x="'+px(a,rr)+'" y="'+py(a,rr)+'"'+(sm?' style="font-size:11.5px"':'')+'>'+v+'</text>';}
+  s+='<text class="h2-unit" x="'+(CX-27)+'" y="'+(CY+1)+'">x1000</text><text class="h2-unit" x="'+(CX-27)+'" y="'+(CY+8)+'">r/min</text>';
+  /* 外周の帯の灯：左右の矢印（方向指示。走行中は使わないので消えたまま）、橙の三角（警告）、緑の N、赤いオイルとバッテリー（キーONでエンジン停止中）、白いシフトの合図 */
+  const at=(d,r)=>{const a=rad(d);return [+(CX+Math.sin(a)*r).toFixed(1),+(CY-Math.cos(a)*r).toFixed(1)];},RB=R+9.6;
+  {let p=at(-62,RB);s+='<path class="h2-lamp h2-lg" d="M'+(p[0]-5)+','+p[1]+' l5,-4.2 v2.6 h5 v3.2 h-5 v2.6 z"/>';p=at(62,RB);s+='<path class="h2-lamp h2-lg" d="M'+(p[0]+5)+','+p[1]+' l-5,-4.2 v2.6 h-5 v3.2 h5 v2.6 z"/>';
+    p=at(-16,RB);s+='<path class="h2-lamp h2-la" id="h2W" d="M'+p[0]+','+(p[1]-5.2)+' l5.6,9.8 h-11.2 z M'+(p[0]-0.8)+','+(p[1]-1.6)+' h1.6 v3.4 h-1.6 z M'+(p[0]-0.8)+','+(p[1]+2.6)+' h1.6 v1.5 h-1.6 z" fill-rule="evenodd"/>';
+    p=at(38,RB);s+='<text class="h2-lamp h2-ln" id="h2N" x="'+p[0]+'" y="'+p[1]+'">N</text>';
+    p=at(128,RB);s+='<g class="h2-lamp h2-lr" id="h2O"><path d="M'+(p[0]-6)+','+(p[1]-1)+' l3,-2 h5 l1.5,1.6 l4,-1.2 l0.6,1.4 l-3.6,1.6 l-1.4,3.2 h-6.6 z"/><circle cx="'+(p[0]+8.6)+'" cy="'+(p[1]+3)+'" r="1.1"/></g>';
+    p=at(150,RB);s+='<g class="h2-lamp h2-lr" id="h2B"><path d="M'+(p[0]-5.5)+','+(p[1]-2.6)+' h11 v7 h-11 z M'+(p[0]-4)+','+(p[1]-4.2)+' h2.4 v1.6 h-2.4 z M'+(p[0]+1.6)+','+(p[1]-4.2)+' h2.4 v1.6 h-2.4 z"/><path d="M'+(p[0]-3.8)+','+(p[1]+0.9)+' h2.6 M'+(p[0]+1.4)+','+(p[1]+0.9)+' h2.6 M'+(p[0]+2.7)+','+(p[1]-0.4)+' v2.6" stroke="#08090b" stroke-width="0.9" fill="none"/></g>';
+    p=at(-96,RB);s+='<rect class="h2-lamp h2-sh" id="h2S1" x="'+(p[0]-5.5)+'" y="'+(p[1]-3)+'" width="11" height="6" rx="1.4"/>';p=at(-83,RB);s+='<rect class="h2-lamp h2-sh" id="h2S2" x="'+(p[0]-5.5)+'" y="'+(p[1]-3)+'" width="11" height="6" rx="1.4"/>';}
+  /* 液晶：濃い青の地に白い表示。上の縁に落ちる影、周辺の減光、ガラスの映り込み */
+  s+='<g class="h2-lcd"><rect x="186" y="62" width="196" height="84" rx="2.5" fill="url(#h2Lc)"/>'
+    +'<text class="h2-lbl" x="214" y="74">BOOST</text><rect x="210" y="77" width="64" height="1" fill="#eef3ff"/>';
+  for(let i=0;i<10;i++)s+='<rect class="h2-bs" x="'+(210+i*6.5).toFixed(1)+'" y="80.5" width="5.1" height="6.6" rx="0.6"/>';
+  s+='<text class="h2-lbl" x="298" y="74">TRIP</text><g id="h2T3">'+seg7(318,78,8.6,15,2)+'</g><g id="h2T2">'+seg7(329,78,8.6,15,2)+'</g><g id="h2T1">'+seg7(340,78,8.6,15,2)+'</g><rect x="350.3" y="91" width="2" height="2" fill="#f3f7ff"/><g id="h2T0">'+seg7(354,78,8.6,15,2)+'</g><text class="h2-lbl" x="365" y="93" style="font-size:6px">km</text>'
+    +'<text class="h2-lbl" x="192" y="104">GEAR</text><g id="h2G">'+seg7(194,109,21,33,4,1)+'</g>'
+    +'<g id="h2D2">'+seg7(284,104,20,38,4)+'</g><g id="h2D1">'+seg7(308,104,20,38,4)+'</g><g id="h2D0">'+seg7(332,104,20,38,4)+'</g><text class="h2-lbl" x="356" y="142">km/h</text>'
+    +'<rect x="186" y="62" width="196" height="84" rx="2.5" fill="url(#h2Lv)"/><rect x="186" y="62" width="196" height="3.5" fill="#000418" opacity="0.35"/><path d="M186,62 h120 l-70,84 h-50 z" fill="url(#h2Gl)" opacity="0.35"/></g>'
+    /* 針：根元が太く先が細い赤い針。下に落ちる影、中心の黒い軸 */
+    +'<g id="h2Nd"><path d="M'+(CX-2.2)+','+(CY+19.5)+' L'+(CX+4.8)+','+(CY+19.5)+' L'+(CX+2.9)+','+(CY-R*0.71).toFixed(1)+' L'+(CX+0.7)+','+(CY-R*0.71).toFixed(1)+' Z" fill="#000" opacity="0.45"/>'
+    +'<path d="M'+(CX-3.4)+','+(CY+18)+' L'+(CX+3.4)+','+(CY+18)+' L'+(CX+1.05)+','+(CY-R*0.73).toFixed(1)+' L'+(CX-1.05)+','+(CY-R*0.73).toFixed(1)+' Z" fill="url(#h2Nl)"/></g>'
+    +'<circle cx="'+CX+'" cy="'+CY+'" r="13.5" fill="url(#h2Hb)" stroke="#000" stroke-width="1"/><circle cx="'+CX+'" cy="'+CY+'" r="9" fill="none" stroke="#000" stroke-opacity="0.55" stroke-width="1"/>'
+    /* ガラスの映り込み（左上に淡く） */
+    +'<path d="M'+px(rad(-78),R*0.97)+','+py(rad(-78),R*0.97)+' A'+(R*0.97)+','+(R*0.97)+' 0 0 1 '+px(rad(8),R*0.97)+','+py(rad(8),R*0.97)+' L'+px(rad(-2),R*0.5)+','+py(rad(-2),R*0.5)+' A'+(R*0.5)+','+(R*0.5)+' 0 0 0 '+px(rad(-70),R*0.5)+','+py(rad(-70),R*0.5)+' Z" fill="url(#h2Gl)" opacity="0.28"/>'
     +'<text id="h2Gt" x="0" y="0" opacity="0">N</text></svg>';
   host.innerHTML=s;const q=id=>host.querySelector('#'+id);
-  return {h2:true,host:host,gear:q('h2Gt'),nd:q('h2Nd'),gs:q('h2G').firstChild,ds:[q('h2D0').firstChild,q('h2D1').firstChild,q('h2D2').firstChild],bs:[].slice.call(host.querySelectorAll('.h2-bs')),trip:q('h2Trip'),lN:q('h2N'),lW:q('h2W'),lS:[q('h2S1'),q('h2S2')],cx:CX,cy:CY,a0:A0,sw:SW};
+  return {h2:true,host:host,gear:q('h2Gt'),nd:q('h2Nd'),gs:q('h2G').firstChild,ds:[q('h2D0').firstChild,q('h2D1').firstChild,q('h2D2').firstChild],ts:[q('h2T0').firstChild,q('h2T1').firstChild,q('h2T2').firstChild,q('h2T3').firstChild],bs:[].slice.call(host.querySelectorAll('.h2-bs')),lN:q('h2N'),lW:q('h2W'),lO:q('h2O'),lB:q('h2B'),lS:[q('h2S1'),q('h2S2')],cx:CX,cy:CY,a0:A0,sw:SW};
 }
 function renderH2(dt,dRpm){
   const d=digi,R=bike.redline;
@@ -1220,7 +1241,8 @@ function renderH2(dt,dRpm){
   UI.spdT+=dt;
   if(UI.spdT>=0.1){UI.spdT=0;put('kmh',Math.round(S.v*3.6),v=>{const t=String(v);for(let i=0;i<3;i++)segSet(d.ds[i],i<t.length?t[t.length-1-i]:' ');});}      /* 速度は1秒に10回 */
   put('h2b',S.ign?Math.round(Math.pow(clamp((S.rpm-3500)/8500,0,1),1.2)*clamp(S.thrEff,0,1)*10):0,v=>d.bs.forEach((e,i)=>e.classList.toggle('on',i<v)));
-  put('trip',(S.dist/1000).toFixed(1),v=>d.trip.textContent=v);
+  put('trip',Math.min(9999,Math.floor(S.dist/100)),v=>{const t=String(v).padStart(2,'0');for(let i=0;i<4;i++)segSet(d.ts[i],i<t.length?t[t.length-1-i]:' ');});
+  put('h2st',S.ign&&S.rpm<300,v=>{d.lO.classList.toggle('on',v);d.lB.classList.toggle('on',v);});
   const fl=S.ign&&S.rpm>R-250,near=S.ign&&S.rpm>R-1200;
   put('h2s',fl?(Math.floor(performance.now()/60)%2?2:0):near?1:0,v=>{d.lS[0].classList.toggle('on',v>=1);d.lS[1].classList.toggle('on',v>=2);});
   put('h2nl',S.ign&&S.gear===0,v=>d.lN.classList.toggle('on',v));put('dlift',!!S.lift,v=>d.lW.classList.toggle('on',v));
@@ -2020,8 +2042,8 @@ const scene=(function(){
   const R1TINT={'#3a62d8':'#2a2c30','#2444a6':'#17181b','#3d66dc':'#2e3035','#1f3c98':'#131416','#1c3890':'#111214','#2f55c8':'#34373c','#5f84ee':'#7c828b','#6f93f2':'#8a9099',
     '#d9a646':'#3fae4c','#f0c56a':'#86dc90','#b9862f':'#2b8838','#b98a2a':'#2b8838','#8c6420':'#1f6a2b','#6e4d16':'#185220','#5e4012':'#14441a','#5a4520':'#14441a'};
   function dashH2(X,Y,k){
-    const lit=dIgn?1:0.22+0.6*A,xc=X(-36),yc=Y(-134),R=42*k,FW='"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif';
-    ctx.fillStyle=amb([7,8,9],[19,20,23]);rr(X(-94),Y(-186),188*k,100*k,12*k);ctx.fill();
+    const lit=dIgn?1:0.22+0.6*A,xc=X(-42),yc=Y(-128),R=50*k,FW='"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif';
+    ctx.fillStyle=amb([7,8,9],[19,20,23]);rr(X(-104),Y(-190),222*k,112*k,14*k);ctx.fill();
     /* 回転計：0 は真下の少し右、時計回りに 16（×1000rpm）まで。目盛りは白、数字と 14 以上の帯は赤、針は赤 */
     ctx.fillStyle=amb([24,26,29],[72,76,82]);ctx.beginPath();ctx.arc(xc,yc,R*1.1,0,6.283);ctx.fill();ctx.fillStyle='#060709';ctx.beginPath();ctx.arc(xc,yc,R,0,6.283);ctx.fill();
     const an=v=>(160+v*14.06)*0.0174533,px=(a,r)=>xc+Math.sin(a)*r,py=(a,r)=>yc-Math.cos(a)*r;
@@ -2030,13 +2052,13 @@ const scene=(function(){
     if(9*k>=4){ctx.fillStyle='rgba(236,60,46,'+lit.toFixed(2)+')';ctx.font='700 '+(9.5*k).toFixed(1)+'px '+FW;ctx.textAlign='center';ctx.textBaseline='middle';for(let v=2;v<=16;v+=2){const a=an(v);ctx.fillText(v,px(a,R*0.62),py(a,R*0.62));}}
     {const a=an(clamp(dash.rpmS,0,16400)/1000);ctx.strokeStyle='rgba(244,54,38,'+Math.max(lit,0.55).toFixed(2)+')';ctx.lineWidth=Math.max(1,2.3*k);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(px(a,-R*0.18),py(a,-R*0.18));ctx.lineTo(px(a,R*0.88),py(a,R*0.88));ctx.stroke();ctx.fillStyle='#17181b';ctx.beginPath();ctx.arc(xc,yc,R*0.14,0,6.283);ctx.fill();}
     /* 液晶：青いバックライトに白い表示。上に過給の強さの棒、左にギア、右に速度 */
-    const lx=X(12),ly=Y(-164),lw=78*k,lh=54*k;ctx.fillStyle=amb([14,15,17],[40,42,46]);rr(lx-4*k,ly-4*k,lw+8*k,lh+8*k,5*k);ctx.fill();
-    if(dIgn){const g=ctx.createLinearGradient(0,ly,0,ly+lh);g.addColorStop(0,'#4a86f4');g.addColorStop(1,'#2450c8');ctx.fillStyle=g;}else ctx.fillStyle=amb([10,13,20],[34,42,60]);
+    const lx=X(18),ly=Y(-160),lw=88*k,lh=60*k;ctx.fillStyle=amb([14,15,17],[40,42,46]);rr(lx-4*k,ly-4*k,lw+8*k,lh+8*k,5*k);ctx.fill();
+    if(dIgn){const g=ctx.createLinearGradient(0,ly,0,ly+lh);g.addColorStop(0,'#2c55c4');g.addColorStop(1,'#162c78');ctx.fillStyle=g;}else ctx.fillStyle=amb([10,13,20],[34,42,60]);
     ctx.fillRect(lx,ly,lw,lh);
     if(dIgn){const ink='rgba(244,248,255,0.96)',bst=Math.pow(clamp((dash.rpmS-3500)/8500,0,1),1.2)*clamp(dash.thr||0,0,1);ctx.fillStyle=ink;ctx.textBaseline='middle';
-      for(let i=0;i<8;i++){ctx.globalAlpha=i<Math.round(bst*8)?1:0.22;ctx.fillRect(lx+(6+i*8.4)*k,ly+6*k,6.4*k,5*k);}ctx.globalAlpha=1;
-      ctx.font='700 '+(27*k).toFixed(1)+'px '+FW;ctx.textAlign='left';ctx.fillText(dGear===0?'N':String(dGear),lx+6*k,ly+34*k);
-      ctx.textAlign='right';ctx.fillText(String(Math.round(dash.kmh||0)),lx+lw-5*k,ly+34*k);}
+      for(let i=0;i<8;i++){ctx.globalAlpha=i<Math.round(bst*8)?1:0.22;ctx.fillRect(lx+(7+i*9.4)*k,ly+7*k,7.2*k,5.5*k);}ctx.globalAlpha=1;
+      ctx.font='700 '+(31*k).toFixed(1)+'px '+FW;ctx.textAlign='left';ctx.fillText(dGear===0?'N':String(dGear),lx+7*k,ly+39*k);
+      ctx.textAlign='right';ctx.fillText(String(Math.round(dash.kmh||0)),lx+lw-6*k,ly+39*k);}
     ctx.lineCap='butt';ctx.textAlign='left';ctx.textBaseline='alphabetic';
   }
   function r1Sprite(ka){
@@ -2236,12 +2258,14 @@ const scene=(function(){
         /* 警告灯：左上の赤はエンジンが回っていないとき、左下の緑はニュートラル、右の橙はキーONから走り出すまで */
         const lamp=(px,py,on,rgbc)=>{if(!on)return;const x=AX(px),y=AY(py),r=Math.max(1,5.5*ka);const hg=ctx.createRadialGradient(x,y,r*0.6,x,y,r*2.2);hg.addColorStop(0,'rgba('+rgbc+',0.4)');hg.addColorStop(1,'rgba('+rgbc+',0)');ctx.fillStyle=hg;ctx.beginPath();ctx.arc(x,y,r*2.2,0,6.283);ctx.fill();ctx.fillStyle='rgb('+rgbc+')';ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill();};
         if(!h2){lamp(-86,-122,dIgn&&dash.rpmS<300,'227,52,40');lamp(-86,-103,dIgn&&dGear===0,'52,210,127');lamp(86,-106,dIgn&&absOn,'255,150,38');}
-        else{lamp(-58,-180,dIgn&&dash.rpmS<300,'227,52,40');lamp(-14,-180,dIgn&&dGear===0,'52,210,127');lamp(-36,-184,dIgn&&absOn,'255,150,38');
+        else{lamp(-70,-180,dIgn&&dash.rpmS<300,'227,52,40');lamp(-12,-182,dIgn&&dGear===0,'52,210,127');lamp(-42,-186,dIgn&&absOn,'255,150,38');
           /* ステアリングダンパー：左右のフォークの頭のあいだに渡る黒い筒と、右へ伸びる銀の軸 */
           const y=AY(-30),gb=ctx.createLinearGradient(0,y-11*ka,0,y+11*ka);gb.addColorStop(0,amb([40,42,46],[120,124,130]));gb.addColorStop(0.45,amb([14,15,17],[40,42,46]));gb.addColorStop(1,amb([6,7,8],[18,19,21]));
           ctx.fillStyle=amb([150,154,160],[226,230,236]);ctx.fillRect(AX(40),y-2.6*ka,92*ka,5.2*ka);ctx.fillStyle=gb;rr(AX(-128),y-11*ka,176*ka,22*ka,7*ka);ctx.fill();
           ctx.fillStyle=amb([20,21,23],[58,60,64]);rr(AX(-22),y-14*ka,16*ka,28*ka,3*ka);ctx.fill();rr(AX(124),y-8*ka,16*ka,16*ka,4*ka);ctx.fill();}}
-      drawRes(AX(133),AY(-118),76*ka,64*ka,0,1);
+      if(vw.tint==='h2r'){for(const q of [[-150,-122,21],[150,-122,28]]){const x=AX(q[0]),y=AY(q[1]),r=q[2]*ka,g=ctx.createLinearGradient(x-r,0,x+r,0);g.addColorStop(0,amb([10,11,12],[30,32,35]));g.addColorStop(0.35,amb([30,32,35],[92,96,102]));g.addColorStop(1,amb([8,9,10],[24,26,29]));
+          ctx.fillStyle=g;rr(x-r,y-r*0.5,r*2,r*1.9,r*0.25);ctx.fill();ctx.fillStyle=amb([18,19,21],[58,60,64]);ctx.beginPath();ctx.ellipse(x,y-r*0.5,r*1.08,r*0.42,0,0,6.283);ctx.fill();ctx.strokeStyle=amb([44,46,50],[130,134,140]);ctx.lineWidth=Math.max(0.8,1.2*ka);ctx.beginPath();ctx.ellipse(x,y-r*0.5,r*1.08,r*0.42,0,0,6.283);ctx.stroke();}}
+      else drawRes(AX(133),AY(-118),76*ka,64*ka,0,1);
       /* ライダーの腕と手：MT-09 SP と同じ絵を、グリップの傾き（手前へハの字）に合わせて置く。右手はアクセルの開け具合で捻る */
       {const kh=1.06*ka,sp2=armSprite(kh),dw=sp2.day[0].width/1.5,dh=sp2.day[0].height/1.5,ox=(ARM.ox-490)*kh,oy=(ARM.oy+6)*kh,yl=py=>(py+6)*kh,
           vs=(piv,sc,shf)=>{ctx.translate(0,yl(piv)+shf*kh);ctx.scale(1,sc);ctx.translate(0,-yl(piv));},
