@@ -813,7 +813,7 @@ var BIKES=[{
   /* サーキット専用車。公道では走れない別格の1台として入れる。ミラーは無く、同じ位置に整流翼が付く */
   id:'ninja-h2r',display:'h2',view:{mirror:'none',dash:'screen',tint:'h2r',pos:[1.27,1.12,0.032,0.045]},
   label:'Ninja H2R',
-  idle:1300,flare:500,redline:14000,limiter:15300,tachMax:16000,speedMax:420,speedLabel:40,vLimit:999,
+  idle:1300,flare:1400,redline:14000,limiter:15300,tachMax:16000,speedMax:420,speedLabel:40,vLimit:999,
   inertia:0.015,fi:true,crank:0.84,crankFree:196,startBurst:700,
   shiftCut:0.045,qsPop:true,launchLo:2800,launchK:5200,eff:0.91,
   fricK:2.4,revRef:15500,clutchCap:300,clutchK:22,starterT:26,wheelieG:1.02,
@@ -834,7 +834,8 @@ var BIKES=[{
   ],
   note:'諸元はカワサキ公表値。サーキット専用車で、公道は走れません。トルクカーブの形、リミッター15,300rpm、後輪の半径（高速での膨らみ込み）、空気抵抗（完全に伏せた姿勢）、駆動損失9%、ライダー75kgは、400km/h に届くよう置いた推定です。1〜3速の全開は前輪が浮かない範囲に加速を抑えています。排気は消音器の無い直管で、過給機の音はアクセルを戻したときに鳴きます。'
 }];
-BIKES[3].starter=BIKES[1].starter;
+/* セル：一般的な大型バイクの「キュルキュキュ」。圧縮のたびに回転が揺れる噛み合い音が毎秒8〜9回、低めの高さで続き、火が入ると「ブオーン」と大きく吹け上がる */
+BIKES[3].starter={stK:640,stFm:1180,stRate:8.6,stSub:0.34,stG:0.105,catchG:0.6};
 /* 排気：直管のメガホン1種類だけ（マフラー切替のどちらでも同じ）。等間隔爆発の直4に、過給機の回転音（sc）・吸気の風音（scAir）・アクセルを戻したときの鳴き（scChirp）を重ねる */
 BIKES[3].exhausts=(function(){var o=Object.assign({},BIKES[1].exhausts.race,{fire:null,bark:0.9,level:1.2,intake:0.9,inHi:1.8,pres:1.5,presF:1250,body:1.8,mid:2.7,drive:2.4,noise:0.26,pop:0.12,bur:7,popA:2.0,sing:0.25,whine:0.03,sc:0.20,scK:9.2,scAir:0.07,scChirp:0.30});return {stock:o,race:o};})();
 
