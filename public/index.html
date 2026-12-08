@@ -3373,27 +3373,67 @@ const scene=(function(){
     /* 文字：幅に収まるよう縮める。st＝書体（g 太いゴシック／m 明朝／r 丸ゴシック）＋飾り（o 袋文字、i 斜体） */
     const fitT=(q,t,x,y,px,mw,wt,st,oc)=>{st=st||'g';const fam=FF[st[0]],w0=st[0]==='m'?700:(wt||900),it=st.indexOf('i')>0;q.font=w0+' '+px+'px '+fam;const w=q.measureText(t).width;let p=px;if(w>mw){p=px*mw/w;q.font=w0+' '+p.toFixed(1)+'px '+fam;}
       q.save();if(it){q.translate(x,y);q.transform(1,0,-0.2,1,0,0);q.translate(-x,-y);}if(st.indexOf('o')>0){q.strokeStyle=oc||'#1a1a1a';q.lineWidth=p*0.13;q.lineJoin='round';q.strokeText(t,x,y);}q.fillText(t,x,y);q.restore();};
-    const adTex=(o,vert)=>{const W0=vert?128:512,H0=vert?384:256,c=document.createElement('canvas');c.width=W0;c.height=H0;const q=c.getContext('2d'),t=o[0],sub=o[1],bg=o[3],fg=o[4],ac=o[5],lay=o[6]||0,st=o[7]||'g',ic=ICN[o[2]];let sd=t.charCodeAt(0)*31+t.length*7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+    const LAT='"Helvetica Neue",Arial,sans-serif',SER='Georgia,"Times New Roman",serif';
+    /* 字間を空けた欧文（中央そろえ）、道案内の矢印（0 左／1 右／2 直進）、架空の社章（幾何学の形5種） */
+    const spT=(q,t,x,y,px,sp,fam,wt,mw)=>{q.font=(wt||700)+' '+px+'px '+fam;let w=-sp;const ws=[];for(const ch of t){const cw=q.measureText(ch).width;ws.push(cw);w+=cw+sp;}let k=1;if(mw&&w>mw){k=mw/w;q.font=(wt||700)+' '+(px*k).toFixed(1)+'px '+fam;}
+      let cx=x-w*k/2,i=0;const al=q.textAlign;q.textAlign='left';for(const ch of t){q.fillText(ch,cx,y);cx+=(ws[i++]+sp)*k;}q.textAlign=al;};
+    const arrow=(q,x,y,r,d)=>{q.save();q.translate(x,y);q.rotate([Math.PI,0,-Math.PI/2][d]||0);q.beginPath();q.moveTo(-r,-r*0.22);q.lineTo(r*0.2,-r*0.22);q.lineTo(r*0.2,-r*0.62);q.lineTo(r,0);q.lineTo(r*0.2,r*0.62);q.lineTo(r*0.2,r*0.22);q.lineTo(-r,r*0.22);q.closePath();q.fill();q.restore();};
+    const mark=(q,i,x,y,r)=>{q.lineWidth=r*0.24;q.lineJoin='miter';
+      if(i===0)for(const d of [-0.5,0,0.5]){q.beginPath();q.moveTo(x-r*0.8,y+d*r+r*0.3);q.lineTo(x,y+d*r-r*0.3);q.lineTo(x+r*0.8,y+d*r+r*0.3);q.stroke();}
+      else if(i===1){q.beginPath();q.arc(x,y,r*0.86,0.6,0.6+Math.PI*1.6);q.stroke();q.beginPath();q.arc(x,y,r*0.36,0,6.283);q.fill();}
+      else if(i===2){q.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3+Math.PI/6;q[k?'lineTo':'moveTo'](x+Math.cos(a)*r*0.9,y+Math.sin(a)*r*0.9);}q.closePath();q.stroke();q.fillRect(x-r*0.12,y-r*0.45,r*0.24,r*0.9);}
+      else if(i===3){q.fillRect(x-r*0.9,y-r*0.9,r*1.1,r*1.1);q.globalAlpha=0.55;q.fillRect(x-r*0.2,y-r*0.2,r*1.1,r*1.1);q.globalAlpha=1;}
+      else for(const d of [-0.5,0,0.5]){q.beginPath();q.moveTo(x-r,y+d*r);q.bezierCurveTo(x-r*0.4,y+d*r-r*0.5,x+r*0.4,y+d*r+r*0.5,x+r,y+d*r);q.stroke();}q.lineJoin='round';};
+    /* 看板の絵柄。実際の沿道でよく見る型に分ける（店名・社名はすべて架空）：
+       guide 野立ての誘導看板（上に業種、中央に屋号、下の帯に矢印と道案内）／wa 和食店（左に縦書きの札）／corp 企業の広告塔（社章＋社名＋欧文）／hotel ホテル／pachi 遊技場／
+       store 店舗の壁面看板／price ガソリンスタンドの価格表示／plain サービスエリアの売店。縦長：sleeve 袖看板／stack テナントの集合看板／vhotel・vpachi 塔の看板 */
+    const adTex=o=>{const vert=!!o.v,W0=vert?128:512,H0=vert?384:256,c=document.createElement('canvas');c.width=W0;c.height=H0;const q=c.getContext('2d'),k=o.k,n=o.n||'',bg=o.bg||'#ffffff',fg=o.fg||'#222222',ac=o.ac||fg,st=o.st||'g';let sd=(n.charCodeAt(0)||7)*31+n.length*7+(o.mk||0)*13;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
       q.fillStyle=bg;q.fillRect(0,0,W0,H0);q.lineCap='round';q.lineJoin='round';q.textAlign='center';q.textBaseline='middle';
-      const ct=h=>{const n=parseInt(h.slice(1),16);return ((n>>16)*0.3+((n>>8)&255)*0.59+(n&255)*0.11)>150?'#1c1c1c':'#ffffff';};      /* 帯の上の文字は、帯の色に合わせて白か黒 */
-      const icon=(x,y,r,col,disc)=>{if(disc){q.fillStyle=disc;q.beginPath();q.arc(x,y,r*1.42,0,6.283);q.fill();}q.fillStyle=col;q.strokeStyle=col;ic(q,x,y,r);},oc=ct(fg);
-      if(vert){icon(64,66,30,bg,ac);q.fillStyle=fg;const n=t.length,fs=Math.min(60,214/n);q.font=(st[0]==='m'?700:900)+' '+fs+'px '+FF[st[0]];for(let i=0;i<n;i++)q.fillText(t[i],64,222+(i-(n-1)/2)*fs*1.05);q.fillStyle=ac;q.fillRect(0,338,128,46);q.fillStyle=ct(ac);fitT(q,sub,64,362,24,112,700);}
-      else if(lay===0){icon(104,100,52,bg,ac);q.fillStyle=fg;fitT(q,t,346,100,104,296,900,st,oc);q.fillStyle=ac;q.fillRect(0,196,512,60);q.fillStyle=ct(ac);fitT(q,sub,256,227,32,470,700);}
-      else if(lay===1){q.fillStyle=ac;q.fillRect(0,0,512,58);q.fillStyle=ct(ac);fitT(q,sub,256,30,30,480,700);q.fillStyle=fg;fitT(q,t,200,158,112,360,900,st,oc);icon(432,160,50,fg,null);}
-      else if(lay===2){q.fillStyle=ac;q.beginPath();q.moveTo(330,0);q.lineTo(512,0);q.lineTo(512,256);q.lineTo(250,256);q.fill();q.fillStyle=fg;fitT(q,t,150,104,100,270,900,st,oc);q.fillStyle=fg;fitT(q,sub,150,196,26,270,700);icon(408,128,58,bg,null);}
-      else{q.strokeStyle=ac;q.lineWidth=18;q.strokeRect(9,9,494,238);icon(100,104,52,ac,null);q.fillStyle=fg;fitT(q,t,320,96,96,330,900,st,oc);q.fillStyle=ac;q.fillRect(40,178,432,4);q.fillStyle=fg;fitT(q,sub,256,214,30,430,700);}
+      const ct=h=>{const v=parseInt(h.slice(1),16);return ((v>>16)*0.3+((v>>8)&255)*0.59+(v&255)*0.11)>150?'#1c1c1c':'#ffffff';},oc=ct(fg);      /* 帯の上の文字は、帯の色に合わせて白か黒 */
+      const icon=(x,y,r,col,disc)=>{if(disc){q.fillStyle=disc;q.beginPath();q.arc(x,y,r*1.42,0,6.283);q.fill();}q.fillStyle=col;q.strokeStyle=col;ICN[o.ic](q,x,y,r);};
+      const band=(y,h,col)=>{q.fillStyle=col;q.fillRect(0,y,W0,h);q.fillStyle=ct(col);const a=o.ar,has=a!==undefined;if(has)arrow(q,a===1?W0-46:46,y+h/2,22,a);fitT(q,o.s||'',has?(a===1?W0/2-28:W0/2+28):W0/2,y+h/2+1,30,W0-(has?136:40),700);};
+      const vtx=(t,x,yc,span,mx,stv)=>{const N=t.length,fs=Math.min(mx,span/N);q.font=(stv==='m'?700:900)+' '+fs+'px '+FF[stv||'g'];for(let i=0;i<N;i++)q.fillText(t[i]==='ー'?'｜':t[i],x,yc+(i-(N-1)/2)*fs*1.05);};
+      if(!vert){
+        if(k==='guide'){q.fillStyle=ac;q.fillRect(0,0,512,56);q.fillStyle=ct(ac);fitT(q,o.c,256,29,29,480,700);if(o.ic)icon(72,126,30,ct(ac),ac);q.fillStyle=fg;fitT(q,n,o.ic?310:256,126,92,o.ic?370:470,900,st,oc);band(194,62,o.bd||'#f4f2ea');}
+        else if(k==='wa'){q.fillStyle=ac;q.fillRect(26,26,82,204);q.fillStyle=ct(ac);vtx(o.c,67,128,186,54,'m');q.fillStyle=fg;fitT(q,n,318,104,108,350,900,st,oc);q.fillStyle=ac;q.fillRect(140,174,356,3);q.fillStyle=fg;fitT(q,o.s,318,210,27,350,700,'m');}
+        else if(k==='corp'){q.fillStyle=ac;q.strokeStyle=ac;mark(q,o.mk,82,112,44);q.fillStyle=fg;fitT(q,n,318,100,92,360,900,st);q.globalAlpha=0.85;spT(q,o.ro,318,186,24,7,LAT,700,360);q.globalAlpha=1;}
+        else if(k==='hotel'){q.fillStyle=ac;spT(q,'HOTEL',256,36,26,16,LAT,700);q.fillStyle=fg;spT(q,o.ro,256,98,78,5,SER,700,460);q.fillStyle=ac;q.fillRect(176,144,160,2);q.fillStyle=fg;fitT(q,n,256,170,24,440,700);band(200,56,ac);}
+        else if(k==='pachi'){q.fillStyle=ac;fitT(q,'PACHINKO & SLOT',256,40,38,470,900,'gi');q.fillStyle=fg;fitT(q,n,256,124,104,470,900,'goi');band(198,58,ac);}
+        else if(k==='store'){if(o.mk!==undefined){q.fillStyle=ac;q.strokeStyle=ac;mark(q,o.mk,66,104,40);}q.fillStyle=fg;fitT(q,n,o.mk!==undefined?300:256,104,104,o.mk!==undefined?390:470,900,st);q.fillStyle=ac;q.fillRect(0,196,512,60);q.fillStyle=ct(ac);fitT(q,o.c,256,227,30,470,700);}
+        else if(k==='price'){q.fillStyle='#b8241e';q.fillRect(16,12,150,54);q.fillStyle='#ffffff';fitT(q,'セルフ',91,40,38,130,900);fitT(q,'24時間営業',340,40,34,300,900);
+          [['レギュラー','168'],['ハイオク','179'],['軽油','148']].forEach((r,i)=>{const y=78+i*58;q.fillStyle='#ffffff';fitT(q,r[0],150,y+26,34,250,900);q.fillStyle='#0c0c0c';q.fillRect(306,y,186,50);q.fillStyle='#f2c230';q.font='900 46px '+LAT;q.fillText(r[1],399,y+27);});}
+        else{icon(104,100,52,bg,ac);q.fillStyle=fg;fitT(q,n,346,100,104,296,900,st,oc);q.fillStyle=ac;q.fillRect(0,196,512,60);q.fillStyle=ct(ac);fitT(q,o.c,256,227,32,470,700);}}
+      else if(k==='stack'){const P=o.p,ph=H0/P.length;P.forEach((p,i)=>{q.fillStyle='#2a2c30';q.fillRect(0,i*ph,128,ph);q.fillStyle=p[1];q.fillRect(3,i*ph+3,122,ph-5);q.fillStyle=p[2];fitT(q,p[0],64,i*ph+ph*0.33,17,112,700);fitT(q,p[3],64,i*ph+ph*0.68,25,112,900,['g','m','r'][i%3]);});}
+      else if(k==='vhotel'){q.fillStyle=fg;q.font='700 40px '+SER;'HOTEL'.split('').forEach((ch,i)=>q.fillText(ch,64,40+i*44));q.fillStyle=ac;q.fillRect(34,242,60,2);q.fillStyle=fg;fitT(q,n,64,282,26,116,700);q.fillStyle=ac;q.fillRect(0,330,128,54);q.fillStyle=ct(ac);fitT(q,o.s,64,358,28,112,900);}
+      else if(k==='vpachi'){q.fillStyle=fg;q.font='900 36px '+LAT;'PACHINKO'.split('').forEach((ch,i)=>q.fillText(ch,64,30+i*35));q.fillStyle=ac;q.fillRect(0,300,128,84);q.fillStyle=ct(ac);fitT(q,'SLOT',64,322,30,112,900,'gi');fitT(q,n,64,358,30,112,900);}
+      else{let y0=0;if(o.c){q.fillStyle=ac;q.fillRect(0,0,128,64);q.fillStyle=ct(ac);fitT(q,o.c,64,34,34,112,900);y0=64;}const y1=o.s?332:384;q.fillStyle=fg;vtx(n,64,(y0+y1)/2,y1-y0-24,58,st[0]);if(o.s){q.fillStyle=ac;q.fillRect(0,332,128,52);q.fillStyle=ct(ac);fitT(q,o.s,64,359,24,114,700);}}
       /* 仕上げ：日焼けで少し白っぽく、板の継ぎ目、上からの雨だれ、下の汚れ、四隅の留め金。新品のままの絵にはしない */
-      {q.fillStyle='rgba(255,255,255,'+(0.04+0.12*rnd()).toFixed(3)+')';q.fillRect(0,0,W0,H0);const sh=q.createLinearGradient(0,0,0,H0);sh.addColorStop(0,'rgba(255,255,255,0.05)');sh.addColorStop(0.7,'rgba(0,0,0,0.04)');sh.addColorStop(1,'rgba(40,30,20,0.22)');q.fillStyle=sh;q.fillRect(0,0,W0,H0);
-        if(!vert)for(const x of [W0/3,W0*2/3]){q.fillStyle='rgba(0,0,0,0.16)';q.fillRect(x,0,1.5,H0);q.fillStyle='rgba(255,255,255,0.10)';q.fillRect(x+1.5,0,1,H0);}
+      {q.fillStyle='rgba(236,234,226,'+(0.07+0.12*rnd()).toFixed(3)+')';q.fillRect(0,0,W0,H0);const sh=q.createLinearGradient(0,0,0,H0);sh.addColorStop(0,'rgba(255,255,255,0.05)');sh.addColorStop(0.7,'rgba(0,0,0,0.04)');sh.addColorStop(1,'rgba(40,30,20,0.2)');q.fillStyle=sh;q.fillRect(0,0,W0,H0);
+        if(!vert&&k!=='price')for(const x of [W0/3,W0*2/3]){q.fillStyle='rgba(0,0,0,0.14)';q.fillRect(x,0,1.5,H0);q.fillStyle='rgba(255,255,255,0.09)';q.fillRect(x+1.5,0,1,H0);}
         for(let i=0;i<(vert?2:4);i++){const x=rnd()*W0,gr=q.createLinearGradient(0,0,0,H0*(0.25+0.4*rnd()));gr.addColorStop(0,'rgba(70,50,30,0.15)');gr.addColorStop(1,'rgba(70,50,30,0)');q.fillStyle=gr;q.fillRect(x,0,1.5+rnd()*3,H0);}
         q.fillStyle='rgba(30,30,30,0.6)';for(const p of [[7,7],[W0-7,7],[7,H0-7],[W0-7,H0-7]]){q.beginPath();q.arc(p[0],p[1],2.4,0,6.283);q.fill();}q.strokeStyle='rgba(0,0,0,0.5)';q.lineWidth=4;q.strokeRect(2,2,W0-4,H0-4);}
-      const x=new T.CanvasTexture(c);x.encoding=T.sRGBEncoding;x.anisotropy=8;return PM({map:x,emissive:0xffffff,emissiveMap:x,emissiveIntensity:0.12,roughness:0.6,metalness:0});};
-    const ADM=[['ラーメン','営業中 11:00〜24:00','ramen','#c8281e','#fff6e0','#1a1a1a',0,'goi'],['天然温泉','次の出口から 5分','onsen','#1c4f9c','#ffffff','#f2b21c',1,'m'],['うなぎ','創業五十年　国道沿い','fish','#f2e9d2','#5a2a12','#b3261e',3,'m'],['お茶','産地直売　おみやげに','leaf','#2f6b3a','#f4f0dc','#f2c84b',2,'m'],
-      ['焼肉','食べ放題　駐車場完備','fork','#1a1a1a','#f2b21c','#c8281e',0,'go'],['カラオケ','朝5時まで営業','note','#e6f0ff','#d42a6a','#2a2a6a',2,'ro'],['家具','大型展示場　この先3km','sofa','#f5c400','#202020','#ffffff',1],['不動産','土地・建物　無料査定','house','#ffffff','#1d6a3a','#1d6a3a',3],
-      ['駐車場','24時間　最大料金あり','P','#1f5fb4','#ffffff','#f2c84b',0],['ホテル','ビジネス・観光に　出口すぐ','bed','#5b2a86','#ffe9a8','#ffffff',1,'r'],['そば','手打ち　うどん','ramen','#efe6cf','#222222','#7a1e12',3,'m'],['中古車','買取・販売・車検','car','#e03a2a','#ffffff','#ffd21c',2,'goi'],
-      ['レストラン','ご家族で　駐車場50台','fork','#f6f1e4','#b3261e','#2f6b3a',0,'r'],['みかん狩り','10月〜12月　直売所','fruit','#f59a1c','#ffffff','#2f6b3a',1,'ro'],['ゴルフ練習場','早朝営業　打ち放題','flag','#1d6a3a','#ffffff','#f2c84b',2],['クリニック','内科・小児科　土曜診療','cross','#e8f4f2','#1c7a6a','#1c7a6a',3,'r'],
-      ['道の駅','特産品　ご休憩にどうぞ','house','#7a4a1e','#fff3d6','#2f6b3a',1,'m'],['いちご狩り','1月〜5月　予約不要','fruit','#e0406a','#ffffff','#2f6b3a',0,'ro'],['住宅展示場','モデルハウス公開中','house','#2a6fb0','#ffffff','#f2c84b',2],['車検','最短45分　代車無料','car','#ffffff','#1f3f9c','#e03a2a',3,'gi']].map(o=>adTex(o,false)),
-      ADV=[['ホテル','空室あり','bed','#5b2a86','#ffe9a8','#ffe9a8'],['クリニック','内科','cross','#ffffff','#1c7a6a','#1c7a6a'],['学習塾','個別指導','pen','#1c4f9c','#ffffff','#f2c84b'],['カラオケ','24時間','note','#d42a6a','#ffffff','#ffe14a'],['歯科','予約制','tooth','#e8f4f2','#1d6a5a','#1d6a5a',0,'r'],['居酒屋','宴会','fork','#2a1a12','#f2b21c','#c8281e',0,'m']].map(o=>adTex(o,true));
+      const x=new T.CanvasTexture(c);x.encoding=T.sRGBEncoding;x.anisotropy=8;return PM({map:x,emissive:0xffffff,emissiveMap:x,emissiveIntensity:0.04,roughness:0.6,metalness:0});};
+    /* 0〜3 大型店の壁面／4〜18 野立ての誘導看板と和食店／19〜24 企業の広告塔／25・26 ホテル／27 遊技場。色は実物に合わせて落ち着いた地色（白・生成り・紺・深緑・えんじ）を中心にする */
+    const ADM=[{k:'store',n:'家具のウッディ館',c:'インテリア・寝具・カーテン',bg:'#e6c458',fg:'#2a2620',ac:'#2a2620'},{k:'store',n:'ホームプラザ みのり',c:'ＤＩＹ・園芸・ペット・資材',mk:2,bg:'#2a5a3c',fg:'#f4f2ea',ac:'#d8b84a',st:'gi'},
+      {k:'store',n:'ドラッグ つばき',c:'くすり・化粧品・日用品',mk:1,bg:'#f4f2ee',fg:'#b0486a',ac:'#b0486a',st:'r'},{k:'store',n:'食品館 サンフレッシュ',c:'生鮮・惣菜・ベーカリー',bg:'#b8322a',fg:'#f6f2e8',ac:'#f6f2e8',st:'gi'},
+      {k:'wa',c:'手打そば',n:'みすず庵',s:'次の出口　右へ２km',bg:'#ece4d0',fg:'#26221e',ac:'#6e241a',st:'m'},{k:'wa',c:'うなぎ',n:'川辰',s:'創業昭和三十年　国道沿い',bg:'#f0e8d4',fg:'#3a2010',ac:'#96281e',st:'m'},{k:'wa',c:'割烹',n:'松風亭',s:'ご宴会・ご法事　送迎あり',bg:'#232c28',fg:'#ece0c4',ac:'#8a6c30',st:'m'},
+      {k:'guide',c:'天然温泉　日帰り入浴',n:'しらさぎの湯',s:'次の出口から５分',ar:0,ic:'onsen',bg:'#23487e',fg:'#f6f4ee',ac:'#d8a838',st:'m'},{k:'guide',c:'産地直売　お茶・おみやげ',n:'丸葉園製茶',s:'出口を左折すぐ',ar:0,ic:'leaf',bg:'#2c5a38',fg:'#f0ecd8',ac:'#d8bc5a',st:'m'},
+      {k:'guide',c:'炭火焼肉・ホルモン',n:'牛楽苑',s:'この先　信号を右　Ｐ50台',ar:1,bg:'#1e1c1a',fg:'#e0aa30',ac:'#a02a22',st:'go',bd:'#a02a22'},{k:'guide',c:'いちご狩り　１月〜５月',n:'はるの農園',s:'出口から４km',ar:2,ic:'fruit',bg:'#f4efe6',fg:'#b03a56',ac:'#b03a56',st:'r',bd:'#3a6a40'},
+      {k:'guide',c:'みかん狩り　10月〜12月',n:'たちばな観光農園',s:'次の出口　左へ３km',ar:0,ic:'fruit',bg:'#d88a2c',fg:'#fbf6ea',ac:'#3a6a40',st:'ro'},{k:'guide',c:'モデルハウス公開中',n:'ひなたホーム',s:'住宅展示場　この先１km',ar:2,ic:'house',bg:'#f6f4ee',fg:'#2a5c94',ac:'#2a5c94',st:'r',bd:'#e0c060'},
+      {k:'guide',c:'お仏壇・墓石',n:'光雲堂',s:'国道沿い　この先２km',ar:2,bg:'#342a4c',fg:'#ece0c4',ac:'#a88c48',st:'m'},{k:'guide',c:'普通・二輪・大型　送迎バスあり',n:'みどり台自動車学校',s:'次の出口　右へ',ar:1,ic:'car',bg:'#f6f4ee',fg:'#24603c',ac:'#d8b84a',bd:'#24603c'},
+      {k:'guide',c:'内科・小児科・整形外科',n:'あおば台クリニック',s:'出口を左折　800m',ar:0,ic:'cross',bg:'#eef4f2',fg:'#266e62',ac:'#266e62',st:'r',bd:'#266e62'},{k:'guide',c:'買取・販売・車検',n:'カーランド ミナミ',s:'この先　国道沿い',ar:2,ic:'car',bg:'#b8322a',fg:'#f6f2e8',ac:'#e6c240',st:'goi',bd:'#e6c240'},
+      {k:'guide',c:'ゴルフ練習場　250ヤード',n:'サンライズゴルフ',s:'早朝営業　出口から５分',ar:1,ic:'flag',bg:'#26583a',fg:'#f6f4ee',ac:'#d8bc5a',st:'gi'},{k:'guide',c:'家族葬・一日葬',n:'やすらぎ会館',s:'24時間受付　この先すぐ',bg:'#4a4060',fg:'#f4f2ee',ac:'#c4b8d8',st:'m'},
+      {k:'corp',n:'ツバメ精工',ro:'TSUBAME SEIKO',mk:0,bg:'#f6f5f0',fg:'#1c3c7c',ac:'#1c3c7c'},{k:'corp',n:'アサギ製薬',ro:'ASAGI PHARMACEUTICAL',mk:1,bg:'#f6f5f0',fg:'#222426',ac:'#1e7e66'},{k:'corp',n:'ハヤセ電機',ro:'HAYASE ELECTRIC',mk:2,bg:'#a8262a',fg:'#f6f2e8',ac:'#f6f2e8'},
+      {k:'corp',n:'カモメ運輸',ro:'KAMOME LOGISTICS',mk:4,bg:'#1a3056',fg:'#f4f4f0',ac:'#7ab0d8'},{k:'corp',n:'みなと信用金庫',ro:'MINATO SHINKIN BANK',mk:3,bg:'#f6f5f0',fg:'#24603c',ac:'#24603c',st:'r'},{k:'corp',n:'オオトリ建設',ro:'OTORI CORPORATION',mk:2,bg:'#ecebe4',fg:'#26282a',ac:'#c86a1e'},
+      {k:'hotel',n:'ホテル アズライト',ro:'AZURITE',s:'次の出口すぐ　駐車場あり',bg:'#182238',fg:'#ece0c4',ac:'#a88c48'},{k:'hotel',n:'ビジネスホテル みやこ路',ro:'MIYAKOJI',s:'駅前　大浴場・朝食付',bg:'#4e1c28',fg:'#f4f0e6',ac:'#d8bc78'},
+      {k:'pachi',n:'パーラー銀河',s:'駐車場800台',bg:'#a8202a',fg:'#f6f2e8',ac:'#e6c840'}].map(adTex),
+      ROOFP=[19,20,21,22,23,24,25,26,27,19,21,23,15,12],FIELDP=[4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,25,26],
+      ADS=[{k:'plain',n:'ラーメン',c:'フードコート',ic:'ramen',bg:'#a82c24',fg:'#f6f0e0',ac:'#201e1c',st:'g'},{k:'plain',n:'そば・うどん',c:'お食事処',ic:'ramen',bg:'#ece4d0',fg:'#26221e',ac:'#6e241a',st:'m'}].map(adTex),ADG=adTex({k:'price',n:'GS',bg:'#1c2c4c'}),
+      ADV=[{v:1,k:'vhotel',n:'アズライト',s:'空室',bg:'#3c2a5c',fg:'#ece0c4',ac:'#d8bc78'},{v:1,k:'sleeve',c:'病院',n:'中央総合病院',s:'救急指定',bg:'#f4f4f0',fg:'#266e62',ac:'#266e62'},{v:1,k:'sleeve',c:'個別指導',n:'のぞみ塾',s:'小・中・高',bg:'#23487e',fg:'#f6f4ee',ac:'#d8bc5a'},
+        {v:1,k:'vpachi',n:'銀河',bg:'#a8202a',fg:'#e6c840',ac:'#f6f2e8'},{v:1,k:'sleeve',c:'歯科',n:'さくら歯科',s:'２Ｆ',bg:'#eef4f2',fg:'#266e62',ac:'#266e62',st:'r'},{v:1,k:'sleeve',c:'酒処',n:'ほたる',s:'ご宴会承ります',bg:'#2a1c14',fg:'#e0aa30',ac:'#a02a22',st:'m'},
+        {v:1,k:'stack',p:[['５Ｆ','#ecebe4','#26282a','法律事務所'],['４Ｆ','#23487e','#f6f4ee','のぞみ塾'],['３Ｆ','#eef4f2','#266e62','さくら歯科'],['２Ｆ','#d8a8b4','#4e1c2c','美容室ルル'],['１Ｆ','#2a1c14','#e0aa30','酒処ほたる']]},
+        {v:1,k:'stack',p:[['６Ｆ','#ecebe4','#26282a','会計事務所'],['５Ｆ','#d6d4cc','#8a8880','空室'],['４Ｆ','#2c5a38','#f0ecd8','整骨院'],['３Ｆ','#f6f4ee','#1c3c7c','英会話'],['２Ｆ','#6a4a30','#f0e8d4','喫茶'],['１Ｆ','#f4f4f0','#a8262a','調剤薬局']]},
+        {v:1,k:'sleeve',n:'第三みなとビル',bg:'#3c4048',fg:'#ecebe4'},{v:1,k:'sleeve',c:'貸',n:'テナント募集',s:'管理会社まで',bg:'#f4f4f0',fg:'#a8262a',ac:'#a8262a'},{v:1,k:'sleeve',c:'Ｐ',n:'月極駐車場',s:'空あり',bg:'#23487e',fg:'#f6f4ee',ac:'#d8bc5a'}].map(adTex),SLVP=[2,4,5,6,7,8,9,10,6,7];
     /* 看板の取り付け方：屋上広告は鉄骨のやぐらに載せ、上に照明。野立て看板は3本の鋼の柱と横桟で支える */
     function roofAd(g,ad,xc,y1,zf,w){const h=w*0.5;put(g,GEO.ubox,MT.dark,xc,y1+1.1,zf+0.25,w+0.5,h+0.5,0.18,0,{ns:1});put(g,GEO.ubox,ad,xc,y1+1.35,zf,w,h,0.2,0,{ns:1});
       for(const d of [-0.42,0,0.42]){put(g,GEO.ubox,MT.steel,xc+d*w,y1,zf+0.6,0.22,h+1.5,0.22,0,{ns:1});put(g,GEO.ubox,MT.steel,xc+d*w,y1,zf+2.6,0.18,h*0.55,0.18,0,{ns:1});}
@@ -3674,7 +3714,7 @@ const scene=(function(){
         for(let i=0;i<(dn>0?4:2);i++){const x=-22-i*3.1-rn(110+i)*0.4,z=3+rn(120+i)*13;if(rn(130+i)<0.75){put(g,GEO.ubox,PC[(rn(140+i)*6)|0],x,0,z,1.8,0.75,4.4,0);put(g,GEO.ubox,MT.cglass,x,0.75,z-0.2,1.6,0.6,2.3,0,{ns:1});}}
         if((k&1)===0){const x=-62;put(g,GEO.ubox,MT.white,x,0.9,8,2.5,2.9,9,0);put(g,GEO.ubox,PC[(rn(150)*6)|0],x,0.5,2.2,2.4,2.5,2.1,0,{ns:1});}
         if(k%3===0){put(g,GEO.ubox,MT.steel,-34,0,10,0.25,11,0.25,0,{ns:1});put(g,GEO.ubox,MT.lens,-34,10.9,10,2.2,0.25,0.7,0,{ns:1});}
-        if(c0>=100&&c0<180){put(g,GEO.ubox,MT.cream,-52,0,L/2,10,5.4,L,0);put(g,GEO.ubox,HR[0],-50,5.4,L/2,15,0.7,L,0,{ns:1});put(g,GEO.ubox,MT.cglass,-46.9,0.4,L/2,0.3,3.5,L,0,{ns:1});if(c0===120)put(g,GEO.ubox,ADM[0],-44.6,5.7,10,0.3,2.2,7,0,{ns:1});if(c0===140)put(g,GEO.ubox,ADM[10],-44.6,5.7,10,0.3,2.2,7,0,{ns:1});}
+        if(c0>=100&&c0<180){put(g,GEO.ubox,MT.cream,-52,0,L/2,10,5.4,L,0);put(g,GEO.ubox,HR[0],-50,5.4,L/2,15,0.7,L,0,{ns:1});put(g,GEO.ubox,MT.cglass,-46.9,0.4,L/2,0.3,3.5,L,0,{ns:1});if(c0===120)put(g,GEO.ubox,ADS[0],-44.6,5.7,10,0.3,2.2,7,0,{ns:1});if(c0===140)put(g,GEO.ubox,ADS[1],-44.6,5.7,10,0.3,2.2,7,0,{ns:1});}
         if(c0===0){card(g,cardG(-13.5,-8.9,3.4,5.2,4),gsign(SAN[rI]+' SA',384));put(g,GEO.ubox,MT.steel,-11.2,0,4.05,0.2,3.4,0.2,0);}
         for(let i=0;i<2;i++)tree(g,-13.6+rn(160+i)*2-1,0.6,3+i*9+rn(170+i)*3,5.5+2*rn(180+i),i+k);}
       /* ジャンクション：別の高速道路の高架が本線を斜めにまたぐ（2層）。手前に名前の標識 */
@@ -3769,7 +3809,7 @@ const scene=(function(){
     const rt=(w,h,ms)=>{const o={type:FT,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:!!ms,stencilBuffer:false,generateMipmaps:false},x=ms?new T.WebGLMultisampleRenderTarget(w,h,o):new T.WebGLRenderTarget(Math.max(2,w),Math.max(2,h),o);if(ms)x.samples=eco?2:4;return x;};
     const pass=(m,dst)=>{fsq.material=m;R.setRenderTarget(dst||null);R.render(ps,oc);};
     {const wg=new T.Group(),tg=new GB().quad([0,0,0],[1,0,0],[1,0,-1],[0,0,-1]).geo(),ad=(ge,mt)=>{if(ge&&ge.attributes.position.count)wg.add(mesh(ge,mt));};tg.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(12),2));
-      MT.sign0=cardM(FAC[0].map);MT.paint0=PM({color:lin([120,120,120]),roughness:0.42,metalness:0.55,clearcoat:1,clearcoatRoughness:0.08,nbk:0.25});for(const mm of Object.values(MT).concat(FAC,FACS,HW,HR,[roofM],ADM,ADV))wg.add(mesh(tg,mm));
+      MT.sign0=cardM(FAC[0].map);MT.paint0=PM({color:lin([120,120,120]),roughness:0.42,metalness:0.55,clearcoat:1,clearcoatRoughness:0.08,nbk:0.25});for(const mm of Object.values(MT).concat(FAC,FACS,HW,HR,[roofM],ADM,ADV,ADS,[ADG]))wg.add(mesh(tg,mm));
       for(const q of [[3,false],[5,false],[7,true]]){const w=G('wall'+q[0]+(q[1]?'t':''),()=>wallG(q[0],q[1]));ad(w.c,MT.conc);ad(w.s,MT.post);ad(w.p,MT.panel);ad(w.g,MT.glass);}
       for(let t=0;t<5;t++){const md=G('med'+t,()=>medG(t));ad(md.c,MT.conc);ad(md.s,MT.steel);ad(md.v,MT.glare);ad(md.h,MT.hedge);if(md.w)for(const x of md.w.concat(md.s2))ad(x,MT.white);if(md.net)ad(md.net,MT.glass);}
       {const r=G('railL',()=>railG(-8.2,1)),r2=G('railR',()=>railG(22.6,-1)),lg=G('lamp',lampG),tn=G('tun',tunG3),po=G('portal',portalG);
@@ -3802,7 +3842,7 @@ const scene=(function(){
       else if(ty==='mansion'){const a=xa+wd*0.15,b=xb-wd*0.15,mv=[4,4,5,0][v&3],za=z0+dp*0.1,zb=z0+dp*0.9;      /* マンション：ベランダの並ぶ面、妻側は窓の少ない壁。端に階段室の塔か外階段 */
         g.add(bldg(a,b,za,zb,eb,top,mv,r2<0.7?1:0));if(r2>0.35){const cx=sd<0?a-1.6:b+1.6;cput(g,GEO.ubox,['cream','conc','white'][(r2*30|0)%3],cx,eb,zc,3.2,top+2.6,Math.min(6,dp*0.4));}else if(dn>0&&za>1.6&&top<60)stairB(g,sd<0?a+1.5:b-1.5,za,eb,top);
         if(dn>0)cput(g,GEO.ucyl,'cream',xc+wd*0.12,y1,zc,1.4,2.2,1.4);}
-      else if(ty==='bigbox'){put(g,GEO.ubox,MT.white,xc,eb,zc,wd,top,dp,0);put(g,GEO.ubox,col,xc,eb+top*0.8,zc,wd+0.3,top*0.2,dp+0.3,0,{ns:1});put(g,GEO.ubox,ADM[[6,11,19,12][(r2*40)&3]],xc,Math.max(eb+top*0.42,1.5),z0-0.25,Math.min(16,wd*0.5),Math.min(8,wd*0.25),0.3,0,{ns:1});}
+      else if(ty==='bigbox'){put(g,GEO.ubox,MT.white,xc,eb,zc,wd,top,dp,0);put(g,GEO.ubox,col,xc,eb+top*0.8,zc,wd+0.3,top*0.2,dp+0.3,0,{ns:1});put(g,GEO.ubox,ADM[(r2*40)&3],xc,Math.max(eb+top*0.42,1.5),z0-0.25,Math.min(16,wd*0.5),Math.min(8,wd*0.25),0.3,0,{ns:1});}
       else if(ty==='pachi'){put(g,GEO.ubox,MT.dark,xc,eb,zc,wd*0.8,top,dp,0);put(g,GEO.ubox,col,xc-sd*(wd*0.4+0.25),eb+top*0.4,zc,0.6,top*0.55,dp*0.9,0,{ns:1});put(g,GEO.ubox,MT.blink,xc,y1,zc,wd*0.8+0.3,0.5,dp+0.3,0,{ns:1});put(g,GEO.ubox,MT.steel,xc-sd*(wd*0.5+4),eb,z0+1,0.6,top+9,0.6,0);put(g,GEO.ubox,ADV[3],xc-sd*(wd*0.5+4),eb+top+1,z0+0.6,3,8,0.4,0,{ns:1});}
       else if(ty==='lovh'){put(g,GEO.ubox,MT.cream,xc,eb,zc,wd*0.6,top,dp*0.8,0);for(const dx of [-1,1]){put(g,GEO.ucyl,MT.cream,xc+dx*wd*0.3,eb,z0+dp*0.1,2.6,top+3,2.6,0);put(g,GEO.ucone,HR[2],xc+dx*wd*0.3,eb+top+3,z0+dp*0.1,3.1,4.6,3.1,0,{ns:1});}put(g,GEO.ubox,ADV[0],xc,eb+top*0.45,z0+dp*0.1-0.3,2.6,Math.min(9,top*0.4),0.35,0,{ns:1});}
       else if(ty==='hosp'){put(g,GEO.ubox,MT.white,xc,eb,zc,wd,top,dp,0);for(let i=1;i<=(dn>0?4:2);i++)put(g,GEO.ubox,MT.cglass,xc,eb+top*i/(dn>0?5:3),zc,wd+0.12,1.7,dp+0.12,0,{ns:1});put(g,GEO.ucyl,MT.conc,xc,y1,zc,6.5,0.4,6.5,0,{ns:1});put(g,GEO.ubox,ADV[1],xc-sd*(wd/2+0.2),eb+top*0.55,z0-0.2,2.4,Math.min(9,top*0.35),0.35,0,{ns:1});}
@@ -3816,8 +3856,8 @@ const scene=(function(){
         else{g.add(bldg(xa,xb,z0,z0+dp,eb,top,v));roofKit(g,xa,xb,z0,dp,y1,hv,dn);if(dn>0&&hv>0.9&&z0>1.6&&top>14&&top<60)stairB(g,sd<0?xa+1.5:xb-1.5,z0,eb,top);}
         if(top>80)cput(g,GEO.ubox,'steel',xc-wd*0.2,y1,zc,0.5,13,0.5);
         /* 屋上の広告塔と、壁の縦長の袖看板（ところどころ） */
-        if(r2>0.82&&top<70)roofAd(g,ADM[(r2*1310)%ADM.length|0],xc,y1,z0+0.6,Math.min(13,wd*0.75));
-        else if(r2<0.14){const sx=sd<0?xb+0.75:xa-0.75,sh=Math.min(10,top*0.3),sy=Math.max(eb+top*0.45,2);put(g,GEO.ubox,ADV[(r2*710)%ADV.length|0],sx,sy,z0-0.2,1.5,sh,0.4,0,{ns:1});for(const f of [0.12,0.88])put(g,GEO.ubox,MT.steel,(sx+(sd<0?xb:xa))/2,sy+sh*f,z0-0.2,0.9,0.12,0.12,0,{ns:1});}}}      /* 袖看板：建物の道路側の角に、腕金で持ち出す */
+        if(r2>0.82&&top<70)roofAd(g,ADM[ROOFP[(r2*1310)%ROOFP.length|0]],xc,y1,z0+0.6,Math.min(13,wd*0.75));
+        else if(r2<0.14){const sx=sd<0?xb+0.75:xa-0.75,sh=Math.min(10,top*0.3),sy=Math.max(eb+top*0.45,2);put(g,GEO.ubox,ADV[SLVP[(r2*710)%SLVP.length|0]],sx,sy,z0-0.2,1.5,sh,0.4,0,{ns:1});for(const f of [0.12,0.88])put(g,GEO.ubox,MT.steel,(sx+(sd<0?xb:xa))/2,sy+sh*f,z0-0.2,0.9,0.12,0.12,0,{ns:1});}}}      /* 袖看板：建物の道路側の角に、腕金で持ち出す */
     /* 郊外・田園の特徴のある建物 */
     function subB(g,ty,lat,sd,eb,k,r2,dn,X){
       if(ty==='school'){const x0=sd<0?lat-46:lat;put(g,GEO.ubox,MT.cream,x0+23,eb,7.5,46,12,9,0);for(let i=0;i<3;i++)put(g,GEO.ubox,MT.cglass,x0+23,eb+1.4+i*3.8,7.5,44,1.7,9.1,0,{ns:1});put(g,GEO.ubox,MT.cream,lat+sd*62,eb,9,22,6.5,14,0);put(g,GEO.uarc,HR[2],lat+sd*62,eb+6.5,9,11,3.4,14,0);}
@@ -3827,9 +3867,9 @@ const scene=(function(){
       else if(ty==='golf'){for(let i=0;i<4;i++)put(g,GEO.ucyl,MT.steel,lat+sd*i*22,eb,L/2,0.4,38,0.4,0);put(g,GEO.ubox,MT.net,lat+sd*33,eb,L/2,66,37,0.2,0,{ns:1});put(g,GEO.ubox,MT.white,lat+sd*6,eb,L/2-6,14,7.5,7,0);put(g,GEO.ubox,MT.grass,lat+sd*40,eb,L/2+8,62,0.2,12,0,{ns:1});}
       else if(ty==='incin'){put(g,GEO.ubox,MT.whm,lat+sd*17,eb,10,34,21,16,0);put(g,GEO.ubox,MT.white,lat+sd*40,eb,10,4.6,82,4.6,0);put(g,GEO.ubox,HR[2],lat+sd*40,eb+70,10,4.75,9,4.75,0,{ns:1});}
       else if(ty==='wtower'){put(g,GEO.ucyl,MT.conc,lat,eb,10,1.3,22,1.3,0);put(g,GEO.ucyl,MT.gh,lat,eb+22,10,5.2,6,5.2,0);put(g,GEO.ucone,MT.gh,lat,eb+28,10,5.3,2,5.3,0,{ns:1});}
-      else if(ty==='gs'){const x=X(12);put(g,GEO.ubox,MT.white,x,eb+5,10,16,0.8,11,0);for(const d of [[-6,-4],[6,-4],[-6,4],[6,4]])put(g,GEO.ucyl,MT.steel,x+d[0],eb,10+d[1],0.25,5,0.25,0,{ns:1});put(g,GEO.ubox,MT.cream,x+sd*13,eb,10,8,3.6,9,0);put(g,GEO.ubox,MT.orange,x,eb+5.8,10,16.2,0.5,11.2,0,{ns:1});put(g,GEO.ubox,MT.steel,X(3),eb,3,0.4,9.4,0.4,0);put(g,GEO.ubox,MT.dark,X(3),eb+6,3,4.8,3.2,0.5,0,{ns:1});put(g,GEO.ubox,ADM[19],X(3),eb+6.3,2.72,4.4,2.2,0.12,0,{ns:1});}
+      else if(ty==='gs'){const x=X(12);put(g,GEO.ubox,MT.white,x,eb+5,10,16,0.8,11,0);for(const d of [[-6,-4],[6,-4],[-6,4],[6,4]])put(g,GEO.ucyl,MT.steel,x+d[0],eb,10+d[1],0.25,5,0.25,0,{ns:1});put(g,GEO.ubox,MT.cream,x+sd*13,eb,10,8,3.6,9,0);put(g,GEO.ubox,MT.orange,x,eb+5.8,10,16.2,0.5,11.2,0,{ns:1});put(g,GEO.ubox,MT.steel,X(3),eb,3,0.4,9.4,0.4,0);put(g,GEO.ubox,MT.dark,X(3),eb+6,3,4.8,3.2,0.5,0,{ns:1});put(g,GEO.ubox,ADG,X(3),eb+6.3,2.72,4.4,2.2,0.12,0,{ns:1});}
       else if(ty==='solar'){for(let i=0;i<(dn>0?6:3);i++)put(g,GEO.usaw,MT.cwall,X(12+i*4.6),eb+0.5,L/2,3.4,1.7,L-2,0,{ns:1});}
-      else if(ty==='billb')fieldAd(g,ADM[(r2*1970+k)%ADM.length|0],X(7+r2*8),eb,6,8.5);
+      else if(ty==='billb')fieldAd(g,ADM[FIELDP[(r2*1970+k)%FIELDP.length|0]],X(7+r2*8),eb,6,8.5);
       else cityB(g,ty,sd<0?lat-40:lat,sd<0?lat:lat+40,2,16,eb,ty==='lovh'?15:11,k&7,sd,r2,dn);}
     const rareAt=(ty,N,k,sd)=>{let c=0;for(let i=0;i<ty.length;i++)c+=ty.charCodeAt(i)*(i+1);const b=Math.floor(k/N);return ((hash(b*3.31+c*0.113)*N)|0)===((k%N)+N)%N&&(hash(b*1.7+c*0.37)<0.5?-1:1)===sd;};      /* 同じ種類が近くに続かないよう、N区画（N×20m）に1回・片側だけ */
     const pick=(r,tb)=>{let a=0;for(let i=0;i<tb.length;i+=2){a+=tb[i+1];if(r<a)return tb[i];}return tb[0];};
@@ -3912,7 +3952,7 @@ const scene=(function(){
       {let bst=null;const cb0=Math.floor(pos/CYC)*CYC;for(const cb of [cb0-CYC,cb0,cb0+CYC])for(const I of ICS){const a=cb+I.ex-pos,b=cb+I.enE-pos;if(b>-50&&a<760&&(!bst||a<bst[0]))bst=[a,cb,I];}
         if(bst){const cb=bst[1],I=bst[2];GU.uIC.value.set(cb+I.ex+8-pos,cb+I.exN-28-pos,cb+I.enN+28-pos,cb+I.enE-12-pos);}else GU.uIC.value.set(1e6,-1e6,1e6,-1e6);}
       {const n0=Math.floor((pos+1.3-8000)/CYC)+1,tS=6800+CYC*n0-pos;if(regAt(6800+CYC*n0).tn&&tS<800)GU.uTun.value.set(tS,tS+1200);else GU.uTun.value.set(1e6,-1e6);}
-      for(const m of FAC)m.emissiveIntensity=1.1*NL*NL;for(const m of FACS)m.emissiveIntensity=0.8*NL*NL;for(const m of ADM)m.emissiveIntensity=0.1+0.95*NL;for(const m of ADV)m.emissiveIntensity=0.1+0.95*NL;MT.lens.color.setRGB(1,0.93,0.8).multiplyScalar(0.25+7*lampLv);MT.tlamp.color.setRGB(1,0.86,0.62).multiplyScalar(5);
+      for(const m of FAC)m.emissiveIntensity=1.1*NL*NL;for(const m of FACS)m.emissiveIntensity=0.8*NL*NL;for(const m of ADM.concat(ADS,[ADG]))m.emissiveIntensity=0.03+0.9*NL;for(const m of ADV)m.emissiveIntensity=0.03+0.9*NL;MT.lens.color.setRGB(1,0.93,0.8).multiplyScalar(0.25+7*lampLv);MT.tlamp.color.setRGB(1,0.86,0.62).multiplyScalar(5);
       MT.tail.color.setRGB(1,0.04,0.025).multiplyScalar(0.5+2.4*Math.max(NL,inT));
       meS.position.set(CAMX,0.75,0.3);meS.updateMatrixWorld();
       R.setRenderTarget(RTs);R.render(scn,cam);
