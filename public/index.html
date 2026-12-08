@@ -1317,7 +1317,7 @@ function loadBike(i){
   if(post)post({P:exP(),redline:bike.redline});
 }
 const sel=$('bikeSel');
-['yzf-r1-2026','mt09sp-2024','cb400sf-nc42','ninja-h2r'].forEach(id=>{const i=BIKES.findIndex(b=>b.id===id);if(i<0)return;const o=document.createElement('option');o.value=i;o.textContent=BIKES[i].label;sel.appendChild(o);});
+['ninja-h2r','yzf-r1-2026','mt09sp-2024','cb400sf-nc42'].forEach(id=>{const i=BIKES.findIndex(b=>b.id===id);if(i<0)return;const o=document.createElement('option');o.value=i;o.textContent=BIKES[i].label;sel.appendChild(o);});
 sel.addEventListener('change',()=>loadBike(+sel.value));
 {const d=Math.max(0,BIKES.findIndex(b=>b.id==='yzf-r1-2026'));sel.value=d;loadBike(d);}
 
