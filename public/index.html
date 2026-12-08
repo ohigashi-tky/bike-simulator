@@ -3640,7 +3640,7 @@ const scene=(function(){
       /* 太陽の画面上の位置 */
       sv.copy(sunDir).multiplyScalar(1000).add(cam.position).applyMatrix4(cam.matrixWorldInverse.copy(cam.matrix).invert());const front=sv.z<0;sv.applyMatrix4(cam.projectionMatrix);
       const U=pF.uniforms;U.uS.value=RTs.texture;U.uL.value=src.texture;U.uG.value=Dn[2].texture;U.uB.value=tB;tB.needsUpdate=true;U.uVP.value.set(cx/W,1-hy/H);
-      U.uSun.value.set(sv.x*0.5+0.5,sv.y*0.5+0.5,front&&el>-0.02&&Math.abs(sv.x)<1.25&&Math.abs(sv.y)<1.25?1:0);U.uSunC.value.setRGB(1,1-0.3*low,1-0.6*low);U.uGl.value=(1-0.9*cl)*(1-inT)*clamp(sI/1.2,0,1)*clamp((el+0.01)/0.07,0,1)*clamp((1.2-Math.max(Math.abs(sv.x),Math.abs(sv.y)))/0.2,0,1);      /* まぶしさは太陽そのものの強さに合わせる：沈む頃は消えていき、画面の端では徐々に弱まる（夕方、太陽の位置に街灯や車の灯りが重なって一瞬光るのを防ぐ） */
+      U.uSun.value.set(sv.x*0.5+0.5,sv.y*0.5+0.5,front&&el>-0.02&&Math.abs(sv.x)<1.25&&Math.abs(sv.y)<1.25?1:0);U.uSunC.value.setRGB(1,1-0.3*low,1-0.6*low);U.uGl.value=(1-0.9*cl)*(1-inT);
       {const k=day*(1-0.8*cl)*(1-o.tn),sp2=lampSp(pos),dL=sp2>0?Math.min(pos%sp2,sp2-pos%sp2):99,pl=sp2>0&&!inT?lampLv*Math.exp(-dL*dL/144):0;
         U.uPxB.value.set(1/W,1/H);U.uLs.value.set(sunDir.x,-sunDir.z,Math.max(sunDir.y,0)+0.25).normalize();U.uLc.value.setRGB(1,1-0.3*low,1-0.6*low).multiplyScalar(0.62*k);
         U.uCkA.value.setScalar((1-0.55*k)*(1-0.5*o.tn*A));U.uLampC.value.setRGB(1,0.9,0.72).multiplyScalar(0.5*pl+0.22*o.tn);}
