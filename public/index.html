@@ -127,6 +127,7 @@ button,select{font-family:inherit;color:inherit}
 .set-row>span{font-size:12px;color:var(--dim);letter-spacing:.06em}
 .set-row .seg button{min-height:44px}
 .seg.seg3{grid-template-columns:1fr 1fr 1fr}
+.seg.seg4{grid-template-columns:repeat(4,1fr)}
 .set-ft{display:flex;justify-content:center;padding:14px 18px 18px}
 .set-ok{min-width:168px;min-height:46px;border:0;border-radius:12px;background:var(--amber);color:#15120a;font-weight:700;font-size:15px;letter-spacing:.06em;cursor:pointer}
 .set-ok:active{transform:translateY(1px)}
@@ -339,7 +340,7 @@ td{font-variant-numeric:tabular-nums}
 
   <dialog id="dlgSet" class="set" aria-labelledby="setT"><div class="set-in">
     <div class="set-hd"><h2 id="setT">設定</h2><button type="button" class="set-x" id="setX" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="set-row" id="rowGfx"><span>グラフィック</span><div class="seg seg3" role="group" aria-label="グラフィック" data-k="gfx"><button type="button" data-v="0">低</button><button type="button" data-v="1">中</button><button type="button" data-v="2">高</button></div></div>
+    <div class="set-row" id="rowGfx"><span>グラフィック</span><div class="seg seg4" role="group" aria-label="グラフィック" data-k="gfx"><button type="button" data-v="0">低</button><button type="button" data-v="1">中</button><button type="button" data-v="2">高</button><button type="button" data-v="3">最高</button></div></div>
     <div class="set-row"><span>フレームレート</span><div class="seg" role="group" aria-label="フレームレート" data-k="fps"><button type="button" data-v="30">30fps</button><button type="button" data-v="60">60fps</button></div></div>
     <div class="set-row"><span>追越し車線の車</span><div class="seg" role="group" aria-label="追越し車線の車" data-k="fast"><button type="button" data-v="1">表示</button><button type="button" data-v="0">非表示</button></div></div>
     <div class="set-ft"><button type="button" class="set-ok" id="setOK">OK</button></div>
@@ -1367,7 +1368,7 @@ const scene=(function(){
   }
   const BNS=window.__bn||(window.__bn={});      /* 負荷計測用（?bench=1 のときだけ値が入る） */
   function resize(){
-    const r=(gfx?glcv:cv).getBoundingClientRect(),d=Math.min(q,gfx&&lite?1.5:9,window.devicePixelRatio||1)*(BNS.rs||1);
+    const r=(gfx?glcv:cv).getBoundingClientRect(),d=Math.min(q,gfx?[1.5,1.75,9,9][QL]:9,window.devicePixelRatio||1)*(BNS.rs||1);
     const w=Math.max(2,Math.round(r.width*d)),h=Math.max(2,Math.round(r.height*d));
     if(w!==W||h!==H){W=cv.width=w;H=cv.height=h;}
     WB=W/H>1.62?Math.round(H*1.5625):W;      /* 横長の画面では、視野と車体の大きさを高さ基準にして左右の景色を広げる */
@@ -3132,8 +3133,12 @@ const scene=(function(){
   /* 料金所（高画質のときだけ）：道のり一巡の最初（大阪・吹田）の 300m 地点にある本線料金所。走り出してすぐ通る。
      手前 220m から車線が扇形に広がり（車線の間隔が1.5倍、左に一般レーンが増える）、ゲートを抜けて 200m で元の3車線へ戻る。
      ETCレーンは徐行で通るので（ここでは 30km/h）、速すぎるときは自動で減速し、近づくとバーが開く */
-  let eco=false,lite=false;      /* 画質「中」と「低」（eco）：高と同じ絵作りのまま、描画命令をまとめ、輪郭のなめらかさ処理を軽くする。
-                                    「低」（lite）はさらに、描く解像度を1.5倍密度までに抑え、描く距離を約460mに縮め、影を粗く・近くだけにする */
+  let eco=true,lite=false,QL=2;
+  /* 画質 QL：3 最高／2 高／1 中／0 低。
+     最高：輪郭を多重サンプル（MSAA 4x）でなめらかにする。ほかは高と同じ。
+     高　：輪郭を仕上げ段の軽い処理に替える。解像度・建物の量・描く距離・影は最高と同じ（見た目はほぼ同じで、いちばん重い処理だけ外す）。
+     中　：解像度を1.75倍密度まで、描く距離を約600m、影を落とす範囲を220mまで、建物を約3割減らす。
+     低　：解像度を1.5倍密度まで、描く距離を約460m（遠くは霞ませる）、影を粗く・140mまで、建物を約半分、建物の細部（側面の壁・屋上設備・外階段）を省く */
   const TG=300;
   function tollD(s){const Lp=CYC*NR;let d=((TG-s)%Lp+Lp)%Lp;if(d>Lp/2)d-=Lp;return d>-420&&d<760?d:null;}      /* 料金所までの距離（手前が正）。遠ければ null */
   function tollK(s){const d=tollD(s);return d===null?1:1+0.5*(1-ss(60,220,d))*(1-ss(40,200,-d));}
@@ -3709,7 +3714,7 @@ const scene=(function(){
       /* 沿道の景色を、街の大きさ（ur）と土地の使われ方で作り分ける
          都会（ur>0.7）：中高層のビルが並ぶ／郊外（0.22〜0.7）：2階建ての住宅、低層の集合住宅、倉庫、庭木
          田園（〜0.22）：田畑（あぜで区切られた区画）に農家と木立がまばら／山あい：両側から斜面が立ち上がる */
-      const dn=lite?0:eco?1:2,fl=fldAt(s0+10),hlv=regMix(s0,'hl'),mtn=zn===2||(zn===1&&hlv>0.75&&ur<0.3),rn=i=>hash(k*12.9898+i*78.233);
+      const dn=[0,1,2,2][QL],fl=fldAt(s0+10),hlv=regMix(s0,'hl'),mtn=zn===2||(zn===1&&hlv>0.75&&ur<0.3),rn=i=>hash(k*12.9898+i*78.233);
       const gd=add(ground.geometry,zn===0?MT.groundU:(fl==='paddy'||(ur<0.22&&!mtn))?MT.paddy:MT.ground,{ns:1});gd.matrix.makeTranslation(0,elev,0);gd.userData.fix=1;
       if(mtn&&!ic&&!tk)terrain(g,s0,zn===2?11.5:70);
       /* 地域ごとの建物（標準と同じデータ）：物流倉庫・のこぎり屋根の工場・煙突のある工場・団地・ビニールハウス。約400mごとの「土地の使われ方」で、
@@ -3833,8 +3838,8 @@ const scene=(function(){
     const tB=new T.CanvasTexture(cvB);tB.magFilter=T.LinearFilter;tB.minFilter=T.LinearFilter;tB.generateMipmaps=false;tB.flipY=false;tB.premultiplyAlpha=true;      /* 毎コマ送る絵なので、縮小版は作らず、上下反転もさせない（読むときに反転する） */
     let RTs=null,Dn=[],Up=[],w0=0,h0=0,e0=-1,rainPh=0;const BPX=new Uint8Array(4);
     const BN=window.__bn||(window.__bn={});      /* 負荷計測用の切替（?bench=1 のときだけ値が入る。通常は空） */
-    const aaOn=()=>BN.aa!==undefined?!!BN.aa:eco;      /* 中・低は、多重サンプルの代わりに仕上げ段のなめらか処理を使う */
-    const rt=(w,h,ms)=>{const mm=ms&&BN.ms!==0&&!aaOn(),o={type:BN.ldr?T.UnsignedByteType:FT,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:!!ms,stencilBuffer:false,generateMipmaps:false},x=mm?new T.WebGLMultisampleRenderTarget(w,h,o):new T.WebGLRenderTarget(Math.max(2,w),Math.max(2,h),o);if(mm)x.samples=BN.ms||(eco?2:4);return x;};
+    const aaOn=()=>BN.aa!==undefined?!!BN.aa:QL<3;      /* 最高だけ多重サンプル。ほかは仕上げ段のなめらか処理を使う */
+    const rt=(w,h,ms)=>{const mm=ms&&BN.ms!==0&&!aaOn(),o={type:BN.ldr?T.UnsignedByteType:FT,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:!!ms,stencilBuffer:false,generateMipmaps:false},x=mm?new T.WebGLMultisampleRenderTarget(w,h,o):new T.WebGLRenderTarget(Math.max(2,w),Math.max(2,h),o);if(mm)x.samples=BN.ms||4;return x;};
     const pass=(m,dst)=>{fsq.material=m;R.setRenderTarget(dst||null);R.render(ps,oc);};
     {const wg=new T.Group(),tg=new GB().quad([0,0,0],[1,0,0],[1,0,-1],[0,0,-1]).geo(),ad=(ge,mt)=>{if(ge&&ge.attributes.position.count)wg.add(mesh(ge,mt));};tg.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(12),2));
       MT.sign0=cardM(FAC[0].map);MT.paint0=PM({color:lin([120,120,120]),roughness:0.42,metalness:0.55,clearcoat:1,clearcoatRoughness:0.08,nbk:0.25});for(const mm of Object.values(MT).concat(FAC,FACS,HW,HR,[roofM],ADM,ADV,ADS,[ADG]))wg.add(mesh(tg,mm));
@@ -3932,7 +3937,7 @@ const scene=(function(){
     }
     return {sync(){R.setRenderTarget(null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,BPX);},info(){const e=gl.getExtension('WEBGL_debug_renderer_info');return {W:W,H:H,gpu:e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'',hdr:hdr,calls:R.info.render.calls,tris:R.info.render.triangles,ch:chunks.size};},render(o){
       {const kk=''+BN.ms+BN.ldr+BN.aa+BN.shq;if(BN._k!==kk){if(BN._q!==BN.shq){BN._q=BN.shq;scn.traverse(x=>{if(x.material)for(const q of [].concat(x.material))q.needsUpdate=true;});}BN._k=kk;w0=0;}{const msz=BN.shs||(lite?1024:2048);if(sun.shadow.mapSize.x!==msz){sun.shadow.mapSize.set(msz,msz);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}}const cs=BN.sh!==0;if(sun.castShadow!==cs){sun.castShadow=cs;scn.traverse(x=>{if(x.material)for(const q of [].concat(x.material))q.needsUpdate=true;});}}
-      if(e0!==(eco?1:0)+(lite?2:0)){e0=(eco?1:0)+(lite?2:0);w0=0;{const ms=lite?1024:2048;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}}for(const [k,g] of chunks){scn.remove(g);if(g.userData.toll)tollBars=[];g.traverse(x=>{if(x.userData.own)x.geometry.dispose();if(x.userData.tex){x.userData.tex.dispose();x.material.dispose();x.geometry.dispose();}});}chunks.clear();}      /* 画質を切り替えたら、区画と描画先を作り直す */
+      if(e0!==QL){e0=QL;w0=0;{const ms=lite?1024:2048;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}}for(const [k,g] of chunks){scn.remove(g);if(g.userData.toll)tollBars=[];g.traverse(x=>{if(x.userData.own)x.geometry.dispose();if(x.userData.tex){x.userData.tex.dispose();x.material.dispose();x.geometry.dispose();}});}chunks.clear();}      /* 画質を切り替えたら、区画と描画先を作り直す */
       if(w0!==W||h0!==H){w0=W;h0=H;R.setSize(W,H,false);if(RTs){RTs.dispose();Dn.concat(Up).forEach(x=>x.dispose());}
         RTs=rt(W,H,1);Dn=[1,2,3,4,5].map(i=>rt(W>>i,H>>i));Up=[1,2,3,4].map(i=>rt(W>>i,H>>i));}
       const E=g3E,dt=o.dt;
@@ -3940,20 +3945,20 @@ const scene=(function(){
       {let hd=0,xo=0,yo=0;const g0=grade(pos);for(let i=0;i<NB;i++){B3[i]=xo;B3y[i]=yo;bend[i*4]=xo;bend[i*4+1]=yo;hd+=curv(pos+i*DZ)*DZ;xo+=hd*DZ;yo+=(grade(pos+i*DZ)-g0)*DZ;}bendT.needsUpdate=true;}
       const bx=z=>{if(z<=0)return 0;const t=z/DZ,i=Math.min(NB-2,t|0);return B3[i]+(B3[i+1]-B3[i])*(t-i);},by=z=>{if(z<=0)return 0;const t=z/DZ,i=Math.min(NB-2,t|0);return B3y[i]+(B3y[i+1]-B3y[i])*(t-i);};
       /* 区画の出し入れと配置 */
-      const k0=Math.floor(pos/L)-1,k1=k0+(lite?22:34);
+      const k0=Math.floor(pos/L)-1,k1=k0+[22,30,34,34][QL];
       for(const [k,g] of chunks)if(k<k0||k>k1){scn.remove(g);if(g.userData.toll)tollBars=[];g.traverse(x=>{if(x.userData.own)x.geometry.dispose();if(x.userData.tex){x.userData.tex.dispose();x.material.dispose();x.geometry.dispose();}});chunks.delete(k);}
       let built=0;for(let k=k0;k<=k1;k++){let g=chunks.get(k);if(!g){if(built>=(chunks.size<24?40:2)&&k>k0+3)continue;g=build(k);mergeChunk(g);scn.add(g);chunks.set(k,g);built++;}
         const z0=k*L-pos,x0=bx(z0),y0=by(z0),dx=(bx(z0+L)-x0)/L,dy=(by(z0+L)-y0)/L;
         g.matrix.set(1,0,-dx,x0, 0,1,-dy,y0, dx,0,1,-z0, 0,0,0,1);g.matrixWorldNeedsUpdate=true;
-        {const cs=z0<(lite?140:280);if(g.userData.cs!==cs){g.userData.cs=cs;g.traverse(x=>{if(x.isMesh){if(x.userData.c0===undefined)x.userData.c0=x.castShadow;x.castShadow=cs&&x.userData.c0;}});}}      /* 影を落とすのは、影の届く範囲に入る近くの区画だけ */
+        {const cs=z0<[140,220,280,280][QL];if(g.userData.cs!==cs){g.userData.cs=cs;g.traverse(x=>{if(x.isMesh){if(x.userData.c0===undefined)x.userData.c0=x.castShadow;x.castShadow=cs&&x.userData.c0;}});}}      /* 影を落とすのは、影の届く範囲に入る近くの区画だけ */
 }
       /* 遠くの目印：道のりで 9km 手前から見え始める。遠いものは向きと見かけの大きさを保ったまま手前へ寄せ、地平の色に溶かす */
-      {const LP=CYC*NR,ch=lin(E.cHor);for(const f of FARL){let z=((f.s-pos)%LP+LP)%LP;if(z>LP/2)z-=LP;const zn0=f.near?(lite?380:620):120;if(z<zn0||z>9000){f.m.visible=false;continue;}      /* 近くの目印は、区画として描かれる距離に入ったら立体のほうへ引き継ぐ */
+      {const LP=CYC*NR,ch=lin(E.cHor);for(const f of FARL){let z=((f.s-pos)%LP+LP)%LP;if(z>LP/2)z-=LP;const zn0=f.near?[380,540,620,620][QL]:120;if(z<zn0||z>9000){f.m.visible=false;continue;}      /* 近くの目印は、区画として描かれる距離に入ったら立体のほうへ引き継ぐ */
           const sc=Math.min(1,4600/z),x=f.x+bx(Math.min(z,2600)),hz=1-Math.exp(-z/3800);
           f.m.visible=true;const mnt=f.k==='cone'||f.k==='massif'||f.k==='pyramid';f.m.matrix.set(f.h*sc*(mnt?1.5:1),0,0,CAMX+(x-CAMX)*sc, 0,f.h*sc*(mnt?0.62:1),0,CH+(by(Math.min(z,700))-CH)*sc-1.5, 0,0,f.h*sc,-z*sc, 0,0,0,1);f.m.matrixWorldNeedsUpdate=true;
           f.m.material.color.copy(ch).multiplyScalar(mnt?0.72+0.22*hz:f.k==='towers'||f.k==='turbine'?0.42+0.42*hz:0.4+0.5*hz);f.m.material.opacity=clamp((9000-z)/1200,0,1)*clamp((z-zn0)/(f.near?70:200),0,1);}}
       /* 他車 */
-      for(const c of cars){if(c.off||c.z>(lite?450:640)||c.z<-40||c.lane===-9){const ob=carObj.get(c);if(ob)ob.visible=false;continue;}const ob=carOf(c);ob.visible=true;
+      for(const c of cars){if(c.off||c.z>[450,580,640,640][QL]||c.z<-40||c.lane===-9){const ob=carObj.get(c);if(ob)ob.visible=false;continue;}const ob=carOf(c);ob.visible=true;
         const z=c.z,x0=bx(z),y0=by(z),dx=(bx(z+4)-x0)/4,dy=(by(z+4)-y0)/4;ob.matrix.set(1,0,-dx,fanX(c.x,pos+z)+x0, 0,1,-dy,y0, dx,0,1,-z, 0,0,0,1);ob.matrixWorldNeedsUpdate=true;
         {const bon=!!c.blk&&Math.sin(tt*9)>0;ob.userData.il.visible=bon&&c.blk<0;ob.userData.ir.visible=bon&&c.blk>0;}}      /* ウインカー（標準と同じ条件・同じ点滅） */
       {const cp=cyc(pos),cq=cyc(pos-o.vv*o.dt-0.01);if(cq<5600&&cp>=5600&&orbAt(Math.round((pos-cp+5600)/L))&&o.vv>38.9)orbF=1;orbF*=Math.exp(-o.dt*7);pF.uniforms.uFl.value=orbF>0.02?orbF*0.85:0;}      /* 140km/h を超えて通ると光る */
@@ -3976,7 +3981,7 @@ const scene=(function(){
       if(sv.y<0.06){sv.y=0.06;sv.normalize();}
       sun.target.position.set(CAMX,0,-58);sun.position.copy(sun.target.position).addScaledVector(sv,260);sun.target.updateMatrixWorld();
       hemi.color.copy(lin(E.cTop)).lerp(lin(E.cHor),0.35);hemi.groundColor.copy(lin(E.cHor)).multiplyScalar(0.25);hemi.intensity=1.05*(0.55+0.5*A)*(0.35+0.65*A)+0.06;GU.uSkyT.value.copy(lin(E.cTop));GU.uSkyH.value.copy(lin(E.cHor));
-      tmpC.copy(lin(E.cHor));scn.fog.color.copy(tmpC);scn.fog.density=Math.max(0.0011+0.0022*rain+0.0007*cl,lite?0.0024:0)*(1-0.92*o.tn);      /* 低：描く距離が短いぶん、遠くを霞ませて切れ目を見せない */
+      tmpC.copy(lin(E.cHor));scn.fog.color.copy(tmpC);scn.fog.density=Math.max(0.0011+0.0022*rain+0.0007*cl,[0.0024,0.0015,0,0][QL])*(1-0.92*o.tn);      /* 低：描く距離が短いぶん、遠くを霞ませて切れ目を見せない */
       GU.uPosS.value=pos%12000;GU.uLampSp.value=lampSp(pos+60);GU.uLampLv.value=lampLv;GU.uHead.value=o.ign?(0.25+0.75*NL):0;GU.uWet.value=wet;
       {let bst=null;const cb0=Math.floor(pos/CYC)*CYC;for(const cb of [cb0-CYC,cb0,cb0+CYC])for(const I of ICS){const a=cb+I.ex-pos,b=cb+I.enE-pos;if(b>-50&&a<760&&(!bst||a<bst[0]))bst=[a,cb,I];}
         if(bst){const cb=bst[1],I=bst[2];GU.uIC.value.set(cb+I.ex+8-pos,cb+I.exN-28-pos,cb+I.enN+28-pos,cb+I.enE-12-pos);}else GU.uIC.value.set(1e6,-1e6,1e6,-1e6);}
@@ -4016,7 +4021,7 @@ U.uHl.value=o.ign?NL:0;U.uNl.value=NL;
     gfxApply();return gfxWant;
   }
   function setFast(on){fastOn=!!on;if(!fastOn)for(const c of cars)if(c.fast&&!c.off&&(c.fs<3||c.fs===5)){c.off=true;c.z=1e6;c.lane=-9;c.blk=0;}}
-  return {draw:draw,sync:()=>{if(G3)G3.sync();},g3info:()=>G3?G3.info():null,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setLvl:n=>{eco=n<2;lite=n<1;W=H=2;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead})};
+  return {draw:draw,sync:()=>{if(G3)G3.sync();},g3info:()=>G3?G3.info():null,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setLvl:n=>{QL=n<0?0:n>3?3:n|0;eco=QL<3;lite=QL<1;W=H=2;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead})};
 })();
 
 /* ---------- 描画 ---------- */
@@ -4097,7 +4102,7 @@ function timers(dt){
    フレームレート＝30（初期値）／60fps。30fps は画面の書き換え2回に1回だけ描く。追越し車線の車＝表示／非表示 */
 let fpsT=0,nextF=0;      /* 1コマの間隔（ms。0 なら毎回描く）と、次に描く時刻 */
 {const dlg=$('dlgSet'),rd=(k,dv)=>{try{const v=localStorage.getItem(k);return v===null?dv:v;}catch(e){return dv;}},wr=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
- const g0=rd('gfx4','2'),f0=rd('fps2','30'),ST={fast:rd('fastCars','1')!=='0',gfx:g0==='0'?0:g0==='1'?1:2,fps:f0==='60'?60:30},KEY={fast:'fastCars',gfx:'gfx4',fps:'fps2'};
+ const g0=rd('gfx5',rd('gfx4','2')),f0=rd('fps2','30'),ST={fast:rd('fastCars','1')!=='0',gfx:g0==='0'?0:g0==='1'?1:g0==='3'?3:2,fps:f0==='60'?60:30},KEY={fast:'fastCars',gfx:'gfx5',fps:'fps2'};      /* 画質：0 低／1 中／2 高（初期設定）／3 最高 */
  const act={fast:()=>scene.setFast(ST.fast),gfx:()=>{scene.setLvl(ST.gfx);scene.setGfx(true);},fps:()=>{fpsT=ST.fps>=60?0:1000/ST.fps;nextF=0;scene.setSlow(ST.fps===30?0.047:0.03);}};
  let pend=null;const segs=[...dlg.querySelectorAll('.seg')],show=()=>segs.forEach(s=>{const v=String(+pend[s.dataset.k]);[...s.children].forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===v)));});
  segs.forEach(s=>s.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const k=s.dataset.k;pend[k]=k==='fast'?x.dataset.v==='1':+x.dataset.v;show();}));
@@ -4173,7 +4178,7 @@ function frame(now){
   const pad=(s,n)=>{s=''+s;let w=0;for(const ch of s)w+=ch.charCodeAt(0)>255?2:1;return s+' '.repeat(Math.max(0,n-w));},f1=x=>(x<10?' ':'')+x.toFixed(1);
   function run(){benchOn=true;const out=[],dt=1/30,N=24;let ci=0;
     const fin=()=>{for(const k of KEYS)delete BN[k];BN.on=0;benchOn=false;const inf=scene.g3info()||{},b=out[0];
-      let t='負荷計測の結果（1コマあたり ms。30fps の持ち時間は 33.3ms）\n'+navigator.userAgent.replace(/^.*?\(/,'(').slice(0,70)+'\n画面 '+inf.W+'x'+inf.H+'  dpr '+devicePixelRatio+'  画質 '+(localStorage.getItem('gfx4')||'2')+'  fps設定 '+(localStorage.getItem('fps2')||'30')+'  区画 '+inf.ch+'\nGPU '+inf.gpu+'  HDR '+inf.hdr+'\n\n'
+      let t='負荷計測の結果（1コマあたり ms。30fps の持ち時間は 33.3ms）\n'+navigator.userAgent.replace(/^.*?\(/,'(').slice(0,70)+'\n画面 '+inf.W+'x'+inf.H+'  dpr '+devicePixelRatio+'  画質 '+(localStorage.getItem('gfx5')||localStorage.getItem('gfx4')||'2')+'  fps設定 '+(localStorage.getItem('fps2')||'30')+'  区画 '+inf.ch+'\nGPU '+inf.gpu+'  HDR '+inf.hdr+'\n\n'
         +pad('条件',24)+'合計  基準差  GPU待ち 物理 メーター 2D計算 車体の絵 3D送信\n';
       for(const r of out)t+=pad(r[0],24)+f1(r[1])+'  '+(r===b?'  -  ':(r[1]-b[1]>=0?'+':'-')+f1(Math.abs(r[1]-b[1])).trim().padStart(4))+'   '+f1(r[2])+'  '+f1(r[3])+'  '+f1(r[4])+'    '+f1(r[5])+'   '+f1(r[6])+'    '+f1(r[7])+'  '+r[8]+'\n';
       box.textContent=t+'\nこの画面を撮って送ってください。タップで閉じます';window.__benchOut=out;started=2;};
