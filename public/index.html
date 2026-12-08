@@ -3073,11 +3073,11 @@ const scene=(function(){
     const lin=(c,k)=>new T.Color(c[0]/255,c[1]/255,c[2]/255).convertSRGBToLinear().multiplyScalar(k===undefined?1:k);
     /* ---- 共通の値（全部の素材で共有） ---- */
     const NB=176,bend=new Float32Array(NB*4),bendT=new T.DataTexture(bend,NB,1,T.RGBAFormat,T.FloatType);bendT.magFilter=bendT.minFilter=T.NearestFilter;
-    const GU={uBend:{value:bendT},uPosS:{value:0},uLampSp:{value:40},uLampLv:{value:0},uHead:{value:0},uWet:{value:0},uTun:{value:new T.Vector2(1e6,-1e6)},uTunC:{value:new T.Color(1,0.82,0.6)},uSkyT:{value:new T.Color()},uSkyH:{value:new T.Color()}};
+    const GU={uBend:{value:bendT},uPosS:{value:0},uLampSp:{value:40},uLampLv:{value:0},uHead:{value:0},uWet:{value:0},uTun:{value:new T.Vector2(1e6,-1e6)},uTunC:{value:new T.Color(1,0.82,0.6)},uSkyT:{value:new T.Color()},uSkyH:{value:new T.Color()},uIC:{value:new T.Vector4(1e6,-1e6,1e6,-1e6)}};
     const NOISE='float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}'
       +'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+1.),f.x),f.y);}'
       +'float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p*=2.03;a*=.5;}return s;}';
-    const PRE='varying vec3 vWp;uniform sampler2D uBend;uniform float uPosS,uLampSp,uLampLv,uHead,uWet;uniform vec2 uTun;uniform vec3 uTunC,uSkyT,uSkyH;float rRough=-1.,rSpec=1.,rRetro=0.;'+NOISE
+    const PRE='varying vec3 vWp;uniform sampler2D uBend;uniform float uPosS,uLampSp,uLampLv,uHead,uWet;uniform vec2 uTun;uniform vec3 uTunC,uSkyT,uSkyH;uniform vec4 uIC;float rRough=-1.,rSpec=1.,rRetro=0.;'+NOISE
       /* 道路に沿った座標：x=横位置、y=路面からの高さ、z=道のり（m） */
       +'vec3 rsOf(){float t=max(-vWp.z,0.)*0.25,i0=floor(t);vec2 a=texture2D(uBend,vec2((i0+.5)/176.,.5)).rg,b=texture2D(uBend,vec2((i0+1.5)/176.,.5)).rg,bd=mix(a,b,t-i0);return vec3(vWp.x-bd.x,vWp.y-bd.y,uPosS-vWp.z);}'
       +'float tinOf(){float zf=-vWp.z;return smoothstep(uTun.x-3.,uTun.x+5.,zf)*(1.-smoothstep(uTun.y-5.,uTun.y+3.,zf));}';
@@ -3105,6 +3105,7 @@ const scene=(function(){
         +'float jt=1.-smoothstep(0.02,0.05+aS,abs(mod(S+25.,50.)-25.));asp=mix(asp,vec3(0.012),jt*0.85*clamp(0.06/aS,0.,1.));asp*=1.-0.3*(1.-smoothstep(0.008,0.02+aX,abs(abs(X)-1.92)))*clamp(0.03/aX,0.,1.);'
         +'float mk=0.;\n#ifndef NOMARK\n{float aa=aX*0.7,eR=smoothstep(5.15-aa,5.15+aa,X)*(1.-smoothstep(5.35-aa,5.35+aa,X)),eL=smoothstep(-5.35-aa,-5.35+aa,X)*(1.-smoothstep(-5.15-aa,-5.15+aa,X));float ab=aS*0.7;'
         +'float sd=mod(S,20.),dv=(1.-smoothstep(0.08-aa,0.08+aa,abs(abs(X)-1.75)))*smoothstep(-ab,ab,sd)*(1.-smoothstep(8.-ab,8.+ab,sd));'
+        +'{float zq=-vWp.z,inD=clamp(step(uIC.x,zq)*step(zq,uIC.y)+step(uIC.z,zq)*step(zq,uIC.w),0.,1.);eL=mix(eL,smoothstep(-5.5-aa,-5.5+aa,X)*(1.-smoothstep(-5.05-aa,-5.05+aa,X))*step(mod(S,6.),3.),inD);}'
         +'mk=max(max(eR,eL),dv)*(0.8+0.2*smoothstep(0.25,0.5,vn(vec2(X*14.,S*2.2))+(1.-ft)));}\n#endif\n'
         +'vec3 col=mix(asp,vec3(0.60,0.61,0.60)*(0.86+0.14*n2),mk);float wk=uWet*(1.-tin0),pud=wk*smoothstep(0.42,0.7,n1+0.25*trk+0.2*wk);col*=1.-0.5*wk;'
         +'rRough=mix(mix(0.88,0.62,mk)-0.1*trk,0.06,pud);rRough=mix(rRough,rRough*0.5,wk);rSpec=mix(0.28,1.,max(wk,mk*0.6));rRetro=mk;diffuseColor.rgb=col;',
@@ -3341,8 +3342,18 @@ const scene=(function(){
         if(!sec(j0+5)){const p=G('portal',portalG),a=add(p.c,MT.conc),b=add(p.h,MT.hill);for(const x of [a,b]){x.matrixAutoUpdate=false;x.matrix.makeRotationY(Math.PI);x.matrix.setPosition(2*AX,0,-L);x.userData.fix=1;}}
         return g;}
       add(GEO.roadB,MT.roadB,{ns:1});
-      const kind=kindAt(j0+2),zn=zone(s0+10),ur=urb(s0+10),elev=zn===0?-9:-2.5;
-      if(kind===1){const r=G('railL',()=>railG(-8.2,1));add(r.w,MT.white);add(r.s,MT.steel);add(G('curbL'+zn,()=>new GB().ext([[-8.9,0],[-8.9,0.14],[-8.3,0.14],[-8.3,0]],0,L,true).ext([[-8.9,0.14],[-8.9,0],[-11.5,-0.3],[-22,elev]],0,L,false).geo()),zn===0?MT.conc:MT.ground,{ns:1});
+      const kind=kindAt(j0+2),zn=zone(s0+10),ur=urb(s0+10),elev=zn===0?-9:-2.5,ic=icAt(s0+10);
+      if(ic){
+        /* インターチェンジ：減速・加速車線ぶん左へ広がる舗装と、放物線を描いて左へ離れていく（合流してくる）ランプ。
+           形は標準と同じ式（leftEdge・rampX）から4mごとに作る。路肩の端には低いコンクリート壁を立て、ランプが十分離れた所から本線の壁が始まる */
+        const rd=new GB(),wl=new GB(),ws=(xa,xb,z0,z1,t)=>{wl.quad([xa,0,-z0],[xa,0.9,-z0],[xb,0.9,-z1],[xb,0,-z1]);wl.quad([xa,0.9,-z0],[xa+t,0.9,-z0],[xb+t,0.9,-z1],[xb,0.9,-z1]);wl.quad([xa+t,0.9,-z0],[xa+t,0,-z0],[xb+t,0,-z1],[xb+t,0.9,-z1]);};
+        for(let i=0;i<5;i++){const z0=i*4,z1=z0+4,a=leftEdge(s0+z0),b=leftEdge(s0+z1),r0=rampX(s0+z0),r1=rampX(s0+z1);
+          if(a<-8.21||b<-8.21)rd.quad([a,0.004,-z0],[-8.2,0.004,-z0],[-8.2,0.004,-z1],[b,0.004,-z1]);
+          if(r0!==null&&r1!==null){rd.quad([r0-2.5,0.002,-z0],[r0+2.2,0.002,-z0],[r1+2.2,0.002,-z1],[r1-2.5,0.002,-z1]);ws(r0-2.5,r1-2.5,z0,z1,-0.28);
+            if(r0+2.2<-8.75&&r1+2.2<-8.75){ws(r0+2.2,r1+2.2,z0,z1,0.28);ws(-8.2,-8.2,z0,z1,-0.28);}}
+          else ws(a,b,z0,z1,-0.28);}
+        const x1=add(rd.geo(),MT.roadB,{ns:1}),x2=add(wl.geo(),MT.conc);x1.userData.own=1;x2.userData.own=1;
+      }else if(kind===1){const r=G('railL',()=>railG(-8.2,1));add(r.w,MT.white);add(r.s,MT.steel);add(G('curbL'+zn,()=>new GB().ext([[-8.9,0],[-8.9,0.14],[-8.3,0.14],[-8.3,0]],0,L,true).ext([[-8.9,0.14],[-8.9,0],[-11.5,-0.3],[-22,elev]],0,L,false).geo()),zn===0?MT.conc:MT.ground,{ns:1});
         if(zn!==2&&vn(j0/45+3.3)>0.52){add(G('hedgeL'+(k&3),()=>{const h=new GB(),n=10,sd=k&3;for(let i=0;i<n;i++){const z0=i*L/n,z1=(i+1)*L/n,ya=1.6+1.6*hash(i*3.1+sd),yb=1.6+1.6*hash((i+1)*3.1+sd),ring=(zz,yy)=>[[-9.6,0,-zz],[-9.5,yy*0.7,-zz],[-10.2,yy,-zz],[-11.2,yy*0.95,-zz],[-11.9,yy*0.5,-zz],[-12,-0.4,-zz]],A2=ring(z0,ya),B2=ring(z1,yb);for(let q=0;q<5;q++)h.quad(A2[q],A2[q+1],B2[q+1],B2[q]);}return h.geo();}),MT.hedge);}}
       else{const tall=kind===0&&(regI(s0)===11||(regI(s0)===10&&cyc(s0)>8000)),hw=tall?7:kind===0?5:3,w=G('wall'+hw+(tall?'t':''),()=>wallG(hw,tall));add(w.c,MT.conc);add(w.s,MT.post);add(w.p,MT.panel);add(w.g,MT.glass,{ns:1}).renderOrder=5;}
       const mt=medAt(s0+10),m=G('med'+mt,()=>medG(mt));add(m.c,MT.conc);if(m.s.attributes.position.count)add(m.s,MT.steel);if(m.v.attributes.position.count)add(m.v,MT.glare);if(m.h.attributes.position.count)add(m.h,MT.hedge);
@@ -3357,7 +3368,7 @@ const scene=(function(){
         const m50=Math.ceil(s0/50)*50;if(m50<s0+L){const d=GEO.deli,zl=m50-s0;for(const q of [[d.s,MT.steel],[d.w,MT.refW],[d.a,MT.refA]]){const x=add(q[0],q[1],{ns:1});x.matrix.makeTranslation(0,0,-zl);x.userData.fix=1;}}}
       /* 地面（都会では高架の下、地方では盛土の下）と建物 */
       const gd=add(ground.geometry,zn===0?MT.groundU:MT.ground,{ns:1});gd.matrix.makeTranslation(0,elev,0);gd.userData.fix=1;
-      if(ur>0.05){for(let sd=-1;sd<=1;sd+=2)for(let q=0;q<2;q++){const hh=hash(k*7.13+sd*3.1+q*11.7);if(hh>ur*0.95+0.1)continue;const h2=hash(k*3.77+sd+q*5.3),h3=hash(k*9.1+sd*2+q*1.9);
+      if(ur>0.05){for(let sd=-1;sd<=1;sd+=2)for(let q=0;q<2;q++){if(ic&&sd<0)continue;const hh=hash(k*7.13+sd*3.1+q*11.7);if(hh>ur*0.95+0.1)continue;const h2=hash(k*3.77+sd+q*5.3),h3=hash(k*9.1+sd*2+q*1.9);
           const wd=12+26*h2,dp=10+9*h3,h=(7+ur*ur*(10+62*h3*h3*h3))*(q?1.5:1),xn=sd<0?-(17+q*36+22*h2):30+q*36+22*h2,z0=q*1+h2*(L-dp-1);
           g.add(bldg(sd<0?xn-wd:xn,sd<0?xn:xn+wd,z0,z0+dp,elev,h-elev,((hh*977)|0)%8));}}
       return g;
@@ -3426,6 +3437,8 @@ const scene=(function(){
       hemi.color.copy(lin(E.cTop)).lerp(lin(E.cHor),0.35);hemi.groundColor.copy(lin(E.cHor)).multiplyScalar(0.25);hemi.intensity=1.05*(0.55+0.5*A)*(0.35+0.65*A)+0.06;GU.uSkyT.value.copy(lin(E.cTop));GU.uSkyH.value.copy(lin(E.cHor));
       tmpC.copy(lin(E.cHor));scn.fog.color.copy(tmpC);scn.fog.density=(0.0011+0.0022*rain+0.0007*cl)*(1-0.92*o.tn);
       GU.uPosS.value=pos%12000;GU.uLampSp.value=lampSp(pos+60);GU.uLampLv.value=lampLv;GU.uHead.value=o.ign?(0.25+0.75*NL):0;GU.uWet.value=wet;
+      {let bst=null;const cb0=Math.floor(pos/CYC)*CYC;for(const cb of [cb0-CYC,cb0,cb0+CYC])for(const I of ICS){const a=cb+I.ex-pos,b=cb+I.enE-pos;if(b>-50&&a<760&&(!bst||a<bst[0]))bst=[a,cb,I];}
+        if(bst){const cb=bst[1],I=bst[2];GU.uIC.value.set(cb+I.ex+8-pos,cb+I.exN-28-pos,cb+I.enN+28-pos,cb+I.enE-12-pos);}else GU.uIC.value.set(1e6,-1e6,1e6,-1e6);}
       {const n0=Math.floor((pos+1.3-8000)/CYC)+1,tS=6800+CYC*n0-pos;if(regAt(6800+CYC*n0).tn&&tS<800)GU.uTun.value.set(tS,tS+1200);else GU.uTun.value.set(1e6,-1e6);}
       for(const m of FAC)m.emissiveIntensity=1.1*NL*NL;MT.lens.color.setRGB(1,0.93,0.8).multiplyScalar(0.25+7*lampLv);MT.tlamp.color.setRGB(1,0.86,0.62).multiplyScalar(5);
       MT.tail.color.setRGB(1,0.04,0.025).multiplyScalar(0.5+2.4*Math.max(NL,inT));
