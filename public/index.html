@@ -128,7 +128,11 @@ button,select{font-family:inherit;color:inherit}
 .set-row .seg button{min-height:44px}
 .seg.seg3{grid-template-columns:1fr 1fr 1fr}
 .seg.seg4{grid-template-columns:repeat(4,1fr)}
-.perf{position:fixed;z-index:5;margin:0;padding:1px 5px;border-radius:3px;background:rgba(0,0,0,.5);color:rgba(236,240,245,.88);font:9px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre;pointer-events:none}
+.perf{position:fixed;z-index:5;margin:0;padding:4px 8px;border-radius:5px;background:rgba(0,0,0,.55);color:rgba(240,243,247,.95);font:600 11px/1 system-ui,-apple-system,'Hiragino Sans',sans-serif;white-space:nowrap;pointer-events:none;display:flex;align-items:center;gap:7px}
+.perf[hidden]{display:none}
+.perf-bar{width:76px;height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
+.perf-bar i{display:block;height:100%;width:0;border-radius:3px;background:#f0f3f7;transition:width .5s,background-color .5s}
+.perf b{min-width:1.6em;text-align:right;font-variant-numeric:tabular-nums}
 .set-ft{display:flex;justify-content:center;padding:14px 18px 18px}
 .set-ok{min-width:168px;min-height:46px;border:0;border-radius:12px;background:var(--amber);color:#15120a;font-weight:700;font-size:15px;letter-spacing:.06em;cursor:pointer}
 .set-ok:active{transform:translateY(1px)}
@@ -4103,18 +4107,19 @@ function timers(dt){
    低＝中に加えて、描く解像度を抑え、描く距離を縮め、影を粗く近くだけにしたもの。GPU が使えない端末は以前の平面の描画に自動で切り替わり、この項目は出さない。
    フレームレート＝30（初期値）／60fps。30fps は画面の書き換え2回に1回だけ描く。追越し車線の車＝表示／非表示 */
 let fpsT=0,nextF=0;      /* 1コマの間隔（ms。0 なら毎回描く）と、次に描く時刻 */
-/* 端末負荷表示（設定で入れたときだけ）：走行画面の左下に小さく、実際のコマ数、1コマの処理時間、負荷の割合を出す。
-   1コマの処理時間は、1秒に1回だけ描画の完了を待って測る（CPU＋GPU）。負荷＝処理時間÷1コマの持ち時間。端末の温度はブラウザからは読めないので、熱の目安は「1分平均の負荷」で見る */
-let perfOn=false,perfEl=null;const PF={n:0,cpu:0,late:0,t0:0,tot:0,sync:false,hist:[]};
-function perfPos(){if(!perfOn||!perfEl)return;const c=document.querySelector('canvas.road:not([hidden])');if(!c)return;const r=c.getBoundingClientRect();perfEl.style.left=(r.left+4)+'px';perfEl.style.top=(r.bottom-perfEl.offsetHeight-3)+'px';}
-function perfSet(on){perfOn=!!on;if(on&&!perfEl){perfEl=document.createElement('p');perfEl.className='perf';perfEl.setAttribute('aria-hidden','true');perfEl.textContent='計測中…';document.body.appendChild(perfEl);addEventListener('scroll',perfPos,{passive:true});addEventListener('resize',perfPos);}
-  if(perfEl)perfEl.hidden=!on;PF.n=0;PF.cpu=0;PF.late=0;PF.tot=0;PF.sync=false;PF.hist=[];PF.t0=performance.now();perfPos();}
-function perfTick(now,pT0,raw){const t1=performance.now(),tg=fpsT||1000/60;PF.cpu+=t1-pT0;PF.n++;if(raw>tg*1.6)PF.late++;
+/* 端末負荷表示（設定で入れたときだけ）：走行画面の左下に、いまの設定（画質と fps）と、負荷を 0〜100 の1本の棒で出す。
+   負荷＝1秒のうち処理に使っている時間の割合（CPU＋GPU をまとめた値）。1コマの処理時間を1秒に1回だけ描画の完了を待って測り、1コマの持ち時間で割る。
+   30fps と 60fps でも同じ物差しで比べられる。色は 50 未満が白、50〜75 が黄、75 以上が赤。端末の温度そのものはブラウザからは読めない */
+let perfOn=false,perfEl=null;const PF={n:0,cpu:0,t0:0,tot:0,sync:false,sc:-1};
+function perfPos(){if(!perfOn||!perfEl)return;const c=document.querySelector('canvas.road:not([hidden])');if(!c)return;const r=c.getBoundingClientRect();perfEl.style.left=(r.left+5)+'px';perfEl.style.top=(r.bottom-perfEl.offsetHeight-4)+'px';}
+function perfLabel(){let g='2',f='30';try{g=localStorage.getItem('gfx5')||localStorage.getItem('gfx4')||'2';f=localStorage.getItem('fps2')||'30';}catch(e){}perfEl.firstChild.textContent=(['低','中','高','最高'][+g]||'高')+' '+(f==='60'?60:30)+'fps';}
+function perfSet(on){perfOn=!!on;if(on&&!perfEl){perfEl=document.createElement('p');perfEl.className='perf';perfEl.setAttribute('aria-hidden','true');perfEl.innerHTML='<span></span><span class="perf-bar"><i></i></span><b>–</b>';document.body.appendChild(perfEl);addEventListener('scroll',perfPos,{passive:true});addEventListener('resize',perfPos);}
+  if(perfEl){perfEl.hidden=!on;if(on)perfLabel();}PF.n=0;PF.cpu=0;PF.tot=0;PF.sync=false;PF.sc=-1;PF.t0=performance.now();perfPos();}
+function perfTick(now,pT0){const t1=performance.now(),tg=fpsT||1000/60;PF.cpu+=t1-pT0;PF.n++;
   if(PF.sync){scene.sync();PF.tot=performance.now()-pT0;PF.sync=false;}
-  if(now-PF.t0>=1000){const sec=(now-PF.t0)/1000,fps=PF.n/sec,cpu=PF.cpu/PF.n,tot=Math.max(PF.tot,cpu),ld=tot/tg*100;PF.hist.push(ld);if(PF.hist.length>60)PF.hist.shift();
-    let av=0;for(const x of PF.hist)av+=x;av/=PF.hist.length;const c=document.querySelector('canvas.road:not([hidden])'),lv=['低','中','高','最高'][+(localStorage.getItem('gfx5')||localStorage.getItem('gfx4')||2)]||'';
-    perfEl.textContent='FPS '+fps.toFixed(0)+'｜1コマ '+tot.toFixed(1)+'ms（CPU '+cpu.toFixed(1)+'）｜負荷 '+ld.toFixed(0)+'%\n1分平均 '+av.toFixed(0)+'%｜遅れ '+PF.late+'｜'+(c?c.width+'×'+c.height:'')+' '+lv;
-    PF.n=0;PF.cpu=0;PF.late=0;PF.t0=now;PF.sync=true;perfPos();}}
+  if(now-PF.t0>=1000){const ld=Math.min(100,Math.max(PF.tot,PF.cpu/PF.n)/tg*100);PF.sc=PF.sc<0?ld:PF.sc*0.6+ld*0.4;      /* 数秒かけてならす */
+    const v=Math.round(PF.sc),bar=perfEl.children[1].firstChild;bar.style.width=v+'%';bar.style.backgroundColor=v>=75?'#e5483a':v>=50?'#f2c230':'#f0f3f7';perfEl.lastChild.textContent=v;perfLabel();
+    PF.n=0;PF.cpu=0;PF.t0=now;PF.sync=true;perfPos();}}
 {const dlg=$('dlgSet'),rd=(k,dv)=>{try{const v=localStorage.getItem(k);return v===null?dv:v;}catch(e){return dv;}},wr=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
  const g0=rd('gfx5',rd('gfx4','2')),f0=rd('fps2','30'),ST={fast:rd('fastCars','1')!=='0',perf:rd('perfHud','0')==='1',gfx:g0==='0'?0:g0==='1'?1:g0==='3'?3:2,fps:f0==='60'?60:30},KEY={fast:'fastCars',gfx:'gfx5',fps:'fps2',perf:'perfHud'};      /* 画質：0 低／1 中／2 高（初期設定）／3 最高 */
  const act={perf:()=>perfSet(ST.perf),fast:()=>scene.setFast(ST.fast),gfx:()=>{scene.setLvl(ST.gfx);scene.setGfx(true);},fps:()=>{fpsT=ST.fps>=60?0:1000/ST.fps;nextF=0;scene.setSlow(ST.fps===30?0.047:0.03);}};
@@ -4158,7 +4163,7 @@ let benchOn=false;
 function frame(now){
   if(benchOn){last=now;requestAnimationFrame(frame);return;}
   if(fpsT){if(now<nextF-2){requestAnimationFrame(frame);return;}nextF=Math.max(nextF+fpsT,now-fpsT);}      /* 30fps：次に描く時刻が来るまでは描かない */
-  const pT0=perfOn?performance.now():0,rawDt=now-last;
+  const pT0=perfOn?performance.now():0;
   const dt=clamp((now-last)/1000,0.001,0.05);last=now;
   IN.kThr=clamp(IN.kThr+(IN.keyThr?dt*3.5:-dt*7),0,1);
   IN.kBrk=clamp(IN.kBrk+(IN.keyBrk?dt*4:-dt*8),0,1);
@@ -4181,7 +4186,7 @@ function frame(now){
   if(tutTick)tutTick();
   scene.draw(dt,S,bike.redline);
   sendAudio();
-  if(perfOn)perfTick(now,pT0,rawDt);
+  if(perfOn)perfTick(now,pT0);
   requestAnimationFrame(frame);
 }
 /* 負荷計測（アドレスの末尾に ?bench=1 を付けたときだけ動く）。描画の要素を1つずつ止めて、1コマにかかる時間を端末上で実測する。
