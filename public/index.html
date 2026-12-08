@@ -1235,12 +1235,14 @@ function buildH2(host,b){
   return {h2:true,host:host,gear:q('h2Gt'),nd:q('h2Nd'),gs:q('h2G').firstChild,ds:[q('h2D0').firstChild,q('h2D1').firstChild,q('h2D2').firstChild],ts:[q('h2T0').firstChild,q('h2T1').firstChild,q('h2T2').firstChild,q('h2T3').firstChild],bs:[].slice.call(host.querySelectorAll('.h2-bs')),lN:q('h2N'),lW:q('h2W'),lO:q('h2O'),lB:q('h2B'),lS:[q('h2S1'),q('h2S2')],cx:CX,cy:CY,a0:A0,sw:SW};
 }
 function renderH2(dt,dRpm){
-  const d=digi,R=bike.redline;
+  const d=digi,R=bike.redline,bst=S.ign?Math.pow(clamp((S.rpm-3500)/8500,0,1),1.2)*clamp(S.thrEff,0,1):0;
+  /* 走行画面の車体に載っている小さいメーターにも、同じ値を毎コマ渡す */
+  {const dh=scene.dash;dh.ign=S.ign;dh.rpm=dRpm;dh.rpmS=S.ign?dRpm:0;dh.kmh=Math.round(S.v*3.6);dh.gear=S.gear;dh.trip=(S.dist/1000).toFixed(1);dh.thr=S.thrEff;dh.bst=bst;dh.warn=!!S.lift;}
   put('h2n',Math.round((d.a0+clamp(dRpm,0,16400)/16000*d.sw)*4)/4,v=>d.nd.setAttribute('transform','rotate('+v+' '+d.cx+' '+d.cy+')'));
   put('h2g',S.gear,v=>segSet(d.gs,v===0?'N':v));
   UI.spdT+=dt;
   if(UI.spdT>=0.1){UI.spdT=0;put('kmh',Math.round(S.v*3.6),v=>{const t=String(v);for(let i=0;i<3;i++)segSet(d.ds[i],i<t.length?t[t.length-1-i]:' ');});}      /* 速度は1秒に10回 */
-  put('h2b',S.ign?Math.round(Math.pow(clamp((S.rpm-3500)/8500,0,1),1.2)*clamp(S.thrEff,0,1)*10):0,v=>d.bs.forEach((e,i)=>e.classList.toggle('on',i<v)));
+  put('h2b',Math.round(bst*10),v=>d.bs.forEach((e,i)=>e.classList.toggle('on',i<v)));
   put('trip',Math.min(9999,Math.floor(S.dist/100)),v=>{const t=String(v).padStart(2,'0');for(let i=0;i<4;i++)segSet(d.ts[i],i<t.length?t[t.length-1-i]:' ');});
   put('h2st',S.ign&&S.rpm<300,v=>{d.lO.classList.toggle('on',v);d.lB.classList.toggle('on',v);});
   const fl=S.ign&&S.rpm>R-250,near=S.ign&&S.rpm>R-1200;
@@ -2055,8 +2057,9 @@ const scene=(function(){
     const lx=X(18),ly=Y(-160),lw=88*k,lh=60*k;ctx.fillStyle=amb([14,15,17],[40,42,46]);rr(lx-4*k,ly-4*k,lw+8*k,lh+8*k,5*k);ctx.fill();
     if(dIgn){const g=ctx.createLinearGradient(0,ly,0,ly+lh);g.addColorStop(0,'#2c55c4');g.addColorStop(1,'#162c78');ctx.fillStyle=g;}else ctx.fillStyle=amb([10,13,20],[34,42,60]);
     ctx.fillRect(lx,ly,lw,lh);
-    if(dIgn){const ink='rgba(244,248,255,0.96)',bst=Math.pow(clamp((dash.rpmS-3500)/8500,0,1),1.2)*clamp(dash.thr||0,0,1);ctx.fillStyle=ink;ctx.textBaseline='middle';
-      for(let i=0;i<8;i++){ctx.globalAlpha=i<Math.round(bst*8)?1:0.22;ctx.fillRect(lx+(7+i*9.4)*k,ly+7*k,7.2*k,5.5*k);}ctx.globalAlpha=1;
+    if(dIgn){const ink='rgba(244,248,255,0.96)',bst=dash.bst||0;ctx.fillStyle=ink;ctx.textBaseline='middle';
+      for(let i=0;i<10;i++){ctx.globalAlpha=i<Math.round(bst*10)?1:0.22;ctx.fillRect(lx+(6+i*4.6)*k,ly+7*k,3.6*k,5.5*k);}ctx.globalAlpha=1;
+      ctx.font='700 '+(10.5*k).toFixed(1)+'px '+FW;ctx.textAlign='right';ctx.fillText(String(dash.trip||'0.0'),lx+lw-6*k,ly+10*k);      /* トリップ（km） */
       ctx.font='700 '+(31*k).toFixed(1)+'px '+FW;ctx.textAlign='left';ctx.fillText(dGear===0?'N':String(dGear),lx+7*k,ly+39*k);
       ctx.textAlign='right';ctx.fillText(String(Math.round(dash.kmh||0)),lx+lw-6*k,ly+39*k);}
     ctx.lineCap='butt';ctx.textAlign='left';ctx.textBaseline='alphabetic';
