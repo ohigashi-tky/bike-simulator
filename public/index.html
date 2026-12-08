@@ -1364,7 +1364,7 @@ const scene=(function(){
     }
   }
   function resize(){
-    const r=(gfx?glcv:cv).getBoundingClientRect(),d=Math.min(q,window.devicePixelRatio||1);
+    const r=(gfx?glcv:cv).getBoundingClientRect(),d=Math.min(q,gfx&&lite?1.5:9,window.devicePixelRatio||1);
     const w=Math.max(2,Math.round(r.width*d)),h=Math.max(2,Math.round(r.height*d));
     if(w!==W||h!==H){W=cv.width=w;H=cv.height=h;}
     WB=W/H>1.62?Math.round(H*1.5625):W;      /* 横長の画面では、視野と車体の大きさを高さ基準にして左右の景色を広げる */
@@ -3119,7 +3119,8 @@ const scene=(function(){
   /* 料金所（高画質のときだけ）：道のり一巡の最初（大阪・吹田）の 300m 地点にある本線料金所。走り出してすぐ通る。
      手前 220m から車線が扇形に広がり（車線の間隔が1.5倍、左に一般レーンが増える）、ゲートを抜けて 200m で元の3車線へ戻る。
      ETCレーンは徐行で通るので（ここでは 30km/h）、速すぎるときは自動で減速し、近づくとバーが開く */
-  let eco=false;      /* 画質「標準」：高画質と同じ絵作りのまま、描画の手間を減らす（描画命令をまとめる・輪郭のなめらかさ処理を軽くする） */
+  let eco=false,lite=false;      /* 画質「中」と「低」（eco）：高と同じ絵作りのまま、描画命令をまとめ、輪郭のなめらかさ処理を軽くする。
+                                    「低」（lite）はさらに、描く解像度を1.5倍密度までに抑え、描く距離を約460mに縮め、影を粗く・近くだけにする */
   const TG=300;
   function tollD(s){const Lp=CYC*NR;let d=((TG-s)%Lp+Lp)%Lp;if(d>Lp/2)d-=Lp;return d>-420&&d<760?d:null;}      /* 料金所までの距離（手前が正）。遠ければ null */
   function tollK(s){const d=tollD(s);return d===null?1:1+0.5*(1-ss(60,220,d))*(1-ss(40,200,-d));}
@@ -3603,7 +3604,7 @@ const scene=(function(){
         +'b.rgb=b.rgb*(uCkA+uLc*dl+uLampC*(0.35+0.65*dt2))+b.a*(uLc*sp*0.10+uLampC*pow(dt2,20.)*0.06);}'
         +'c=b.rgb+c*(1.-b.a);c+=vec3(1.,0.2,0.14)*uFl;float g=fract(sin(dot(gl_FragCoord.xy+uT*61.7,vec2(12.9898,78.233)))*43758.5453)-0.5;gl_FragColor=vec4(c+g*0.003,1.);}');
     const tB=new T.CanvasTexture(cvB);tB.magFilter=T.LinearFilter;tB.minFilter=T.LinearMipmapLinearFilter;tB.generateMipmaps=true;tB.premultiplyAlpha=true;
-    let RTs=null,Dn=[],Up=[],w0=0,h0=0,e0=false;
+    let RTs=null,Dn=[],Up=[],w0=0,h0=0,e0=-1;
     const rt=(w,h,ms)=>{const o={type:FT,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:!!ms,stencilBuffer:false,generateMipmaps:false},x=ms?new T.WebGLMultisampleRenderTarget(w,h,o):new T.WebGLRenderTarget(Math.max(2,w),Math.max(2,h),o);if(ms)x.samples=eco?2:4;return x;};
     const pass=(m,dst)=>{fsq.material=m;R.setRenderTarget(dst||null);R.render(ps,oc);};
     {const wg=new T.Group(),tg=new GB().quad([0,0,0],[1,0,0],[1,0,-1],[0,0,-1]).geo(),ad=(ge,mt)=>{if(ge&&ge.attributes.position.count)wg.add(mesh(ge,mt));};tg.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(12),2));
@@ -3632,7 +3633,7 @@ const scene=(function(){
         const x=mesh(ge,b.m,b.cs?null:{ns:1});x.receiveShadow=b.rs;x.userData.own=1;g.add(x);}
     }
     return {render(o){
-      if(e0!==eco){e0=eco;w0=0;for(const [k,g] of chunks){scn.remove(g);if(g.userData.toll)tollBars=[];g.traverse(x=>{if(x.userData.own)x.geometry.dispose();if(x.userData.tex){x.userData.tex.dispose();x.material.dispose();x.geometry.dispose();}});}chunks.clear();}      /* 画質を切り替えたら、区画と描画先を作り直す */
+      if(e0!==(eco?1:0)+(lite?2:0)){e0=(eco?1:0)+(lite?2:0);w0=0;{const ms=lite?1024:2048;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}}for(const [k,g] of chunks){scn.remove(g);if(g.userData.toll)tollBars=[];g.traverse(x=>{if(x.userData.own)x.geometry.dispose();if(x.userData.tex){x.userData.tex.dispose();x.material.dispose();x.geometry.dispose();}});}chunks.clear();}      /* 画質を切り替えたら、区画と描画先を作り直す */
       if(w0!==W||h0!==H){w0=W;h0=H;R.setSize(W,H,false);if(RTs){RTs.dispose();Dn.concat(Up).forEach(x=>x.dispose());}
         RTs=rt(W,H,1);Dn=[1,2,3,4,5].map(i=>rt(W>>i,H>>i));Up=[1,2,3,4].map(i=>rt(W>>i,H>>i));}
       const E=g3E,dt=o.dt;
@@ -3640,15 +3641,15 @@ const scene=(function(){
       {let hd=0,xo=0,yo=0;const g0=grade(pos);for(let i=0;i<NB;i++){B3[i]=xo;B3y[i]=yo;bend[i*4]=xo;bend[i*4+1]=yo;hd+=curv(pos+i*DZ)*DZ;xo+=hd*DZ;yo+=(grade(pos+i*DZ)-g0)*DZ;}bendT.needsUpdate=true;}
       const bx=z=>{if(z<=0)return 0;const t=z/DZ,i=Math.min(NB-2,t|0);return B3[i]+(B3[i+1]-B3[i])*(t-i);},by=z=>{if(z<=0)return 0;const t=z/DZ,i=Math.min(NB-2,t|0);return B3y[i]+(B3y[i+1]-B3y[i])*(t-i);};
       /* 区画の出し入れと配置 */
-      const k0=Math.floor(pos/L)-1,k1=k0+34;
+      const k0=Math.floor(pos/L)-1,k1=k0+(lite?22:34);
       for(const [k,g] of chunks)if(k<k0||k>k1){scn.remove(g);if(g.userData.toll)tollBars=[];g.traverse(x=>{if(x.userData.own)x.geometry.dispose();if(x.userData.tex){x.userData.tex.dispose();x.material.dispose();x.geometry.dispose();}});chunks.delete(k);}
       let built=0;for(let k=k0;k<=k1;k++){let g=chunks.get(k);if(!g){if(built>=(chunks.size<24?40:2)&&k>k0+3)continue;g=build(k);if(eco)mergeChunk(g);scn.add(g);chunks.set(k,g);built++;}
         const z0=k*L-pos,x0=bx(z0),y0=by(z0),dx=(bx(z0+L)-x0)/L,dy=(by(z0+L)-y0)/L;
         g.matrix.set(1,0,-dx,x0, 0,1,-dy,y0, dx,0,1,-z0, 0,0,0,1);g.matrixWorldNeedsUpdate=true;
-        {const cs=z0<280;if(g.userData.cs!==cs){g.userData.cs=cs;g.traverse(x=>{if(x.isMesh){if(x.userData.c0===undefined)x.userData.c0=x.castShadow;x.castShadow=cs&&x.userData.c0;}});}}      /* 影を落とすのは、影の届く範囲に入る近くの区画だけ */
+        {const cs=z0<(lite?140:280);if(g.userData.cs!==cs){g.userData.cs=cs;g.traverse(x=>{if(x.isMesh){if(x.userData.c0===undefined)x.userData.c0=x.castShadow;x.castShadow=cs&&x.userData.c0;}});}}      /* 影を落とすのは、影の届く範囲に入る近くの区画だけ */
 }
       /* 他車 */
-      for(const c of cars){if(c.off||c.z>640||c.z<-40||c.lane===-9){const ob=carObj.get(c);if(ob)ob.visible=false;continue;}const ob=carOf(c);ob.visible=true;
+      for(const c of cars){if(c.off||c.z>(lite?450:640)||c.z<-40||c.lane===-9){const ob=carObj.get(c);if(ob)ob.visible=false;continue;}const ob=carOf(c);ob.visible=true;
         const z=c.z,x0=bx(z),y0=by(z),dx=(bx(z+4)-x0)/4,dy=(by(z+4)-y0)/4;ob.matrix.set(1,0,-dx,fanX(c.x,pos+z)+x0, 0,1,-dy,y0, dx,0,1,-z, 0,0,0,1);ob.matrixWorldNeedsUpdate=true;
         {const bon=!!c.blk&&Math.sin(tt*9)>0;ob.userData.il.visible=bon&&c.blk<0;ob.userData.ir.visible=bon&&c.blk>0;}}      /* ウインカー（標準と同じ条件・同じ点滅） */
       {const cp=cyc(pos),cq=cyc(pos-o.vv*o.dt-0.01);if(cq<5600&&cp>=5600&&orbAt(Math.round((pos-cp+5600)/L))&&o.vv>38.9)orbF=1;orbF*=Math.exp(-o.dt*7);pF.uniforms.uFl.value=orbF>0.02?orbF*0.85:0;}      /* 140km/h を超えて通ると光る */
@@ -3671,7 +3672,7 @@ const scene=(function(){
       if(sv.y<0.06){sv.y=0.06;sv.normalize();}
       sun.target.position.set(CAMX,0,-58);sun.position.copy(sun.target.position).addScaledVector(sv,260);sun.target.updateMatrixWorld();
       hemi.color.copy(lin(E.cTop)).lerp(lin(E.cHor),0.35);hemi.groundColor.copy(lin(E.cHor)).multiplyScalar(0.25);hemi.intensity=1.05*(0.55+0.5*A)*(0.35+0.65*A)+0.06;GU.uSkyT.value.copy(lin(E.cTop));GU.uSkyH.value.copy(lin(E.cHor));
-      tmpC.copy(lin(E.cHor));scn.fog.color.copy(tmpC);scn.fog.density=(0.0011+0.0022*rain+0.0007*cl)*(1-0.92*o.tn);
+      tmpC.copy(lin(E.cHor));scn.fog.color.copy(tmpC);scn.fog.density=Math.max(0.0011+0.0022*rain+0.0007*cl,lite?0.0024:0)*(1-0.92*o.tn);      /* 低：描く距離が短いぶん、遠くを霞ませて切れ目を見せない */
       GU.uPosS.value=pos%12000;GU.uLampSp.value=lampSp(pos+60);GU.uLampLv.value=lampLv;GU.uHead.value=o.ign?(0.25+0.75*NL):0;GU.uWet.value=wet;
       {let bst=null;const cb0=Math.floor(pos/CYC)*CYC;for(const cb of [cb0-CYC,cb0,cb0+CYC])for(const I of ICS){const a=cb+I.ex-pos,b=cb+I.enE-pos;if(b>-50&&a<760&&(!bst||a<bst[0]))bst=[a,cb,I];}
         if(bst){const cb=bst[1],I=bst[2];GU.uIC.value.set(cb+I.ex+8-pos,cb+I.exN-28-pos,cb+I.enN+28-pos,cb+I.enE-12-pos);}else GU.uIC.value.set(1e6,-1e6,1e6,-1e6);}
@@ -3707,7 +3708,7 @@ const scene=(function(){
     gfxApply();return gfxWant;
   }
   function setFast(on){fastOn=!!on;if(!fastOn)for(const c of cars)if(c.fast&&!c.off&&(c.fs<3||c.fs===5)){c.off=true;c.z=1e6;c.lane=-9;c.blk=0;}}
-  return {draw:draw,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setEco:v=>{eco=!!v;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead})};
+  return {draw:draw,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setLvl:n=>{eco=n<2;lite=n<1;W=H=2;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead})};
 })();
 
 /* ---------- 描画 ---------- */
@@ -3783,12 +3784,13 @@ function timers(dt){
   }
 }
 /* 設定：歯車のボタンで開き、中で選んで OK を押すと反映する。× や外側のタップ、Esc では何も変えずに閉じる。選んだ内容はこのブラウザに覚えておく。
-   グラフィック＝低（軽い平面の描画）／中（高と同じ絵作りのまま描画の手間を減らしたもの）／高（初期値。いちばん手をかけた描画）。GPU が使えない端末では低だけになるので項目を出さない。
+   グラフィック＝低／中／高（初期値）。どれも同じ立体の描画で、手のかけ方が違う。高＝いちばん手をかけた描画。中＝描画命令をまとめ、輪郭のなめらかさ処理を軽くしたもの。
+   低＝中に加えて、描く解像度を抑え、描く距離を縮め、影を粗く近くだけにしたもの。GPU が使えない端末は以前の平面の描画に自動で切り替わり、この項目は出さない。
    フレームレート＝30（初期値）／60fps。30fps は画面の書き換え2回に1回だけ描く。追越し車線の車＝表示／非表示 */
 let fpsT=0,nextF=0;      /* 1コマの間隔（ms。0 なら毎回描く）と、次に描く時刻 */
 {const dlg=$('dlgSet'),rd=(k,dv)=>{try{const v=localStorage.getItem(k);return v===null?dv:v;}catch(e){return dv;}},wr=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
- const g0=rd('gfx4','2'),f0=rd('fps2','30'),ST={fast:rd('fastCars','1')!=='0',gfx:scene.gfxOK()?(g0==='0'?0:g0==='1'?1:2):0,fps:f0==='60'?60:30},KEY={fast:'fastCars',gfx:'gfx4',fps:'fps2'};
- const act={fast:()=>scene.setFast(ST.fast),gfx:()=>{scene.setEco(ST.gfx===1);if(!scene.setGfx(ST.gfx>0))ST.gfx=0;},fps:()=>{fpsT=ST.fps>=60?0:1000/ST.fps;nextF=0;scene.setSlow(ST.fps===30?0.047:0.03);}};
+ const g0=rd('gfx4','2'),f0=rd('fps2','30'),ST={fast:rd('fastCars','1')!=='0',gfx:g0==='0'?0:g0==='1'?1:2,fps:f0==='60'?60:30},KEY={fast:'fastCars',gfx:'gfx4',fps:'fps2'};
+ const act={fast:()=>scene.setFast(ST.fast),gfx:()=>{scene.setLvl(ST.gfx);scene.setGfx(true);},fps:()=>{fpsT=ST.fps>=60?0:1000/ST.fps;nextF=0;scene.setSlow(ST.fps===30?0.047:0.03);}};
  let pend=null;const segs=[...dlg.querySelectorAll('.seg')],show=()=>segs.forEach(s=>{const v=String(+pend[s.dataset.k]);[...s.children].forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===v)));});
  segs.forEach(s=>s.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const k=s.dataset.k;pend[k]=k==='fast'?x.dataset.v==='1':+x.dataset.v;show();}));
  if(!scene.gfxOK())$('rowGfx').hidden=true;
@@ -3796,7 +3798,7 @@ let fpsT=0,nextF=0;      /* 1コマの間隔（ms。0 なら毎回描く）と�
  $('btnSet').addEventListener('click',()=>{pend=Object.assign({},ST);show();if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');});
  $('setX').addEventListener('click',close);dlg.addEventListener('click',e=>{if(e.target===dlg)close();});
  $('setOK').addEventListener('click',()=>{for(const k in KEY)if(pend[k]!==ST[k]){ST[k]=pend[k];wr(KEY[k],String(+ST[k]));act[k]();}close();});
- addEventListener('gfxlost',()=>{ST.gfx=0;scene.setGfx(false);});
+ addEventListener('gfxlost',()=>{scene.setGfx(false);});
  act.fast();act.gfx();act.fps();}
 /* 初回だけの操作案内：始動 → 1速 → アクセル → 走り出したら終わり。車両の状態を見て進むので、キーボードで操作しても同じように進む */
 let tutTick=null;
