@@ -3162,7 +3162,7 @@ const scene=(function(){
     const SURF={
       road:'vec3 rs0=rsOf();float X=rs0.x,dG=uToll+vWp.z,kT=1.;if(uToll<1e5){kT=1.+0.5*(1.-smoothstep(60.,220.,dG))*(1.-smoothstep(40.,200.,-dG));X=3.5+(X-3.5)/kT;}'
         +'float S=rs0.z,aX=fwidth(X)+0.003,aS=fwidth(S)+0.003,px=max(aS,aX),ft=clamp(1.-px*9.,0.,1.),fm=clamp(1.3-px*1.6,0.,1.),tin0=tinOf();'
-        +'float n1=fbm(vec2(X*0.9,S*0.22)),n2=vn(vec2(X,S)*7.),n3=vn(vec2(X,S)*61.);'
+        +'float n1=fbm(vec2(X*0.9,S*0.22)),n2=vn(vec2(X*7.,3.7)),n3=vn(vec2(X*61.,9.1));'
         +'vec3 asp=vec3(0.056,0.057,0.060)*(0.78+0.5*n1)*(1.+(n2-.5)*0.4*fm)*(1.+(n3-.5)*0.4*ft);'
         +'float lx=mod(X+5.25,3.5)-1.75,inl=step(-5.25,X)*step(X,5.25),trk=exp(-pow((abs(lx)-0.85)/0.33,2.))*inl,oil=exp(-pow(lx/0.28,2.))*inl;'
         +'asp*=1.+0.2*trk-0.18*oil*(0.5+0.5*n2);asp*=1.-(0.3*smoothstep(5.6,6.3,X)+0.3*(1.-smoothstep(-8.1,-7.2,X)))*step(kT,1.01);'
