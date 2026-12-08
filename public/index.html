@@ -3049,9 +3049,10 @@ const scene=(function(){
       if(cvB.width!==W||cvB.height!==H){cvB.width=W;cvB.height=H;}
       for(const k of ST){const x=NS[k];if(x!==undefined&&x!==NOP&&typeof x!=='function')ctxB[k]=x;}ctxB.setLineDash(NS._ld||[]);
       ctxB.setTransform(1,0,0,1,0,0);ctxB.clearRect(0,0,W,H);ctx=ctxB;drawBike();ctx=ctx0;cpState(ctxB,ctx0);
-      /* 料金所：ETCレーンは 20km/h 以下で通る。手前から速度の上限を下げていき（速すぎれば自動で減速）、他車も同じように減速して、抜けたら元の速度へ戻る */
-      {const d=tollD(pos);if(d!==null&&d>0){const vt=Math.sqrt(31.4+11*Math.max(d-9,0));if(vt<vCap){vCap=vt;vLead=5.6;}}
-       for(const c of cars){if(c.off)continue;const dc=tollD(pos+c.z);if(dc===null)continue;if(dc>0){const vt=Math.sqrt(31.4+9*Math.max(dc-8,0));if(c.v>vt)c.v=vt;}else if(c.v<c.vc)c.v=Math.min(c.vc,c.v+2.4*dt);}}
+      /* 料金所：ETCレーンは 30km/h で通る。手前から速度の上限を下げていき（速すぎれば自動で減速）、バーが開いてゲートの直前まで来たら上限を外す。
+         他車も同じように減速して、抜けたらすぐ元の速度へ戻る */
+      {const d=tollD(pos);if(d!==null&&d>5){const vt=Math.sqrt(69.4+16*Math.max(d-12,0));if(vt<vCap){vCap=vt;vLead=8.33;}}
+       for(const c of cars){if(c.off)continue;const dc=tollD(pos+c.z);if(dc===null)continue;if(dc>3){const vt=Math.sqrt(69.4+13*Math.max(dc-10,0));if(c.v>vt)c.v=vt;}else if(c.v<c.vc)c.v=Math.min(c.vc,c.v+4.5*dt);}}
       {const k=1-Math.exp(-dt/0.5);gxDk+=(Math.max(NL,0.85*tunG)-gxDk)*k;gxTn+=(tunG-gxTn)*k;}      /* 暗さ（夜・トンネル）。露出やにじみはゆっくり切り替える */
       G3.render({dt:dt,vv:v,roll:roll+buf,ign:ign,tn:gxTn,blur:reduce?0:0.05*clamp((v*3.6-50)/190,0,1),thr:1.7-0.9*gxDk,bloom:0.07+0.16*gxDk,expo:0.56+1.0*gxDk});
     }else{drawBike();
@@ -3081,7 +3082,7 @@ const scene=(function(){
       return k in NS?NS[k]:nopF;},set(t,k,v){NS[k]=v;return true;},apply(){return NOP;}});
   /* 料金所（高画質のときだけ）：道のり一巡の最初（大阪・吹田）の 300m 地点にある本線料金所。走り出してすぐ通る。
      手前 220m から車線が扇形に広がり（車線の間隔が1.5倍、左に一般レーンが増える）、ゲートを抜けて 200m で元の3車線へ戻る。
-     ETCレーンは 20km/h 以下で通る決まりなので、速すぎるときは自動で減速し、近づくとバーが開く */
+     ETCレーンは徐行で通るので（ここでは 30km/h）、速すぎるときは自動で減速し、近づくとバーが開く */
   const TG=300;
   function tollD(s){const Lp=CYC*NR;let d=((TG-s)%Lp+Lp)%Lp;if(d>Lp/2)d-=Lp;return d>-420&&d<760?d:null;}      /* 料金所までの距離（手前が正）。遠ければ null */
   function tollK(s){const d=tollD(s);return d===null?1:1+0.5*(1-ss(60,220,d))*(1-ss(40,200,-d));}
@@ -3129,7 +3130,7 @@ const scene=(function(){
         +'float jt=1.-smoothstep(0.02,0.05+aS,abs(mod(S+25.,50.)-25.));asp=mix(asp,vec3(0.012),jt*0.85*clamp(0.06/aS,0.,1.));asp*=1.-0.3*(1.-smoothstep(0.008,0.02+aX,abs(abs(X)-1.92)))*clamp(0.03/aX,0.,1.);'
         +'float mk=0.;\n#ifndef NOMARK\n{float aa=aX*0.7,eR=smoothstep(5.15-aa,5.15+aa,X)*(1.-smoothstep(5.35-aa,5.35+aa,X)),eL=smoothstep(-5.35-aa,-5.35+aa,X)*(1.-smoothstep(-5.15-aa,-5.15+aa,X));float ab=aS*0.7;'
         +'float tz=step(uToll,1e5),sol=tz*smoothstep(-30.,-10.,dG)*(1.-smoothstep(110.,130.,dG));float sd=mod(S,20.),dv=(1.-smoothstep(0.08-aa,0.08+aa,abs(abs(X)-1.75)))*max(smoothstep(-ab,ab,sd)*(1.-smoothstep(8.-ab,8.+ab,sd)),sol);'
-        +'float chv=tz*smoothstep(78.,84.,dG)*(1.-smoothstep(196.,204.,dG))*(1.-smoothstep(0.03,0.03+ab*0.1+0.01,abs(fract((dG+abs(lx)*1.7)/9.)-0.5)))*step(abs(lx),1.15)*inl;dv=max(dv,chv);'
+        +'float chv=tz*smoothstep(78.,84.,dG)*(1.-smoothstep(196.,204.,dG))*(1.-smoothstep(0.03,0.03+ab*0.1+0.01,abs(fract((dG-abs(lx)*1.7)/9.)-0.5)))*step(abs(lx),1.15)*inl;dv=max(dv,chv);'
         +'{float zq=-vWp.z,inD=clamp(step(uIC.x,zq)*step(zq,uIC.y)+step(uIC.z,zq)*step(zq,uIC.w),0.,1.);eL=mix(eL,smoothstep(-5.5-aa,-5.5+aa,X)*(1.-smoothstep(-5.05-aa,-5.05+aa,X))*step(mod(S,6.),3.),inD);}'
         +'mk=max(max(eR,eL),dv)*(0.8+0.2*smoothstep(0.25,0.5,vn(vec2(X*14.,S*2.2))+(1.-ft)));}\n#endif\n'
         +'{float bnd=step(uToll,1e5)*smoothstep(-14.,-7.,dG)*(1.-smoothstep(62.,78.,dG))*(1.-smoothstep(0.86,0.92,abs(lx)))*inl;asp=mix(asp,(X>-1.75?vec3(0.03,0.13,0.42):vec3(0.03,0.22,0.09))*(0.8+0.4*n2),bnd*0.92);}'
