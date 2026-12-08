@@ -120,7 +120,7 @@ button,select{font-family:inherit;color:inherit}
 .tut-sub{border:1.5px dashed rgba(255,179,38,.6);border-radius:18px}
 .tut-msg{transform:translateX(-50%);width:max-content;max-width:min(88vw,340px);padding:9px 14px;border-radius:12px;border:1px solid var(--amber);background:rgba(12,13,15,.94);color:var(--ink);
   font-weight:700;font-size:15px;line-height:1.45;text-align:center;text-wrap:balance;box-shadow:0 6px 20px rgba(0,0,0,.5)}
-.tut-msg.fin{transform:translate(-50%,-50%);font-size:20px;padding:12px 20px;animation:tutf 2.6s ease both}
+.tut-msg.fin{transform:translate(-50%,-50%);font-size:16px;padding:6px 16px;animation:tutf 2s ease both}
 .tut-gh{position:absolute;left:5px;right:5px;top:5px;height:0;border-radius:11px 11px 0 0;background:linear-gradient(180deg,rgba(255,179,38,.08),rgba(255,179,38,.4));border-bottom:3px solid var(--amber);animation:tutgh 2s ease-in-out infinite}
 .tut-gh::after{content:"";position:absolute;left:50%;bottom:-15px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:rgba(255,255,255,.3);border:2px solid rgba(255,255,255,.85)}
 @keyframes tutp{50%{box-shadow:0 0 0 6px rgba(255,179,38,.12),0 0 26px rgba(255,179,38,.8)}}
@@ -3640,7 +3640,7 @@ const scene=(function(){
       /* 太陽の画面上の位置 */
       sv.copy(sunDir).multiplyScalar(1000).add(cam.position).applyMatrix4(cam.matrixWorldInverse.copy(cam.matrix).invert());const front=sv.z<0;sv.applyMatrix4(cam.projectionMatrix);
       const U=pF.uniforms;U.uS.value=RTs.texture;U.uL.value=src.texture;U.uG.value=Dn[2].texture;U.uB.value=tB;tB.needsUpdate=true;U.uVP.value.set(cx/W,1-hy/H);
-      U.uSun.value.set(sv.x*0.5+0.5,sv.y*0.5+0.5,front&&el>-0.02&&Math.abs(sv.x)<1.25&&Math.abs(sv.y)<1.25?1:0);U.uSunC.value.setRGB(1,1-0.3*low,1-0.6*low);U.uGl.value=(1-0.9*cl)*(1-inT);
+      U.uSun.value.set(sv.x*0.5+0.5,sv.y*0.5+0.5,front&&el>-0.02&&Math.abs(sv.x)<1.25&&Math.abs(sv.y)<1.25?1:0);U.uSunC.value.setRGB(1,1-0.3*low,1-0.6*low);U.uGl.value=(1-0.9*cl)*(1-inT)*clamp(sI/1.2,0,1)*clamp((el+0.01)/0.07,0,1)*clamp((1.2-Math.max(Math.abs(sv.x),Math.abs(sv.y)))/0.2,0,1);      /* まぶしさは太陽そのものの強さに合わせる：沈む頃は消えていき、画面の端では徐々に弱まる（夕方、太陽の位置に街灯や車の灯りが重なって一瞬光るのを防ぐ） */
       {const k=day*(1-0.8*cl)*(1-o.tn),sp2=lampSp(pos),dL=sp2>0?Math.min(pos%sp2,sp2-pos%sp2):99,pl=sp2>0&&!inT?lampLv*Math.exp(-dL*dL/144):0;
         U.uPxB.value.set(1/W,1/H);U.uLs.value.set(sunDir.x,-sunDir.z,Math.max(sunDir.y,0)+0.25).normalize();U.uLc.value.setRGB(1,1-0.3*low,1-0.6*low).multiplyScalar(0.62*k);
         U.uCkA.value.setScalar((1-0.55*k)*(1-0.5*o.tn*A));U.uLampC.value.setRGB(1,0.9,0.72).multiplyScalar(0.5*pl+0.22*o.tn);}
@@ -3758,7 +3758,7 @@ let tutTick=null;
   const finish=()=>{box.remove();sub.remove();msg.remove();tutTick=null;try{localStorage.setItem('tut1','1');}catch(e){}};
   tutTick=()=>{
     if(endT||(S.ign&&S.gear>0&&S.v>1.5)){      /* 走り出せたら、走行画面の真ん中にひとこと出して終わり */
-      if(!endT){endT=performance.now()+2600;box.hidden=sub.hidden=true;msg.textContent='それでは爆走しましょう';msg.classList.add('fin');}
+      if(!endT){endT=performance.now()+2000;box.hidden=sub.hidden=true;msg.textContent='Go！';msg.classList.add('fin');}
       if(performance.now()>endT){finish();return;}
       const c=document.querySelector('canvas.road:not([hidden])')||$('road'),q=c.getBoundingClientRect();msg.style.left=(q.left+q.width/2)+'px';msg.style.top=(q.top+q.height*0.4)+'px';return;}
     const st=!S.ign?0:S.gear!==1?1:2,sp=STEPS[st];
