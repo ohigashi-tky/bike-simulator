@@ -1456,7 +1456,10 @@ const scene=(function(){
   function lampD(s){const sp=lampSp(s);if(!sp)return 99;const d=((s%sp)+sp)%sp;return Math.min(d,sp-d);}
   const opAt=s=>{const o=regAt(s).op;if(!o)return false;const cp=cyc(s);return cp>=o[0]&&cp<o[1];};
   const lmNear=s=>{const l=regAt(s).lm;if(!l)return false;const c=cyc(s);for(const q of l)if(q[2]<0&&q[2]>=-600&&c>q[1]-700&&c<q[1]+60)return true;return false;};      /* 左の近くに目印（塔・観覧車など）がある手前では、壁を低くして見通しをよくする */
-  const kindAt=j=>{if(watAt(-1,j*4)||fldAt(j*4)||opAt(j*4)||lmNear(j*4))return 1;const zn=zone(j*4),sub=((Math.floor(j/60)%4)+4)%4;return zn===0?(sub<3?0:2):zn===1?(sub<2?2:1):1;};
+  /* サービスエリア（左側、区間の 9.18〜9.48km。平地の区間だけ）とジャンクション（11.64km 付近で高架が本線をまたぐ）。名前は沿線の地名 */
+  const SAN={2:'草津',4:'養老',7:'浜名湖',9:'富士川',10:'海老名'},JCN={0:'大山崎',2:'草津',4:'一宮',7:'三ヶ日',9:'御殿場'};
+  const saAt=s=>{const c=cyc(s);return !!SAN[regI(s)]&&c>=9160&&c<9500&&zone(s)!==0;};
+  const kindAt=j=>{if(watAt(-1,j*4)||fldAt(j*4)||opAt(j*4)||lmNear(j*4)||saAt(j*4))return 1;const zn=zone(j*4),sub=((Math.floor(j/60)%4)+4)%4;return zn===0?(sub<3?0:2):zn===1?(sub<2?2:1):1;};
   /* 山間部の道路脇の山の高さ(m)：谷あいでは開け、トンネルの前後では山が立ち上がる */
   function hill(sd,s){
     if(watAt(sd,s))return 0;
@@ -3496,7 +3499,7 @@ const scene=(function(){
       return {s:s.geo(),b:b.geo()};})();
     GEO.phone=(()=>{const b=new GB();b.box(-0.3,0.3,0.35,1.55,-0.22,0.22);b.box(-0.05,0.05,0,0.35,-0.05,0.05);return b.geo();})();
     const orbAt=k=>{const c=cyc(k*L);return c===5600&&!sec(k*5)&&zone(k*L)!==0;},sgBehind=cb=>{for(const q of SG){const d=((q.s-cb)%CYC+CYC)%CYC;if(d<280||d>CYC-30)return true;}return false;},      /* この先 280m 以内に案内標識があるか（陸橋が標識を隠さないようにする） */
-      brAt=k=>{const zn=zone(k*L),cb=cyc(k*L);return zn!==0&&(k%37)===19&&!(cb>4320&&cb<5800)&&!sgBehind(cb)&&!sec(k*5)&&!sec(k*5+10)&&!icAt(k*L)&&tollK(k*L)<1.001&&!river(k*L);};
+      brAt=k=>{const zn=zone(k*L),cb=cyc(k*L);return zn!==0&&(k%37)===19&&!(cb>4320&&cb<5800)&&!(cb>8900&&cb<9520)&&!(cb>11250&&cb<11800)&&!sgBehind(cb)&&!sec(k*5)&&!sec(k*5+10)&&!icAt(k*L)&&tollK(k*L)<1.001&&!river(k*L);};
     /* 非常駐車帯：約500mごとに左の路肩が1車線ぶん広がる（前後20mずつですりつける）。非常電話と標識を置く */
     const bayOf=k=>{const r=((k%25)+25)%25;if(r<11||r>14)return null;for(let q=k-r+10;q<=k-r+15;q++)if(sec(q*5)||icAt(q*L+10)||tollK(q*L)>1.001||river(q*L))return null;return r===11?[0,-3.2]:r===14?[-3.2,0]:[-3.2,-3.2];};
     /* 案内標識：標準の描画（文字・矢印・柱まで）をそのまま1枚の絵に焼き、道路をまたぐ板として立てる。中身と位置は標準とまったく同じになる */
@@ -3592,10 +3595,25 @@ const scene=(function(){
          都会＝オフィス街／低層の商業地／大きな公園、郊外＝住宅地／ロードサイドの店（販売店など）、田園＝田畑／牧場、と移り変わる。画質が下がるほど数を減らす */
       const cpS=cyc(s0),RgS=regAt(s0+10),blkS=Math.floor(s0/400),fq=[0.5,0.75,1][dn];
       const spT=sd=>{const sp=RgS.sp;if(!sp)return null;for(const p of sp)if(cpS>=p[1]&&cpS<p[2]&&(!p[4]||p[4]===sd)&&hash(k*6.7+sd*2.9+p[1])<p[3]*fq)return p[0];return null;};
-      const opn=opAt(s0+10),lmN=lmNear(s0+10);
+      const opn=opAt(s0+10),lmN=lmNear(s0+10),saH=saAt(s0+10)&&!mtn&&!ic&&!tk,rI=regI(s0),gsign=(t,w)=>txtTex(t,60,'rgb(12,112,62)','#f2f4f2',w,96);
+      /* サービスエリア：本線の左に、植え込みをはさんで駐車場（乗用車・トラック）、売店の建物、照明、案内の看板。手前に予告標識 */
+      if(SAN[rI]&&cpS===8700){card(g,cardG(-8.05,-4.6,2.6,4.3,3),gsign('P '+SAN[rI]+' 600m',416));put(g,GEO.ubox,MT.steel,-7.95,0,3.05,0.12,2.6,0.12,0);}
+      if(saH){const c0=cpS-9180,PC=[MT.white,MT.dark,HR[2],MT.barn,MT.steel,MT.cream];put(g,GEO.ubox,MT.hedge,-13.6,elev,L/2,8.6,0.7-elev,L,0,{ns:1});put(g,GEO.ubox,MT.dark,-43,elev,L/2,50,-elev-0.03,L,0,{ns:1});
+        for(let i=0;i<(dn>0?4:2);i++){const x=-22-i*3.1-rn(110+i)*0.4,z=3+rn(120+i)*13;if(rn(130+i)<0.75){put(g,GEO.ubox,PC[(rn(140+i)*6)|0],x,0,z,1.8,0.75,4.4,0);put(g,GEO.ubox,MT.cglass,x,0.75,z-0.2,1.6,0.6,2.3,0,{ns:1});}}
+        if((k&1)===0){const x=-62;put(g,GEO.ubox,MT.white,x,0.9,8,2.5,2.9,9,0);put(g,GEO.ubox,PC[(rn(150)*6)|0],x,0.5,2.2,2.4,2.5,2.1,0,{ns:1});}
+        if(k%3===0){put(g,GEO.ubox,MT.steel,-34,0,10,0.25,11,0.25,0,{ns:1});put(g,GEO.ubox,MT.lens,-34,10.9,10,2.2,0.25,0.7,0,{ns:1});}
+        if(c0>=100&&c0<180){put(g,GEO.ubox,MT.cream,-52,0,L/2,10,5.4,L,0);put(g,GEO.ubox,HR[0],-50,5.4,L/2,15,0.7,L,0,{ns:1});put(g,GEO.ubox,MT.cglass,-46.9,0.4,L/2,0.3,3.5,L,0,{ns:1});if(c0===120)put(g,GEO.ubox,ADM[0],-44.6,5.7,10,0.3,2.2,7,0,{ns:1});if(c0===140)put(g,GEO.ubox,ADM[10],-44.6,5.7,10,0.3,2.2,7,0,{ns:1});}
+        if(c0===0){card(g,cardG(-13.5,-8.9,3.4,5.2,4),gsign(SAN[rI]+' SA',384));put(g,GEO.ubox,MT.steel,-11.2,0,4.05,0.2,3.4,0.2,0);}
+        for(let i=0;i<2;i++)tree(g,-13.6+rn(160+i)*2-1,0.6,3+i*9+rn(170+i)*3,5.5+2*rn(180+i),i+k);}
+      /* ジャンクション：別の高速道路の高架が本線を斜めにまたぐ（2層）。手前に名前の標識 */
+      if(JCN[rI]&&!tk&&!ic&&!sec(j0+2)){
+        if(cpS===11500)card(g,cardG(-9.2,-1.2,6.1,8.3,3),gsign(JCN[rI]+' JCT 150m',560));
+        for(const J of [[11640,0.5,8.6],[11700,-0.46,14.2]])if(cpS===J[0]){const ry=J[1],yb=J[2],cs=Math.cos(ry),sn=Math.sin(ry);put(g,GEO.ubox,MT.conc,3.5,yb,10,170,1.5,10,ry);put(g,GEO.ubox,MT.white,3.5,yb+1.5,10,170,0.95,10.4,ry,{ns:1});
+          for(const d of [-62,-33,33,62])put(g,GEO.ubox,MT.conc,3.5+d*cs,elev,10+d*sn,2.6,yb-elev,3.2,ry);}}
       for(let sd=-1;sd<=1;sd+=2){if((ic||tk)&&sd<0)continue;const base=sd<0?15:29,lu=hash(blkS*3.17+sd*5.3+regI(s0)*1.9),X=d=>sd*(base+d);
         const rw=RgS.rw,rail=rw&&rw[2]===sd&&cpS>=rw[0]&&cpS<rw[1]&&!mtn;
         if(rail){put(g,GEO.ubox,MT.conc,X(30),elev+7.6,L/2,9.5,1.3,L,0);put(g,GEO.ubox,MT.conc,X(30),elev,4,3,7.6,2.6,0);put(g,GEO.ubox,MT.steel,X(35),elev+8.9,10,0.25,6.5,0.25,0);put(g,GEO.ubox,MT.steel,X(30),elev+14.6,10,10.5,0.2,0.2,0);}      /* 並走する高架の線路：桁・橋脚・架線柱 */
+        if(sd<0&&saH)continue;
         const st=mtn||opn||(sd<0&&lmN)?null:spT(sd);
         if(st&&!rail){const lat=X(16+rn(60+sd)*38),zz=2+rn(61+sd)*3;
           if(st==='wh'){const w=40+18*rn(62),d=16;put(g,GEO.ubox,MT.whm,lat+sd*w/2,elev,zz+d/2,w,11+3*rn(63),d,0);put(g,GEO.ubox,MT.white,lat+sd*5,elev,zz+d+2,9,5,3.5,0);}
@@ -3774,8 +3792,8 @@ const scene=(function(){
       /* 遠くの目印：道のりで 9km 手前から見え始める。遠いものは向きと見かけの大きさを保ったまま手前へ寄せ、地平の色に溶かす */
       {const LP=CYC*NR,ch=lin(E.cHor);for(const f of FARL){let z=((f.s-pos)%LP+LP)%LP;if(z>LP/2)z-=LP;const zn0=f.near?(lite?380:620):120;if(z<zn0||z>9000){f.m.visible=false;continue;}      /* 近くの目印は、区画として描かれる距離に入ったら立体のほうへ引き継ぐ */
           const sc=Math.min(1,4600/z),x=f.x+bx(Math.min(z,2600)),hz=1-Math.exp(-z/3800);
-          f.m.visible=true;f.m.matrix.set(f.h*sc,0,0,CAMX+(x-CAMX)*sc, 0,f.h*sc,0,CH+(by(Math.min(z,700))-CH)*sc-1.5, 0,0,f.h*sc,-z*sc, 0,0,0,1);f.m.matrixWorldNeedsUpdate=true;
-          f.m.material.color.copy(ch).multiplyScalar(f.k==='towers'||f.k==='turbine'?0.42+0.42*hz:0.4+0.5*hz);f.m.material.opacity=clamp((9000-z)/1200,0,1)*clamp((z-zn0)/(f.near?70:200),0,1);}}
+          f.m.visible=true;const mnt=f.k==='cone'||f.k==='massif'||f.k==='pyramid';f.m.matrix.set(f.h*sc*(mnt?1.5:1),0,0,CAMX+(x-CAMX)*sc, 0,f.h*sc*(mnt?0.62:1),0,CH+(by(Math.min(z,700))-CH)*sc-1.5, 0,0,f.h*sc,-z*sc, 0,0,0,1);f.m.matrixWorldNeedsUpdate=true;
+          f.m.material.color.copy(ch).multiplyScalar(mnt?0.72+0.22*hz:f.k==='towers'||f.k==='turbine'?0.42+0.42*hz:0.4+0.5*hz);f.m.material.opacity=clamp((9000-z)/1200,0,1)*clamp((z-zn0)/(f.near?70:200),0,1);}}
       /* 他車 */
       for(const c of cars){if(c.off||c.z>(lite?450:640)||c.z<-40||c.lane===-9){const ob=carObj.get(c);if(ob)ob.visible=false;continue;}const ob=carOf(c);ob.visible=true;
         const z=c.z,x0=bx(z),y0=by(z),dx=(bx(z+4)-x0)/4,dy=(by(z+4)-y0)/4;ob.matrix.set(1,0,-dx,fanX(c.x,pos+z)+x0, 0,1,-dy,y0, dx,0,1,-z, 0,0,0,1);ob.matrixWorldNeedsUpdate=true;
