@@ -3779,22 +3779,29 @@ const scene=(function(){
         +'if(uThr>=0.){c=min(c,vec3(60.));float l=max(c.r,max(c.g,c.b));c*=smoothstep(uThr,uThr*1.6+0.2,l);}gl_FragColor=vec4(c,1.);}'),
       pU=SM({uT:{value:null},uA:{value:null},uPx:{value:new T.Vector2()}},'uniform sampler2D uT,uA;uniform vec2 uPx;void main(){vec3 c=texture2D(uT,v+uPx*vec2(-2.,0.)).rgb+texture2D(uT,v+uPx*vec2(2.,0.)).rgb+texture2D(uT,v+uPx*vec2(0.,-2.)).rgb+texture2D(uT,v+uPx*vec2(0.,2.)).rgb'
         +'+2.*(texture2D(uT,v+uPx*vec2(-1.,-1.)).rgb+texture2D(uT,v+uPx*vec2(1.,-1.)).rgb+texture2D(uT,v+uPx*vec2(-1.,1.)).rgb+texture2D(uT,v+uPx).rgb);gl_FragColor=vec4(mix(texture2D(uA,v).rgb,c/12.,0.6),1.);}'),
-      pF=SM({uS:{value:null},uL:{value:null},uG:{value:null},uB:{value:null},uVP:{value:new T.Vector2()},uSun:{value:new T.Vector3()},uSunC:{value:new T.Color()},uBlur:{value:0},uAsp:{value:1},uExp:{value:1},uBloom:{value:0.1},uT:{value:0},uGl:{value:0},uFl:{value:0},uPxB:{value:new T.Vector2()},uLs:{value:new T.Vector3(0,0.4,0.9)},uLc:{value:new T.Color(0,0,0)},uCkA:{value:new T.Color(1,1,1)},uLampC:{value:new T.Color(0,0,0)},uRain:{value:0},uWind:{value:0},uSpd:{value:0},uHl:{value:0},uRs:{value:new T.Vector3(0,-1,0)},uRa:{value:new T.Vector3(0,0,1)},uRb:{value:new T.Vector3(1,0,0)},uRph:{value:0},uRlen:{value:0.2},uNl:{value:0},uFh:{value:1},uPxA:{value:0.001}},
-        'uniform sampler2D uS,uL,uG,uB;uniform vec2 uVP,uPxB;uniform vec3 uSun,uSunC,uLs,uLc,uCkA,uLampC;uniform float uBlur,uAsp,uExp,uBloom,uT,uGl,uFl,uRain,uWind,uSpd,uHl,uRph,uRlen,uFh,uPxA,uNl;uniform vec3 uRs,uRa,uRb;'
+      pF=SM({uS:{value:null},uL:{value:null},uG:{value:null},uB:{value:null},uVP:{value:new T.Vector2()},uSun:{value:new T.Vector3()},uSunC:{value:new T.Color()},uBlur:{value:0},uAsp:{value:1},uExp:{value:1},uBloom:{value:0.1},uT:{value:0},uGl:{value:0},uFl:{value:0},uPxB:{value:new T.Vector2()},uLs:{value:new T.Vector3(0,0.4,0.9)},uLc:{value:new T.Color(0,0,0)},uCkA:{value:new T.Color(1,1,1)},uLampC:{value:new T.Color(0,0,0)},uRain:{value:0},uWind:{value:0},uSpd:{value:0},uHl:{value:0},uRs:{value:new T.Vector3(0,-1,0)},uRa:{value:new T.Vector3(0,0,1)},uRb:{value:new T.Vector3(1,0,0)},uRph:{value:0},uRlen:{value:0.2},uNl:{value:0},uDp:{value:0},uDg:{value:0},uDw:{value:0},uSg:{value:1},uSw:{value:0},uFh:{value:1},uPxA:{value:0.001}},
+        'uniform sampler2D uS,uL,uG,uB;uniform vec2 uVP,uPxB;uniform vec3 uSun,uSunC,uLs,uLc,uCkA,uLampC;uniform float uBlur,uAsp,uExp,uBloom,uT,uGl,uFl,uRain,uWind,uSpd,uHl,uRph,uRlen,uFh,uPxA,uNl,uDp,uDg,uDw,uSg,uSw;uniform vec3 uRs,uRa,uRb;'
         /* 雨：シールドに付く水滴（景色をゆがめる）と、降る雨の筋。止まっていれば風で斜めに落ち、速度が上がるほど進行方向の一点から向かってくるように見える */
         +'float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}'
-        +'vec3 drop(vec2 p,float sc,float t){vec2 g=p*vec2(uAsp,1.)*sc,id=floor(g),f=fract(g)-0.5;float h=h1(id),life=fract(t*0.11*(0.5+h)+h*9.);vec2 o=(vec2(h1(id+3.1),h1(id+7.7))-0.5)*0.5+vec2(0.,(0.5-life)*0.25*uSpd);'
-        +'float r=0.09+0.15*h1(id+1.7),dd=length(f-o),mk=smoothstep(r,r*0.35,dd)*step(1.-uRain*0.75,h)*smoothstep(1.,0.8,life)*smoothstep(0.,0.06,life);return vec3((f-o)*mk,mk);}'
+        /* シールドの水滴。粒：付いた瞬間に少し広がり、しばらく留まり、最後は流れの向き（止まっていれば下、速いほど正面から外向き）へ滑って消え、新しい粒がまた付く。
+           流れる滴：頭が止まっては進み、通った跡に細い水の筋と小さな粒を残す。止まっていると重力で下へ、速度が上がると風に押されて中心から外へ。進みは時間の積算（uDp,uDg,uDw）なので加減速で飛ばない */
+        +'vec3 drop(vec2 p,float sc,float ph,vec2 dir){vec2 g=p*vec2(uAsp,1.)*sc,id=floor(g),f=fract(g)-0.5;float h=h1(id),life=fract(ph*(0.5+h)+h*9.);vec2 o=(vec2(h1(id+3.1),h1(id+7.7))-0.5)*0.42+dir*life*life*life*0.3;'
+        +'float r=(0.07+0.15*h1(id+1.7))*(1.+0.7*exp(-life*40.)),dd=length(f-o),mk=smoothstep(r,r*0.35,dd)*step(1.-uRain*0.75,h)*smoothstep(1.,0.85,life)*smoothstep(0.,0.015,life);return vec3((f-o)*mk,mk);}'
+        +'vec3 runr(float gu,float w,float cw,float nr,float ph,float dens){float cu=floor(gu),hc=h1(vec2(cu,11.3)),pw=ph*(0.6+0.8*hc)+hc*17.;pw+=0.8*sin(pw*2.3+hc*6.28)/2.3;float yv=w*nr-pw,cell=floor(yv),fy=fract(yv),hh=h1(vec2(cu,cell)+0.37);'
+        +'float x=(hc-0.5)*0.4+0.12*sin(w*nr*5.+hc*40.)+(hh-0.5)*0.2,dx=(fract(gu)-0.5-x)*cw,dy=(fy-0.62)/nr,rh=0.010+0.008*hh,up=clamp((0.62-fy)/0.62,0.,1.);'
+        +'float head=smoothstep(rh,rh*0.3,length(vec2(dx,dy*0.7))),tr=step(fy,0.62)*smoothstep(rh*0.5*(1.-up*0.6),0.,abs(dx))*(1.-up)*(1.-up);'
+        +'float bq=w*nr*7.+hc*5.,by=(fract(bq)-0.5)/(nr*7.),bx=dx+(h1(vec2(floor(bq),cu))-0.5)*rh*1.4,beads=step(fy,0.56)*smoothstep(rh*0.42,rh*0.1,length(vec2(bx,by)))*(1.-up);'
+        +'float on=step(1.-dens,hh);return on*vec3((head*vec2(dx,dy)+beads*vec2(bx,by)*0.7+tr*vec2(dx,0.)*0.4)/rh,max(head,max(tr*0.45,beads*0.9)));}'
         /* 降る雨の筋：雨粒は「落ちる速さ（毎秒4〜9m）＋風」から「自車の速度」を引いた向きへ、まっすぐ一定の速さで流れる。
-           その向きを軸にした円筒（半径0.6〜6mの4層）の上に粒を並べ、軸に沿って実際の速さで送る。止まっていれば上から下、走るほど前方やや上の一点から放射状に向かってくる筋になる。
+           その向きを軸にした円筒（半径0.6〜13mの5層）の上に粒を並べ、軸に沿って実際の速さで送る。止まっていれば上から下、走るほど前方やや上の一点から放射状に向かってくる筋になる。
            筋の長さ＝速さ×約1/30秒（目に残る長さ。高速では伸びすぎないよう頭打ち）。模様の送りは速さを積算した道のり（uRph）なので、加減速しても逆流や飛びが出ない */
         +'float rainf(vec2 q){vec3 r=normalize(vec3(q/uFh,-1.));float c=dot(r,uRs);vec3 pp=r-c*uRs;float sp=max(length(pp),1e-4),al=atan(dot(pp,uRb),dot(pp,uRa))*0.159155,acc=0.;'
-        +'for(int i=0;i<4;i++){float fi=float(i),rho=0.6*pow(2.15,fi),N=floor(40.+fi*fi*14.+fi*30.)*2.,cl=1.6+fi*0.9,dist=rho/sp,sg=rho*c/sp;'
+        +'for(int i=0;i<5;i++){float fi=float(i),rho=0.6*pow(2.15,fi),N=floor(40.+fi*fi*14.+fi*30.)*2.,cl=1.6+fi*0.9,dist=rho/sp,sg=rho*c/sp;'
         +'float ga=al*N,col=floor(ga),hc=h1(vec2(col,fi*7.3)),y=(sg-uRph)/cl+hc*31.,cell=floor(y),fy=fract(y),hh=h1(vec2(col+fi*13.,cell));'
-        +'float cw=6.2832*rho/N,hw=max(0.0022,dist*uPxA*0.75)/cw,fa=fract(ga)-0.5-(h1(vec2(cell,col+3.3))-0.5)*0.5,Lf=clamp(uRlen/cl,0.06,0.9);'
-        +'acc+=step(1.-(0.12+0.5*uRain),hh)*(1.-smoothstep(hw*0.4,hw,abs(fa)))*smoothstep(0.,0.12*Lf,fy)*smoothstep(Lf,Lf*0.55,fy)*smoothstep(0.035,0.14,sp)*exp(-dist*0.07)*(0.55+0.2*fi);}return acc;}'
+        +'float cw=6.2832*rho/N,hw=max(0.003,dist*uPxA)/cw,fa=fract(ga)-0.5-(h1(vec2(cell,col+3.3))-0.5)*0.5,Lf=clamp(uRlen/cl,0.06,0.9);'
+        +'acc+=step(1.-(0.2+0.5*uRain),hh)*(1.-smoothstep(hw*0.4,hw,abs(fa)))*smoothstep(0.,0.12*Lf,fy)*smoothstep(Lf,Lf*0.55,fy)*smoothstep(0.035,0.14,sp)*exp(-dist*0.07)*(0.55+0.2*fi);}return acc;}'
         +'float hg(vec2 u){return texture2D(uB,u,2.4).a*0.6+dot(texture2D(uB,u,1.0).rgb,vec3(0.35));}'
-        +'void main(){vec3 dr=vec3(0.);if(uRain>0.01){dr=drop(v,9.,uT)+drop(v+3.7,17.,uT*1.3)*0.6;}vec2 vq=v-dr.xy*0.045;vec2 d=vq-uVP;float r=length(d*vec2(uAsp,1.)),k=uBlur*smoothstep(0.1,0.8,r)*texture2D(uS,vq).a;vec3 c;'
+        +'void main(){vec3 dr=vec3(0.);if(uRain>0.01){vec2 qd=(v-uVP)*vec2(uAsp,1.);float rd=length(qd);vec2 qn=qd/max(rd,1e-3),fl=vec2(0.,-1.)*(1.-uSw)+qn*uSw*1.2;dr=drop(v,9.,uDp,fl)+drop(v+3.7,17.,uDp*1.3+2.,fl)*0.6;float dn=0.22+0.5*uRain;if(uSg>0.01){vec3 g=runr(v.x*uAsp*9.,1.-v.y,1./9.,1.6,uDg,dn);dr+=vec3(g.x,-g.y,g.z)*uSg;}if(uSw>0.01){vec3 g=runr(atan(qd.y,qd.x)*0.159155*26.,rd,6.2832*rd/26.,2.2,uDw,dn)*smoothstep(0.07,0.2,rd);dr+=vec3(g.x*vec2(-qn.y,qn.x)+g.y*qn,g.z)*uSw;}}vec2 vq=v-dr.xy*0.045;vec2 d=vq-uVP;float r=length(d*vec2(uAsp,1.)),k=uBlur*smoothstep(0.1,0.8,r)*texture2D(uS,vq).a;vec3 c;'
         +'if(k>0.0008){c=vec3(0.);for(int i=0;i<12;i++){float t=(float(i)+0.5)/12.;c+=texture2D(uS,uVP+d*(1.-k*t)).rgb;}c/=12.;}else c=texture2D(uS,vq).rgb;'
         +'c+=texture2D(uL,vq).rgb*uBloom;'
         /* 太陽が視界に入ったときのまぶしさ：太陽が実際に見えている量（建物や壁に隠れると減る）を、縮めた絵の太陽の位置の明るさから読む */
@@ -3803,7 +3810,7 @@ const scene=(function(){
         +'c*=uExp*(1.-0.22*vis);c=(c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));'
         +'vec2 q2=(v-0.5)*vec2(uAsp,1.);c*=1.-0.12*smoothstep(0.45,1.,length(q2)/(0.5*sqrt(uAsp*uAsp+1.)));'
         +'if(uRain>0.01){vec2 qr=(v-uVP)*vec2(uAsp,1.);float rf=rainf(qr),lum=dot(c,vec3(0.33)),bm=smoothstep(0.6,0.,length(qr-vec2(0.,-0.12))),lit=1.-0.9*uNl+0.9*uHl*bm;vec3 rc=mix(vec3(0.62,0.66,0.72),vec3(1.,0.97,0.9),uHl*bm);'
-        +'c=mix(c,vec3(0.55,0.58,0.62)*(0.35+0.65*lum+0.2),0.07*uRain);c+=(rc-c)*clamp(rf,0.,1.)*(0.14+0.2*uRain)*(0.45+0.55*(1.-lum)+uHl*0.5)*lit;c+=dr.z*0.05*(0.4+lum);}'
+        +'c=mix(c,vec3(0.55,0.58,0.62)*(0.35+0.65*lum+0.2),0.07*uRain);c+=(rc-c)*clamp(rf,0.,1.)*(0.34+0.3*uRain)*(0.45+0.55*(1.-lum)+uHl*0.5)*lit;c+=dr.z*0.05*(0.4+lum);}'
         +'vec4 b=texture2D(uB,v);if(b.a>0.004){vec2 e=uPxB*2.5;float hX=hg(v+vec2(e.x,0.))-hg(v-vec2(e.x,0.)),hY=hg(v+vec2(0.,e.y))-hg(v-vec2(0.,e.y));vec3 n=normalize(vec3(-hX*3.4,-hY*3.4,1.));'
         +'float dl=max(dot(n,uLs),0.),sp=pow(max(dot(n,normalize(uLs+vec3(0.,0.,1.))),0.),28.),dt2=max(n.y*0.45+n.z*0.89,0.);'
         +'b.rgb=b.rgb*(uCkA+uLc*dl+uLampC*(0.35+0.65*dt2))+b.a*(uLc*sp*0.10+uLampC*pow(dt2,20.)*0.06);}'
@@ -3967,6 +3974,7 @@ const scene=(function(){
       sv.copy(sunDir).multiplyScalar(1000).add(cam.position).applyMatrix4(cam.matrixWorldInverse.copy(cam.matrix).invert());const front=sv.z<0;sv.applyMatrix4(cam.projectionMatrix);
       const U=pF.uniforms;U.uS.value=RTs.texture;U.uL.value=src.texture;U.uG.value=Dn[2].texture;U.uB.value=tB;tB.needsUpdate=true;U.uVP.value.set(cx/W,1-hy/H);U.uRain.value=rain*(1-o.tn);U.uWind.value=wind;U.uSpd.value=clamp(o.vv/70,0,1);
       if(rain>0.01){const gust=1+0.3*Math.sin(tt*0.7)+0.2*Math.sin(tt*1.9),vx=5.5*wind*gust,vy=-(4+5*rain),vz=2*wind+o.vv,x2=ct*vx-st2*vy,y2=st2*vx+ct*vy,sp=Math.hypot(x2,y2,vz),sx=x2/sp,sy=y2/sp,sz=vz/sp,an=Math.hypot(sz,sy)||1,ay=sz/an,az=-sy/an;      /* 雨粒の相対速度（m/s）：風＋落下−自車の速度。視点の傾き（ロール）ぶん回す */
+        {const v=o.vv,k=x=>clamp(x,0,1),sw=k((v-10)/16),sg=1-k((v-7)/14);U.uDp.value=(U.uDp.value+o.dt*0.11*(1+v/14))%512;U.uDg.value=(U.uDg.value+o.dt*0.35)%512;U.uDw.value=(U.uDw.value+o.dt*(0.2+v/45))%512;U.uSw.value=sw*sw*(3-2*sw);U.uSg.value=sg*sg*(3-2*sg);}
         U.uRs.value.set(sx,sy,sz);U.uRa.value.set(0,ay,az);U.uRb.value.set(sy*az-sz*ay,-sx*az,sx*ay);rainPh=(rainPh+sp*o.dt)%4096;U.uRph.value=rainPh;U.uRlen.value=0.035*sp/(1+sp/90);U.uFh.value=f/H;U.uPxA.value=Math.max(1,H/600)/f;}
 U.uHl.value=o.ign?NL:0;U.uNl.value=NL;
       U.uSun.value.set(sv.x*0.5+0.5,sv.y*0.5+0.5,front&&el>-0.02&&Math.abs(sv.x)<1.25&&Math.abs(sv.y)<1.25?1:0);U.uSunC.value.setRGB(1,1-0.3*low,1-0.6*low);U.uGl.value=(1-0.9*cl)*(1-inT);
