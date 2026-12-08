@@ -319,7 +319,8 @@ td{font-variant-numeric:tabular-nums}
     </div>
     <div class="under"><span>0–100km/h <b id="zh">—</b></span><span>0–400m <b id="zq">—</b></span>
       <button type="button" class="tog" id="btnFast" aria-pressed="true">追越し車線の車<b>表示</b></button>
-      <button type="button" class="tog" id="btnGfx" aria-pressed="false">グラフィック<b>標準</b></button></div>
+      <button type="button" class="tog" id="btnGfx" aria-pressed="false">グラフィック<b>標準</b></button>
+      <button type="button" class="tog" id="btnFps" aria-pressed="true">フレームレート<b>60fps</b></button></div>
   </section>
 
   <details>
@@ -1243,7 +1244,7 @@ document.addEventListener('visibilitychange',()=>{
 /* ---------- 走行ビュー：夜の高速道路（左側通行・片側3車線の中央車線）。都会 → 地方の街 → 山間部（トンネル）を3kmずつ繰り返す ---------- */
 const scene=(function(){
   const cv=$('road'),ctx0=cv.getContext('2d');let ctx=ctx0;      /* ctx は今の描画先。高画質モードでは、車体を描く間だけ別の絵に切り替える */
-  let W=2,H=2,WB=2,rdP=0,rdY=0,rdYb=0,rdZ=0,pos=0,aS=0,rdB=0,fK=0,fujiW=0,vPrev=0,roll=0,tt=0,wh=0,cx=1,hy=1,f=1,CH=1.35,pitch=0,pV=0,bY=0,bV=0,jLast=0,c0g=0,mSt='angular',thH=0,dIgn=false,dGear=0,absOn=true,vibA=0,tunG=0,simT=0,A=0,NL=1,lampLv=1,cloud=0,rain=0,wet=0,envHour=15,rainAud=0,kfG=0,passN=0,passV=0,passS=1,passB=0,gLast=0,shN=0,q=2,emaDt=0.016,skM=[6,10,24],skH=[20,24,44];
+  let W=2,H=2,WB=2,rdP=0,rdY=0,rdYb=0,rdZ=0,pos=0,aS=0,rdB=0,fK=0,fujiW=0,vPrev=0,roll=0,tt=0,wh=0,cx=1,hy=1,f=1,CH=1.35,pitch=0,pV=0,bY=0,bV=0,jLast=0,c0g=0,mSt='angular',thH=0,dIgn=false,dGear=0,absOn=true,vibA=0,tunG=0,simT=0,A=0,NL=1,lampLv=1,cloud=0,rain=0,wet=0,envHour=15,rainAud=0,kfG=0,passN=0,passV=0,passS=1,passB=0,gLast=0,shN=0,q=2,emaDt=0.016,slowT=0.03,skM=[6,10,24],skH=[20,24,44];
   const NZ=101,DZ=4,off=new Float32Array(NZ),offY=new Float32Array(NZ);
   const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   const curv=s=>0.00042*Math.sin(s/1300)+0.00022*Math.sin(s/470+1.7);
@@ -2318,7 +2319,7 @@ const scene=(function(){
     ctx.translate(cx,hy);ctx.rotate(roll+buf);ctx.translate(-cx,-hy);
     /* 夜空、星、街の明かり、遠景 */
     /* 時刻と天候：1時間=30秒（1日12分）。晴れ→曇り→雨→回復を16分周期で移り変わる */
-    simT+=dt;emaDt+=(dt-emaDt)*0.04;if(emaDt>0.03&&q>1.01&&simT>4){q-=0.25;emaDt=0.016;}
+    simT+=dt;emaDt+=(dt-emaDt)*0.04;if(emaDt>slowT&&q>1.01&&simT>4){q-=0.25;emaDt=slowT*0.53;}
     const hour=(15+simT/30)%24;envHour=hour;
     {const t=(simT+150)%960;for(let i=1;i<WX.length;i++)if(t<=WX[i][0]){const a=WX[i-1],b2=WX[i],u=(t-a[0])/(b2[0]-a[0]);cloud=a[1]+(b2[1]-a[1])*u;rain=a[2]+(b2[2]-a[2])*u;break;}}
     wet=clamp(wet+(rain>0.05?dt*rain/22:-dt/150),0,1);
@@ -3661,7 +3662,7 @@ const scene=(function(){
     gfxApply();return gfxWant;
   }
   function setFast(on){fastOn=!!on;if(!fastOn)for(const c of cars)if(c.fast&&!c.off&&(c.fs<3||c.fs===5)){c.off=true;c.z=1e6;c.lane=-9;c.blk=0;}}
-  return {draw:draw,setFast:setFast,setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead})};
+  return {draw:draw,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead})};
 })();
 
 /* ---------- 描画 ---------- */
@@ -3770,8 +3771,14 @@ let tutTick=null;
     msg.style.left=x+'px';msg.style.top=y+'px';
   };
  }}
+/* フレームレートの切り替え：60fps（初期値）と 30fps。30fps は1コマおきに描く。選んだ側を覚えておく */
+let fps30=false;
+{const bp=$('btnFps');try{fps30=localStorage.getItem('fps')==='30';}catch(e){}
+ const put=()=>{bp.setAttribute('aria-pressed',!fps30);bp.querySelector('b').textContent=fps30?'30fps':'60fps';scene.setSlow(fps30?0.047:0.03);};
+ bp.addEventListener('click',()=>{fps30=!fps30;try{localStorage.setItem('fps',fps30?'30':'60');}catch(e){}put();});put();}
 let last=performance.now(),emgOn=false;
 function frame(now){
+  if(fps30&&now-last<28){requestAnimationFrame(frame);return;}      /* 30fps：前のコマから 1/30 秒たつまで描かない */
   const dt=clamp((now-last)/1000,0.001,0.05);last=now;
   IN.kThr=clamp(IN.kThr+(IN.keyThr?dt*3.5:-dt*7),0,1);
   IN.kBrk=clamp(IN.kBrk+(IN.keyBrk?dt*4:-dt*8),0,1);
