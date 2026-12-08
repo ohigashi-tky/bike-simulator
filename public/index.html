@@ -340,6 +340,7 @@ td{font-variant-numeric:tabular-nums}
   <dialog id="dlgSet" class="set" aria-labelledby="setT"><div class="set-in">
     <div class="set-hd"><h2 id="setT">設定</h2><button type="button" class="set-x" id="setX" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="set-row" id="rowGfx"><span>グラフィック</span><div class="seg seg3" role="group" aria-label="グラフィック" data-k="gfx"><button type="button" data-v="0">低</button><button type="button" data-v="1">中</button><button type="button" data-v="2">高</button></div></div>
+    <div class="set-row"><span>フレームレート</span><div class="seg seg3" role="group" aria-label="フレームレート" data-k="fps"><button type="button" data-v="30">30fps</button><button type="button" data-v="45">45fps</button><button type="button" data-v="60">60fps</button></div></div>
     <div class="set-row"><span>追越し車線の車</span><div class="seg" role="group" aria-label="追越し車線の車" data-k="fast"><button type="button" data-v="1">表示</button><button type="button" data-v="0">非表示</button></div></div>
     <div class="set-ft"><button type="button" class="set-ok" id="setOK">OK</button></div>
   </div></dialog>
@@ -3782,12 +3783,12 @@ function timers(dt){
   }
 }
 /* 設定：歯車のボタンで開き、中で選んで OK を押すと反映する。× や外側のタップ、Esc では何も変えずに閉じる。選んだ内容はこのブラウザに覚えておく。
-   グラフィック＝低（軽い平面の描画、30fps）／中（初期値。高と同じ絵作りのまま描画の手間を減らしたもの、30fps）／高（いちばん手をかけた描画、60fps）。
-   GPU が使えない端末では低だけになるので項目を出さない。30fps は1コマおきに描く。追越し車線の車＝表示／非表示 */
-let fps30=false;
+   グラフィック＝低（軽い平面の描画）／中（高と同じ絵作りのまま描画の手間を減らしたもの）／高（初期値。いちばん手をかけた描画）。GPU が使えない端末では低だけになるので項目を出さない。
+   フレームレート＝30／45（初期値）／60fps。画面の書き換えは毎秒60回なので、45fps は4回に3回、30fps は2回に1回だけ描く。追越し車線の車＝表示／非表示 */
+let fpsT=0,nextF=0;      /* 1コマの間隔（ms。0 なら毎回描く）と、次に描く時刻 */
 {const dlg=$('dlgSet'),rd=(k,dv)=>{try{const v=localStorage.getItem(k);return v===null?dv:v;}catch(e){return dv;}},wr=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
- const g0=rd('gfx3',rd('gfx2','1')==='0'?'0':'1'),ST={fast:rd('fastCars','1')!=='0',gfx:scene.gfxOK()?(g0==='0'?0:g0==='2'?2:1):0},KEY={fast:'fastCars',gfx:'gfx3'};
- const act={fast:()=>scene.setFast(ST.fast),gfx:()=>{scene.setEco(ST.gfx===1);if(!scene.setGfx(ST.gfx>0))ST.gfx=0;fps30=ST.gfx<2;scene.setSlow(fps30?0.047:0.03);}};
+ const g0=rd('gfx4','2'),f0=rd('fps2','45'),ST={fast:rd('fastCars','1')!=='0',gfx:scene.gfxOK()?(g0==='0'?0:g0==='1'?1:2):0,fps:f0==='30'?30:f0==='60'?60:45},KEY={fast:'fastCars',gfx:'gfx4',fps:'fps2'};
+ const act={fast:()=>scene.setFast(ST.fast),gfx:()=>{scene.setEco(ST.gfx===1);if(!scene.setGfx(ST.gfx>0))ST.gfx=0;},fps:()=>{fpsT=ST.fps>=60?0:1000/ST.fps;nextF=0;scene.setSlow(ST.fps===30?0.047:ST.fps===45?0.036:0.03);}};
  let pend=null;const segs=[...dlg.querySelectorAll('.seg')],show=()=>segs.forEach(s=>{const v=String(+pend[s.dataset.k]);[...s.children].forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===v)));});
  segs.forEach(s=>s.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const k=s.dataset.k;pend[k]=k==='fast'?x.dataset.v==='1':+x.dataset.v;show();}));
  if(!scene.gfxOK())$('rowGfx').hidden=true;
@@ -3795,8 +3796,8 @@ let fps30=false;
  $('btnSet').addEventListener('click',()=>{pend=Object.assign({},ST);show();if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');});
  $('setX').addEventListener('click',close);dlg.addEventListener('click',e=>{if(e.target===dlg)close();});
  $('setOK').addEventListener('click',()=>{for(const k in KEY)if(pend[k]!==ST[k]){ST[k]=pend[k];wr(KEY[k],String(+ST[k]));act[k]();}close();});
- addEventListener('gfxlost',()=>{ST.gfx=0;scene.setGfx(false);fps30=true;scene.setSlow(0.047);});
- act.fast();act.gfx();}
+ addEventListener('gfxlost',()=>{ST.gfx=0;scene.setGfx(false);});
+ act.fast();act.gfx();act.fps();}
 /* 初回だけの操作案内：始動 → 1速 → アクセル → 走り出したら終わり。車両の状態を見て進むので、キーボードで操作しても同じように進む */
 let tutTick=null;
 {let done=false;try{done=localStorage.getItem('tut1')==='1';}catch(e){}
@@ -3825,7 +3826,7 @@ let tutTick=null;
  }}
 let last=performance.now(),emgOn=false;
 function frame(now){
-  if(fps30&&now-last<28){requestAnimationFrame(frame);return;}      /* 30fps：前のコマから 1/30 秒たつまで描かない */
+  if(fpsT){if(now<nextF-2){requestAnimationFrame(frame);return;}nextF=Math.max(nextF+fpsT,now-fpsT);}      /* 30・45fps：次に描く時刻が来るまでは描かない */
   const dt=clamp((now-last)/1000,0.001,0.05);last=now;
   IN.kThr=clamp(IN.kThr+(IN.keyThr?dt*3.5:-dt*7),0,1);
   IN.kBrk=clamp(IN.kBrk+(IN.keyBrk?dt*4:-dt*8),0,1);
