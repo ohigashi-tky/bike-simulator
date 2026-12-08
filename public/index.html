@@ -11,11 +11,12 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="バイクシュミレーター">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,600;1,700&family=Michroma&display=swap">
 <style>
 :root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (display-mode:standalone){:root{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}}
 body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
 img{max-width:100%}
 [hidden]{display:none!important}
@@ -3039,9 +3040,9 @@ const scene=(function(){
       {const k=1-Math.exp(-dt/0.5);gxDk+=(Math.max(NL,0.85*tunG)-gxDk)*k;gxTn+=(tunG-gxTn)*k;}      /* 暗さ（夜・トンネル）。露出やにじみはゆっくり切り替える */
       G3.render({dt:dt,roll:roll+buf,ign:ign,tn:gxTn,blur:reduce?0:0.05*clamp((v*3.6-50)/190,0,1),thr:1.7-0.9*gxDk,bloom:0.07+0.16*gxDk,expo:0.56+1.0*gxDk});
     }else{drawBike();
-      if(gfxWant&&!gfx){      /* 高画質の準備中は、標準の画面の上に知らせを出す */
-        ctx.setTransform(1,0,0,1,0,0);const t='高画質を読み込み中…',fs=Math.max(11,H*0.05);ctx.font='600 '+fs.toFixed(1)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-        const w=ctx.measureText(t).width+fs*1.6;ctx.fillStyle='rgba(8,10,14,0.74)';rr(cx-w/2,H*0.06,w,fs*1.9,fs*0.5);ctx.fill();ctx.fillStyle='#f0f1f3';ctx.fillText(t,cx,H*0.06+fs*0.98);ctx.textBaseline='alphabetic';}
+      if(gfxWant&&!gfx){      /* 高画質の準備中は、走行画面の真ん中に知らせを出す */
+        ctx.setTransform(1,0,0,1,0,0);const t='バイクを準備しています',fs=Math.max(12,H*0.056);ctx.font='600 '+fs.toFixed(1)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+        const w=ctx.measureText(t).width+fs*1.8;ctx.fillStyle='rgba(8,10,14,0.78)';rr(cx-w/2,H*0.5-fs,w,fs*2,fs*0.5);ctx.fill();ctx.fillStyle='#f0f1f3';ctx.fillText(t,cx,H*0.5+fs*0.04);ctx.textBaseline='alphabetic';}
     }
   }
   /* 追越車線の車を出す・出さないの切り替え。消すときは、追越車線にいる車をその場で片づける */
@@ -3155,6 +3156,7 @@ const scene=(function(){
       ground:PM({color:lin([84,96,70]),roughness:0.95,metalness:0},'ground'),
       groundU:PM({color:lin([92,94,96]),roughness:0.95,metalness:0},'ground'),
       hedge:PM({color:lin([46,84,42]),roughness:0.9,metalness:0},'hedge'),hill:PM({color:lin([74,104,62]),roughness:0.95,metalness:0},'hill'),
+      refW:new T.MeshBasicMaterial({color:new T.Color(1.3,1.3,1.2)}),refA:new T.MeshBasicMaterial({color:new T.Color(1.6,0.8,0.15)}),sign0:null,
       lens:new T.MeshBasicMaterial({color:0xffffff}),tlamp:new T.MeshBasicMaterial({color:0xffffff}),
       tire:PM({color:lin([22,22,24]),roughness:0.85,metalness:0,nbk:0.25}),
       cglass:PM({color:lin([10,14,18]),roughness:0.05,metalness:0.2,clearcoat:1,clearcoatRoughness:0.03,nbk:0.25}),
@@ -3316,6 +3318,19 @@ const scene=(function(){
     scn.fog=new T.FogExp2(0x808080,0.0016);
     /* 自車と乗り手の影を落とすための見えない形 */
     const meS=new T.Mesh(new T.BoxGeometry(0.5,1.25,1.9),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}));meS.castShadow=true;meS.frustumCulled=false;scn.add(meS);
+    /* 案内標識：標準の描画（文字・矢印・柱まで）をそのまま1枚の絵に焼き、道路をまたぐ板として立てる。中身と位置は標準とまったく同じになる */
+    function bakeSign(g,sG){const c=document.createElement('canvas');c.width=1024;c.height=512;const S=51.2,zb=0.001,sv=[A,f,cx,hy,ctx];
+      A=1;f=S*zb;cx=(10.4+CAMX)*S;hy=(10-CH)*S;ctx=c.getContext('2d');try{drawSign(g,zb,sG);}finally{A=sv[0];f=sv[1];cx=sv[2];hy=sv[3];ctx=sv[4];}
+      const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t;}
+    const cardG=(x0,x1,y0,y1,z)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([x0,y0,-z,x1,y0,-z,x1,y1,-z,x0,y0,-z,x1,y1,-z,x0,y1,-z],3));
+      g.setAttribute('normal',new T.Float32BufferAttribute([0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1],3));g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,0,1,1,0,1],2));return g;};
+    const cardM=t=>PM({map:t,alphaTest:0.4,roughness:0.6,metalness:0,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.2});
+    function card(g,geo,t){const x=mesh(geo,cardM(t),{ns:1});x.userData.tex=t;g.add(x);return x;}
+    /* キロポスト（100mごと、中央分離帯側）：緑地に白数字 */
+    function kpTex(s){const c=document.createElement('canvas');c.width=64;c.height=96;const g=c.getContext('2d'),kp=kpAt(s).toFixed(1).split('.');g.fillStyle='rgb(10,104,58)';g.fillRect(0,0,64,96);
+      g.fillStyle='#f2f4f2';g.textAlign='center';g.textBaseline='middle';g.font='700 26px sans-serif';g.fillText(kp[0],32,24);g.font='700 44px sans-serif';g.fillText('.'+kp[1],28,66);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;return t;}
+    GEO.deli=(()=>{const s=new GB(),d=new GB(),e=new GB(),disc=(b,x,y,r)=>{const n=10;for(let i=0;i<n;i++){const a0=i/n*6.2832,a1=(i+1)/n*6.2832;b.quad([x,y,0.02],[x+r*Math.cos(a0),y+r*Math.sin(a0),0.02],[x+r*Math.cos(a1),y+r*Math.sin(a1),0.02],[x,y,0.02]);}};
+      s.box(-7.73,-7.67,0,0.9,-0.03,0.03);s.box(5.97,6.03,0.16,0.95,-0.03,0.03);disc(d,-7.7,0.95,0.055);disc(e,6.0,1.0,0.055);return {s:s.geo(),w:d.geo(),a:e.geo()};})();
     /* ---- 区画（20m）ごとの中身を、標準と同じデータから組み立てる ---- */
     const chunks=new Map(),ground=mesh(new GB().quad([-900,0,0],[900,0,0],[900,0,-L],[-900,0,-L]).geo(),MT.ground,{ns:1});
     function build(k){
@@ -3335,6 +3350,11 @@ const scene=(function(){
       /* 反対車線の向こうの壁 */
       {const r=G('railR',()=>railG(22.6,-1));add(r.w,MT.white);add(r.s,MT.steel);}
       if(k%2===0&&lampOn(k/2)&&!icAt(s0)){const lg=G('lamp',lampG);add(lg.s,MT.steel);add(lg.l,MT.lens,{ns:1});}
+      /* 案内標識・キロポスト・視線誘導標（標準と同じ位置） */
+      {const cb=Math.floor(s0/CYC)*CYC;for(const sg of SG){const sp=cb+sg.s;if(sp<s0||sp>=s0+L||sec(Math.floor(sp/4)))continue;const Rg=regAt(sp);
+          if((sg.q==='tn'&&!Rg.tn)||(sg.q==='u'&&Rg.u<0.6)||(typeof sg.q==='number'&&!Rg.rv[sg.q]))continue;card(g,cardG(-10.4,9.6,0,10,sp-s0),bakeSign(sg,sp));}
+        if(s0%100===0)card(g,cardG(5.98,6.32,1.02,1.53,0.3),kpTex(s0));
+        const m50=Math.ceil(s0/50)*50;if(m50<s0+L){const d=GEO.deli,zl=m50-s0;for(const q of [[d.s,MT.steel],[d.w,MT.refW],[d.a,MT.refA]]){const x=add(q[0],q[1],{ns:1});x.matrix.makeTranslation(0,0,-zl);x.userData.fix=1;}}}
       /* 地面（都会では高架の下、地方では盛土の下）と建物 */
       const gd=add(ground.geometry,zn===0?MT.groundU:MT.ground,{ns:1});gd.matrix.makeTranslation(0,elev,0);gd.userData.fix=1;
       if(ur>0.05){for(let sd=-1;sd<=1;sd+=2)for(let q=0;q<2;q++){const hh=hash(k*7.13+sd*3.1+q*11.7);if(hh>ur*0.95+0.1)continue;const h2=hash(k*3.77+sd+q*5.3),h3=hash(k*9.1+sd*2+q*1.9);
@@ -3369,7 +3389,7 @@ const scene=(function(){
     const rt=(w,h,ms)=>{const o={type:FT,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:!!ms,stencilBuffer:false,generateMipmaps:false},x=ms?new T.WebGLMultisampleRenderTarget(w,h,o):new T.WebGLRenderTarget(Math.max(2,w),Math.max(2,h),o);if(ms)x.samples=4;return x;};
     const pass=(m,dst)=>{fsq.material=m;R.setRenderTarget(dst||null);R.render(ps,oc);};
     {const wg=new T.Group(),tg=new GB().quad([0,0,0],[1,0,0],[1,0,-1],[0,0,-1]).geo();tg.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(12),2));
-      for(const mm of Object.values(MT).concat(FAC,[roofM]))wg.add(mesh(tg,mm));scn.add(wg);cam.projectionMatrix.makePerspective(-1,1,1,-1,0.3,6000);R.compile(scn,cam);scn.remove(wg);}
+      MT.sign0=cardM(FAC[0].map);for(const mm of Object.values(MT).concat(FAC,[roofM]))wg.add(mesh(tg,mm));scn.add(wg);cam.projectionMatrix.makePerspective(-1,1,1,-1,0.3,6000);R.compile(scn,cam);scn.remove(wg);}
     const B3=new Float32Array(NB),B3y=new Float32Array(NB),P=new T.Matrix4(),RZ=new T.Matrix4(),tmpC=new T.Color(),sunDir=new T.Vector3(),sv=new T.Vector3();
     return {render(o){
       if(w0!==W||h0!==H){w0=W;h0=H;R.setSize(W,H,false);if(RTs){RTs.dispose();Dn.concat(Up).forEach(x=>x.dispose());}
@@ -3380,7 +3400,7 @@ const scene=(function(){
       const bx=z=>{if(z<=0)return 0;const t=z/DZ,i=Math.min(NB-2,t|0);return B3[i]+(B3[i+1]-B3[i])*(t-i);},by=z=>{if(z<=0)return 0;const t=z/DZ,i=Math.min(NB-2,t|0);return B3y[i]+(B3y[i+1]-B3y[i])*(t-i);};
       /* 区画の出し入れと配置 */
       const k0=Math.floor(pos/L)-1,k1=k0+34;
-      for(const [k,g] of chunks)if(k<k0||k>k1){scn.remove(g);g.traverse(x=>{if(x.userData.own)x.geometry.dispose();});chunks.delete(k);}
+      for(const [k,g] of chunks)if(k<k0||k>k1){scn.remove(g);g.traverse(x=>{if(x.userData.own)x.geometry.dispose();if(x.userData.tex){x.userData.tex.dispose();x.material.dispose();x.geometry.dispose();}});chunks.delete(k);}
       let built=0;for(let k=k0;k<=k1;k++){let g=chunks.get(k);if(!g){if(built>=(chunks.size<24?40:2)&&k>k0+3)continue;g=build(k);scn.add(g);chunks.set(k,g);built++;}
         const z0=k*L-pos,x0=bx(z0),y0=by(z0),dx=(bx(z0+L)-x0)/L,dy=(by(z0+L)-y0)/L;
         g.matrix.set(1,0,-dx,x0, 0,1,-dy,y0, dx,0,1,-z0, 0,0,0,1);g.matrixWorldNeedsUpdate=true;
