@@ -3473,7 +3473,8 @@ const scene=(function(){
       for(const x of [-3.5,0,3.5]){s.box(x-0.62,x+0.62,4.72,5.95,-0.02,0.1);b.box(x+0.85,x+1.4,5.3,5.92,-0.3,0.5);b.box(x-1.35,x-0.9,5.42,5.92,-0.2,0.4);}
       return {s:s.geo(),b:b.geo()};})();
     GEO.phone=(()=>{const b=new GB();b.box(-0.3,0.3,0.35,1.55,-0.22,0.22);b.box(-0.05,0.05,0,0.35,-0.05,0.05);return b.geo();})();
-    const orbAt=k=>{const c=cyc(k*L);return c===5600&&!sec(k*5)&&zone(k*L)!==0;},brAt=k=>{const zn=zone(k*L),cb=cyc(k*L);return zn!==0&&(k%37)===19&&!(cb>4900&&cb<5800)&&!sec(k*5)&&!sec(k*5+10)&&!icAt(k*L)&&tollK(k*L)<1.001&&!river(k*L);};
+    const orbAt=k=>{const c=cyc(k*L);return c===5600&&!sec(k*5)&&zone(k*L)!==0;},sgBehind=cb=>{for(const q of SG){const d=((q.s-cb)%CYC+CYC)%CYC;if(d<280||d>CYC-30)return true;}return false;},      /* この先 280m 以内に案内標識があるか（陸橋が標識を隠さないようにする） */
+      brAt=k=>{const zn=zone(k*L),cb=cyc(k*L);return zn!==0&&(k%37)===19&&!(cb>4320&&cb<5800)&&!sgBehind(cb)&&!sec(k*5)&&!sec(k*5+10)&&!icAt(k*L)&&tollK(k*L)<1.001&&!river(k*L);};
     /* 非常駐車帯：約500mごとに左の路肩が1車線ぶん広がる（前後20mずつですりつける）。非常電話と標識を置く */
     const bayOf=k=>{const r=((k%25)+25)%25;if(r<11||r>14)return null;for(let q=k-r+10;q<=k-r+15;q++)if(sec(q*5)||icAt(q*L+10)||tollK(q*L)>1.001||river(q*L))return null;return r===11?[0,-3.2]:r===14?[-3.2,0]:[-3.2,-3.2];};
     /* 案内標識：標準の描画（文字・矢印・柱まで）をそのまま1枚の絵に焼き、道路をまたぐ板として立てる。中身と位置は標準とまったく同じになる */
