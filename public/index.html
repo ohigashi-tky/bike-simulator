@@ -114,6 +114,22 @@ button,select{font-family:inherit;color:inherit}
 .tog{margin-left:auto;display:flex;align-items:center;gap:8px;min-height:28px;padding:2px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);
   font-size:11.5px;color:var(--dim);cursor:pointer}
 .tog b{min-width:3em;text-align:center}
+/* 設定：歯車のボタンと、選んで OK で反映する画面 */
+#btnSet{min-width:44px;min-height:36px;padding:2px 10px;justify-content:center;color:var(--ink)}
+#btnSet svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7}
+.set{width:min(92vw,380px);padding:0;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.set::backdrop{background:rgba(0,0,0,.55)}
+.set-hd{display:flex;align-items:center;justify-content:space-between;padding:12px 10px 4px 18px}
+.set-hd h2{margin:0;font-size:16px;font-weight:700;letter-spacing:.04em}
+.set-x{width:42px;height:42px;border:0;border-radius:10px;background:none;color:var(--dim);cursor:pointer;display:grid;place-items:center}
+.set-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.set-row{display:grid;gap:6px;padding:8px 18px}
+.set-row>span{font-size:12px;color:var(--dim);letter-spacing:.06em}
+.set-row .seg button{min-height:44px}
+.seg.seg3{grid-template-columns:1fr 1fr 1fr}
+.set-ft{display:flex;justify-content:center;padding:14px 18px 18px}
+.set-ok{min-width:168px;min-height:46px;border:0;border-radius:12px;background:var(--amber);color:#15120a;font-weight:700;font-size:15px;letter-spacing:.06em;cursor:pointer}
+.set-ok:active{transform:translateY(1px)}
 /* 初回だけの操作案内：押す場所を囲む枠と、ひとことの吹き出し。操作のじゃまをしないよう、触っても反応しない */
 .tut-box,.tut-sub,.tut-msg{position:fixed;z-index:50;pointer-events:none}
 .tut-box{border:3px solid var(--amber);border-radius:16px;box-shadow:0 0 0 3px rgba(255,179,38,.25),0 0 18px rgba(255,179,38,.55);animation:tutp 1.1s ease-in-out infinite}
@@ -318,10 +334,16 @@ td{font-variant-numeric:tabular-nums}
       <button type="button" id="exRace" data-ex="race" aria-pressed="false">社外マフラー</button>
     </div>
     <div class="under"><span>0–100km/h <b id="zh">—</b></span><span>0–400m <b id="zq">—</b></span>
-      <button type="button" class="tog" id="btnFast" aria-pressed="true">追越し車線の車<b>表示</b></button>
-      <button type="button" class="tog" id="btnGfx" aria-pressed="false">グラフィック<b>標準</b></button>
-      <button type="button" class="tog" id="btnFps" aria-pressed="true">フレームレート<b>60fps</b></button></div>
+      <button type="button" class="tog" id="btnSet" aria-label="設定" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.07 9.81 L21.86 10.31 L21.86 13.69 L19.07 14.19 L18.55 15.45 L20.17 17.77 L17.77 20.17 L15.45 18.55 L14.19 19.07 L13.69 21.86 L10.31 21.86 L9.81 19.07 L8.55 18.55 L6.23 20.17 L3.83 17.77 L5.45 15.45 L4.93 14.19 L2.14 13.69 L2.14 10.31 L4.93 9.81 L5.45 8.55 L3.83 6.23 L6.23 3.83 L8.55 5.45 L9.81 4.93 L10.31 2.14 L13.69 2.14 L14.19 4.93 L15.45 5.45 L17.77 3.83 L20.17 6.23 L18.55 8.55 Z" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.1"/></svg></button></div>
   </section>
+
+  <dialog id="dlgSet" class="set" aria-labelledby="setT"><div class="set-in">
+    <div class="set-hd"><h2 id="setT">設定</h2><button type="button" class="set-x" id="setX" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="set-row" id="rowGfx"><span>グラフィック</span><div class="seg seg3" role="group" aria-label="グラフィック" data-k="gfx"><button type="button" data-v="0">低</button><button type="button" data-v="1">標準</button><button type="button" data-v="2">高</button></div></div>
+    <div class="set-row"><span>フレームレート</span><div class="seg" role="group" aria-label="フレームレート" data-k="fps"><button type="button" data-v="60">60fps</button><button type="button" data-v="30">30fps</button></div></div>
+    <div class="set-row"><span>追越し車線の車</span><div class="seg" role="group" aria-label="追越し車線の車" data-k="fast"><button type="button" data-v="1">表示</button><button type="button" data-v="0">非表示</button></div></div>
+    <div class="set-ft"><button type="button" class="set-ok" id="setOK">OK</button></div>
+  </div></dialog>
 
   <details>
     <summary>スペック</summary>
@@ -3097,6 +3119,7 @@ const scene=(function(){
   /* 料金所（高画質のときだけ）：道のり一巡の最初（大阪・吹田）の 300m 地点にある本線料金所。走り出してすぐ通る。
      手前 220m から車線が扇形に広がり（車線の間隔が1.5倍、左に一般レーンが増える）、ゲートを抜けて 200m で元の3車線へ戻る。
      ETCレーンは徐行で通るので（ここでは 30km/h）、速すぎるときは自動で減速し、近づくとバーが開く */
+  let eco=false;      /* 画質「標準」：高画質と同じ絵作りのまま、描画の手間を減らす（描画命令をまとめる・輪郭のなめらかさ処理を軽くする） */
   const TG=300;
   function tollD(s){const Lp=CYC*NR;let d=((TG-s)%Lp+Lp)%Lp;if(d>Lp/2)d-=Lp;return d>-420&&d<760?d:null;}      /* 料金所までの距離（手前が正）。遠ければ null */
   function tollK(s){const d=tollD(s);return d===null?1:1+0.5*(1-ss(60,220,d))*(1-ss(40,200,-d));}
@@ -3574,8 +3597,8 @@ const scene=(function(){
         +'b.rgb=b.rgb*(uCkA+uLc*dl+uLampC*(0.35+0.65*dt2))+b.a*(uLc*sp*0.10+uLampC*pow(dt2,20.)*0.06);}'
         +'c=b.rgb+c*(1.-b.a);c+=vec3(1.,0.2,0.14)*uFl;float g=fract(sin(dot(gl_FragCoord.xy+uT*61.7,vec2(12.9898,78.233)))*43758.5453)-0.5;gl_FragColor=vec4(c+g*0.003,1.);}');
     const tB=new T.CanvasTexture(cvB);tB.magFilter=T.LinearFilter;tB.minFilter=T.LinearMipmapLinearFilter;tB.generateMipmaps=true;tB.premultiplyAlpha=true;
-    let RTs=null,Dn=[],Up=[],w0=0,h0=0;
-    const rt=(w,h,ms)=>{const o={type:FT,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:!!ms,stencilBuffer:false,generateMipmaps:false},x=ms?new T.WebGLMultisampleRenderTarget(w,h,o):new T.WebGLRenderTarget(Math.max(2,w),Math.max(2,h),o);if(ms)x.samples=4;return x;};
+    let RTs=null,Dn=[],Up=[],w0=0,h0=0,e0=false;
+    const rt=(w,h,ms)=>{const o={type:FT,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:!!ms,stencilBuffer:false,generateMipmaps:false},x=ms?new T.WebGLMultisampleRenderTarget(w,h,o):new T.WebGLRenderTarget(Math.max(2,w),Math.max(2,h),o);if(ms)x.samples=eco?2:4;return x;};
     const pass=(m,dst)=>{fsq.material=m;R.setRenderTarget(dst||null);R.render(ps,oc);};
     {const wg=new T.Group(),tg=new GB().quad([0,0,0],[1,0,0],[1,0,-1],[0,0,-1]).geo(),ad=(ge,mt)=>{if(ge&&ge.attributes.position.count)wg.add(mesh(ge,mt));};tg.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(12),2));
       MT.sign0=cardM(FAC[0].map);MT.paint0=PM({color:lin([120,120,120]),roughness:0.42,metalness:0.55,clearcoat:1,clearcoatRoughness:0.08,nbk:0.25});for(const mm of Object.values(MT).concat(FAC,HW,HR,[roofM]))wg.add(mesh(tg,mm));
@@ -3587,7 +3610,23 @@ const scene=(function(){
       CG.forEach(cg=>{for(const kk in cg)ad(cg[kk],MT.tire);});
       scn.add(wg);cam.projectionMatrix.makePerspective(-1,1,1,-1,0.3,6000);R.compile(scn,cam);const wr=new T.WebGLRenderTarget(8,8);R.setRenderTarget(wr);R.render(scn,cam);R.setRenderTarget(null);wr.dispose();scn.remove(wg);}
     const B3=new Float32Array(NB),B3y=new Float32Array(NB),P=new T.Matrix4(),RZ=new T.Matrix4(),tmpC=new T.Color(),sunDir=new T.Vector3(),sv=new T.Vector3();
+    /* 区画の中で、同じ素材の形を1つにまとめる（絵は同じで、描画命令だけが減る）。動くもの（料金所のバー）、個別の絵を持つ標識、半透明の板はそのまま残す */
+    function mergeChunk(g){
+      if(g.userData.toll)return;const B=new Map(),gone=[],V=new T.Vector3(),NM=new T.Matrix3();
+      for(const x of g.children){if(!x.isMesh||x.userData.tex||!x.visible||x.renderOrder!==0)continue;const ge=x.geometry,pa=ge.attributes.position,na=ge.attributes.normal,ua=ge.attributes.uv,ix=ge.index;if(!pa||!na||!pa.count)continue;
+        const arr=Array.isArray(x.material),mats=arr?x.material:[x.material];if(mats.some(q=>q.transparent))continue;
+        const grp=arr?ge.groups:[{start:0,count:ix?ix.count:pa.count,materialIndex:0}],flip=x.matrix.determinant()<0;NM.getNormalMatrix(x.matrix);
+        for(const q of grp){const mt=mats[q.materialIndex],key=mt.uuid+(x.castShadow?'s':'n')+(x.receiveShadow?'r':'n');let b=B.get(key);
+          if(!b){b={m:mt,cs:x.castShadow,rs:x.receiveShadow,p:[],n:[],u:[],uv:!!(mt.map||mt.emissiveMap)};B.set(key,b);}
+          for(let t=q.start;t+2<q.start+q.count;t+=3)for(let j=0;j<3;j++){const i=t+(flip?2-j:j),vi=ix?ix.getX(i):i;V.fromBufferAttribute(pa,vi).applyMatrix4(x.matrix);b.p.push(V.x,V.y,V.z);
+            V.fromBufferAttribute(na,vi).applyMatrix3(NM).normalize();b.n.push(V.x,V.y,V.z);if(b.uv){if(ua)b.u.push(ua.getX(vi),ua.getY(vi));else b.u.push(0,0);}}}
+        gone.push(x);}
+      for(const x of gone){g.remove(x);if(x.userData.own)x.geometry.dispose();}
+      for(const b of B.values()){const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(b.p,3));ge.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));if(b.uv)ge.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));
+        const x=mesh(ge,b.m,b.cs?null:{ns:1});x.receiveShadow=b.rs;x.userData.own=1;g.add(x);}
+    }
     return {render(o){
+      if(e0!==eco){e0=eco;w0=0;for(const [k,g] of chunks){scn.remove(g);if(g.userData.toll)tollBars=[];g.traverse(x=>{if(x.userData.own)x.geometry.dispose();if(x.userData.tex){x.userData.tex.dispose();x.material.dispose();x.geometry.dispose();}});}chunks.clear();}      /* 画質を切り替えたら、区画と描画先を作り直す */
       if(w0!==W||h0!==H){w0=W;h0=H;R.setSize(W,H,false);if(RTs){RTs.dispose();Dn.concat(Up).forEach(x=>x.dispose());}
         RTs=rt(W,H,1);Dn=[1,2,3,4,5].map(i=>rt(W>>i,H>>i));Up=[1,2,3,4].map(i=>rt(W>>i,H>>i));}
       const E=g3E,dt=o.dt;
@@ -3597,7 +3636,7 @@ const scene=(function(){
       /* 区画の出し入れと配置 */
       const k0=Math.floor(pos/L)-1,k1=k0+34;
       for(const [k,g] of chunks)if(k<k0||k>k1){scn.remove(g);if(g.userData.toll)tollBars=[];g.traverse(x=>{if(x.userData.own)x.geometry.dispose();if(x.userData.tex){x.userData.tex.dispose();x.material.dispose();x.geometry.dispose();}});chunks.delete(k);}
-      let built=0;for(let k=k0;k<=k1;k++){let g=chunks.get(k);if(!g){if(built>=(chunks.size<24?40:2)&&k>k0+3)continue;g=build(k);scn.add(g);chunks.set(k,g);built++;}
+      let built=0;for(let k=k0;k<=k1;k++){let g=chunks.get(k);if(!g){if(built>=(chunks.size<24?40:2)&&k>k0+3)continue;g=build(k);if(eco)mergeChunk(g);scn.add(g);chunks.set(k,g);built++;}
         const z0=k*L-pos,x0=bx(z0),y0=by(z0),dx=(bx(z0+L)-x0)/L,dy=(by(z0+L)-y0)/L;
         g.matrix.set(1,0,-dx,x0, 0,1,-dy,y0, dx,0,1,-z0, 0,0,0,1);g.matrixWorldNeedsUpdate=true;
         {const cs=z0<280;if(g.userData.cs!==cs){g.userData.cs=cs;g.traverse(x=>{if(x.isMesh){if(x.userData.c0===undefined)x.userData.c0=x.castShadow;x.castShadow=cs&&x.userData.c0;}});}}      /* 影を落とすのは、影の届く範囲に入る近くの区画だけ */
@@ -3662,7 +3701,7 @@ const scene=(function(){
     gfxApply();return gfxWant;
   }
   function setFast(on){fastOn=!!on;if(!fastOn)for(const c of cars)if(c.fast&&!c.off&&(c.fs<3||c.fs===5)){c.off=true;c.z=1e6;c.lane=-9;c.blk=0;}}
-  return {draw:draw,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead})};
+  return {draw:draw,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setEco:v=>{eco=!!v;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead})};
 })();
 
 /* ---------- 描画 ---------- */
@@ -3737,14 +3776,22 @@ function timers(dt){
     if((z.h&&z.q)||z.t>45)z.run=false;
   }
 }
-/* 追越車線の車の表示・非表示（選んだ状態はこのブラウザに覚えておく） */
-{const bf=$('btnFast');let on=true;try{on=localStorage.getItem('fastCars')!=='0';}catch(e){}
- const put=()=>{bf.setAttribute('aria-pressed',on);bf.querySelector('b').textContent=on?'表示':'非表示';scene.setFast(on);};
- bf.addEventListener('click',()=>{on=!on;try{localStorage.setItem('fastCars',on?'1':'0');}catch(e){}put();});put();}
-/* グラフィックの切り替え：標準（これまでの描画）と高画質（GPU で仕上げる）。選んだ側を覚えておく。GPU が使えない端末ではボタンを出さない */
-{const bg=$('btnGfx');let on=true;try{on=localStorage.getItem('gfx2')!=='0';}catch(e){}      /* 初期値は高画質。標準を選んだときだけ、それを覚えておく */
- const put=()=>{on=scene.setGfx(on);bg.setAttribute('aria-pressed',on);bg.querySelector('b').textContent=on?'高画質':'標準';};
- if(!scene.gfxOK())bg.hidden=true;else{bg.addEventListener('click',()=>{on=!on;put();try{localStorage.setItem('gfx2',on?'1':'0');}catch(e){}});addEventListener('gfxlost',()=>{on=false;put();});put();}}
+/* 設定：歯車のボタンで開き、中で選んで OK を押すと反映する。× や外側のタップ、Esc では何も変えずに閉じる。選んだ内容はこのブラウザに覚えておく。
+   グラフィック＝低（軽い平面の描画）／標準（高と同じ絵作りのまま、描画の手間を減らしたもの）／高（初期値。いちばん手をかけた描画）。GPU が使えない端末では低だけになるので項目を出さない。
+   フレームレート＝60fps（初期値）／30fps（1コマおきに描く）、追越し車線の車＝表示／非表示 */
+let fps30=false;
+{const dlg=$('dlgSet'),rd=(k,dv)=>{try{const v=localStorage.getItem(k);return v===null?dv:v;}catch(e){return dv;}},wr=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+ const g0=rd('gfx3',rd('gfx2','1')==='0'?'0':'2'),ST={fast:rd('fastCars','1')!=='0',gfx:scene.gfxOK()?(g0==='0'?0:g0==='1'?1:2):0,fps:rd('fps','60')==='30'?30:60},KEY={fast:'fastCars',gfx:'gfx3',fps:'fps'};
+ const act={fast:()=>scene.setFast(ST.fast),gfx:()=>{scene.setEco(ST.gfx===1);if(!scene.setGfx(ST.gfx>0))ST.gfx=0;},fps:()=>{fps30=ST.fps===30;scene.setSlow(fps30?0.047:0.03);}};
+ let pend=null;const segs=[...dlg.querySelectorAll('.seg')],show=()=>segs.forEach(s=>{const v=String(+pend[s.dataset.k]);[...s.children].forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===v)));});
+ segs.forEach(s=>s.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const k=s.dataset.k;pend[k]=k==='fast'?x.dataset.v==='1':+x.dataset.v;show();}));
+ if(!scene.gfxOK())$('rowGfx').hidden=true;
+ const close=()=>{if(dlg.close)dlg.close();else dlg.removeAttribute('open');};
+ $('btnSet').addEventListener('click',()=>{pend=Object.assign({},ST);show();if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');});
+ $('setX').addEventListener('click',close);dlg.addEventListener('click',e=>{if(e.target===dlg)close();});
+ $('setOK').addEventListener('click',()=>{for(const k in KEY)if(pend[k]!==ST[k]){ST[k]=pend[k];wr(KEY[k],String(+ST[k]));act[k]();}close();});
+ addEventListener('gfxlost',()=>{ST.gfx=0;scene.setGfx(false);});
+ act.fast();act.gfx();act.fps();}
 /* 初回だけの操作案内：始動 → 1速 → アクセル → 走り出したら終わり。車両の状態を見て進むので、キーボードで操作しても同じように進む */
 let tutTick=null;
 {let done=false;try{done=localStorage.getItem('tut1')==='1';}catch(e){}
@@ -3771,11 +3818,6 @@ let tutTick=null;
     msg.style.left=x+'px';msg.style.top=y+'px';
   };
  }}
-/* フレームレートの切り替え：60fps（初期値）と 30fps。30fps は1コマおきに描く。選んだ側を覚えておく */
-let fps30=false;
-{const bp=$('btnFps');try{fps30=localStorage.getItem('fps')==='30';}catch(e){}
- const put=()=>{bp.setAttribute('aria-pressed',!fps30);bp.querySelector('b').textContent=fps30?'30fps':'60fps';scene.setSlow(fps30?0.047:0.03);};
- bp.addEventListener('click',()=>{fps30=!fps30;try{localStorage.setItem('fps',fps30?'30':'60');}catch(e){}put();});put();}
 let last=performance.now(),emgOn=false;
 function frame(now){
   if(fps30&&now-last<28){requestAnimationFrame(frame);return;}      /* 30fps：前のコマから 1/30 秒たつまで描かない */
