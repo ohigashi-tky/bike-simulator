@@ -3565,15 +3565,15 @@ const scene=(function(){
       /* 沿道の景色を、街の大きさ（ur）と土地の使われ方で作り分ける
          都会（ur>0.7）：中高層のビルが並ぶ／郊外（0.22〜0.7）：2階建ての住宅、低層の集合住宅、倉庫、庭木
          田園（〜0.22）：田畑（あぜで区切られた区画）に農家と木立がまばら／山あい：両側から斜面が立ち上がる */
-      const fl=fldAt(s0+10),hlv=regMix(s0,'hl'),mtn=zn===2||(zn===1&&hlv>0.75&&ur<0.3),rn=i=>hash(k*12.9898+i*78.233);
+      const dn=lite?0:eco?1:2,fl=fldAt(s0+10),hlv=regMix(s0,'hl'),mtn=zn===2||(zn===1&&hlv>0.75&&ur<0.3),rn=i=>hash(k*12.9898+i*78.233);
       const gd=add(ground.geometry,zn===0?MT.groundU:(fl==='paddy'||(ur<0.22&&!mtn))?MT.paddy:MT.ground,{ns:1});gd.matrix.makeTranslation(0,elev,0);gd.userData.fix=1;
       if(mtn&&!ic&&!tk)terrain(g,s0,zn===2?11.5:70);
       for(let sd=-1;sd<=1;sd+=2){if((ic||tk)&&sd<0)continue;const base=sd<0?15:29;
-        if(ur>0.7){for(let q=0;q<2;q++){if(lite&&(q?(k&1):((k%3+3)%3===2)))continue;      /* 低：手前の列は3区画に2つ、奥の列は1つおきに間引く */
+        if(ur>0.7){for(let q=0;q<2;q++){if(rn(40+sd*1.7+q*3.3)>(q?[0.22,0.33,0.5]:[0.36,0.5,0.66])[dn])continue;      /* ビルはひしめき合わない程度に間を空ける。画質が下がるほどまばらに（手前の列：高66%・中50%・低36%、奥の列：50%・33%・22%） */
             const hh=rn(sd*3.1+q*11.7);if(hh>ur*0.95+0.1)continue;const h2=rn(1+sd+q*5.3),h3=rn(2+sd*2+q*1.9);
             const wd=12+26*h2,dp=10+9*h3,h=(7+ur*ur*(10+62*h3*h3*h3))*(q?1.5:1),xn=sd<0?-(17+q*36+22*h2):30+q*36+22*h2,z0=q*1+h2*(L-dp-1);
             g.add(bldg(sd<0?xn-wd:xn,sd<0?xn:xn+wd,z0,z0+dp,elev,h-elev,((hh*977)|0)%8));}}
-        else if(ur>0.22&&!mtn){const nb0=2+((ur*5)|0),nb=lite?Math.ceil(nb0*0.55):nb0;for(let q=0;q<nb;q++){      /* 低：家や倉庫はおよそ半分に */
+        else if(ur>0.22&&!mtn){const nb0=2+((ur*5)|0),nb=Math.ceil(nb0*[0.28,0.4,0.55][dn]);for(let q=0;q<nb;q++){      /* 家や倉庫も同じく、高で元の約半分、中・低でさらに減らす */
             const r1=rn(q*3+sd*0.7),r2=rn(q*3+1+sd*0.7),r3=rn(q*3+2+sd*0.7),lat=sd*(base+5+r2*r2*110),zz=3+r3*(L-6),i=(r1*997)|0;
             if(r1<0.09&&Math.abs(lat)>40){const w=24+20*r2,d=14+6*r3;put(g,GEO.ubox,MT.whm,lat,elev,zz,w,8+3*r3,d,0);}
             else if(r1<0.2){const w=14+16*r2,d=9+3*r3,h=9+9*r3,x0=sd<0?lat-w:lat;g.add(bldg(x0,x0+w,Math.min(zz,L-d),Math.min(zz,L-d)+d,elev,h,(i%4)+4));}
