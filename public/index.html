@@ -3317,16 +3317,38 @@ const scene=(function(){
       for(let j=0;j<=NZ2;j++)for(let i=0;i<NX;i++){const a2=j*(NX+1)+i,b2=a2+1,c2=a2+NX+1,d2=c2+1;hi.push(a2,b2,c2,b2,d2,c2);}
       const hg=new T.BufferGeometry();hg.setAttribute('position',new T.Float32BufferAttribute(hp,3));hg.setIndex(hi);hg.computeVertexNormals();
       return {c:c.geo(),h:hg};}
-    /* 建物：箱に、窓の並んだ壁面の絵を貼る。夜は窓のいくつかが灯る */
-    const FAC=[];for(let vv=0;vv<8;vv++){const v=vv%4,mk=(lit)=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),base=[[186,182,170],[142,150,158],[204,196,180],[112,120,130],[168,132,110],[226,226,220],[150,146,138],[196,170,140]][vv];
-        g.fillStyle=lit?'#000':'rgb('+base+')';g.fillRect(0,0,256,256);let sd=vv*97+5;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
-        const nx=v===1?4:8,ny=8,cw=256/nx,ch=256/ny;
-        for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=i*cw+cw*(v===1?0.06:0.18),y=j*ch+ch*0.22,w=cw*(v===1?0.88:0.64),h=ch*(v===3?0.62:0.5),r=rnd();
-          if(lit){if(r<0.19){g.fillStyle=r<0.2?'rgb(255,214,150)':'rgb(214,232,255)';g.globalAlpha=0.5+0.5*rnd();g.fillRect(x,y,w,h);g.globalAlpha=1;}}
-          else{const k=0.16+0.2*rnd();g.fillStyle='rgb('+(60*k|0)+','+(86*k|0)+','+(110*k|0)+')';g.fillRect(x,y,w,h);g.fillStyle='rgba(255,255,255,0.10)';g.fillRect(x,y,w,h*0.35);g.fillStyle='rgba(0,0,0,0.25)';g.fillRect(x,y+h,w,ch*0.05);}}
-        if(!lit){for(let i=0;i<500;i++){g.fillStyle='rgba(0,0,0,'+(0.05*rnd()).toFixed(3)+')';g.fillRect(rnd()*256,rnd()*256,2+rnd()*30,1+rnd()*3);}}
-        const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=R.capabilities.getMaxAnisotropy();return t;};
-      FAC.push(PM({map:mk(false),emissiveMap:mk(true),emissive:0xffffff,emissiveIntensity:0,roughness:0.55,metalness:0.1}));}
+    /* 建物の壁面：実際の街でよく見る8つの様式を描き分ける（1枚＝幅14m×高さ24m＝8階ぶん）。
+       0 窓が1つずつ並ぶ壁／1 横連窓のオフィス／2 ガラスのカーテンウォール／3 縦の柱が並ぶ壁／4 ベランダの並ぶマンション／5 れんがタイルの壁／6 白いパネルに四角い窓／7 黒いパネルに不ぞろいの窓。
+       side は妻側（道と直角の面）用：窓のほとんどない壁に、階段室の小窓・目地・雨どい。夜は窓の一部（妻側は階段室）が灯る */
+    const FACB=[[190,184,170],[152,158,164],[112,138,158],[98,102,110],[228,226,218],[158,108,88],[236,236,232],[88,92,98],[250,250,250]];
+    const mkF=(vv,lit,side)=>{const c=document.createElement('canvas');c.width=256;c.height=512;const g=c.getContext('2d'),B=FACB[vv];let sd=vv*97+5+(side?31:0);const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+      const sh=k=>'rgb('+(B[0]*k|0)+','+(B[1]*k|0)+','+(B[2]*k|0)+')';g.fillStyle=lit?'#000':sh(1);g.fillRect(0,0,256,512);
+      const win=(x,y,w,h,p)=>{const r=rnd();if(lit){if(r<p){g.fillStyle=rnd()<0.75?'rgb(255,216,156)':'rgb(214,232,255)';g.globalAlpha=0.45+0.55*rnd();g.fillRect(x,y,w,h);g.globalAlpha=1;}return;}
+        const k=vv===2?0.78+0.22*r:0.5+0.5*r,G=vv===2?[150,184,212,82,112,142]:[58,84,108,22,32,44],gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,'rgb('+(G[0]*k|0)+','+(G[1]*k|0)+','+(G[2]*k|0)+')');gr.addColorStop(1,'rgb('+(G[3]*k|0)+','+(G[4]*k|0)+','+(G[5]*k|0)+')');g.fillStyle=gr;g.fillRect(x,y,w,h);
+        if(r>(vv===2?0.9:0.7)){g.fillStyle='rgba(226,222,208,0.55)';g.fillRect(x,y,w,h*(0.25+0.5*rnd()));}g.fillStyle='rgba(0,0,0,0.3)';g.fillRect(x,y+h,w,2);g.fillStyle='rgba(255,255,255,0.16)';g.fillRect(x,y-2,w,2);};
+      if(side){if(!lit){for(let y=0;y<512;y+=64)for(let x=0;x<256;x+=64){const q=rnd();g.fillStyle=q<0.5?'rgba(0,0,0,'+(0.07*q).toFixed(3)+')':'rgba(255,255,255,'+(0.07*(q-0.5)).toFixed(3)+')';g.fillRect(x,y,64,64);}g.strokeStyle='rgba(0,0,0,0.24)';g.lineWidth=2;for(let x=64;x<256;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x,512);g.stroke();}for(let y=0;y<512;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(256,y);g.stroke();}g.fillStyle='rgba(0,0,0,0.4)';g.fillRect(38,0,3,512);g.fillStyle='rgba(255,255,255,0.14)';g.fillRect(41,0,1.5,512);
+          for(let i=0;i<5;i++){const x=rnd()*256,gr=g.createLinearGradient(0,0,0,300);gr.addColorStop(0,'rgba(0,0,0,0.14)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x,0,3+rnd()*7,200+rnd()*200);}}
+        for(let f=0;f<8;f++)win(196,f*64+18,22,30,0.7);}
+      else for(let f=0;f<8;f++){const y=f*64;
+        if(vv===0)for(let i=0;i<4;i++)win(14+i*62,y+16,36,34,0.2);
+        else if(vv===1){if(!lit){g.fillStyle=sh(0.9);g.fillRect(0,y+46,256,4);}for(let i=0;i<8;i++)win(i*32+1,y+14,30,30,0.22);}
+        else if(vv===2){for(let i=0;i<8;i++)win(i*32+1,y+12,30,50,0.16);if(!lit){g.fillStyle=sh(0.62);g.fillRect(0,y,256,11);g.fillStyle='rgba(255,255,255,0.10)';g.fillRect(0,y+11,256,1.5);}}
+        else if(vv===3){for(let i=0;i<8;i++)win(i*32+12,y+8,20,50,0.18);if(!lit){g.fillStyle=sh(1.12);for(let i=0;i<8;i++)g.fillRect(i*32,y,3,64);}}
+        else if(vv===4){for(let u=0;u<2;u++){win(u*128+8,y+6,52,36,0.3);win(u*128+68,y+6,52,36,0.3);}if(!lit){g.fillStyle=sh(1.04);g.fillRect(0,y+42,256,20);g.fillStyle='rgba(0,0,0,0.16)';for(let x=4;x<256;x+=7)g.fillRect(x,y+44,1.5,15);g.fillStyle='rgba(0,0,0,0.28)';g.fillRect(0,y+62,256,2);g.fillStyle=sh(0.96);g.fillRect(0,y,4,42);g.fillRect(126,y,4,42);}}
+        else if(vv===5){if(!lit){g.fillStyle='rgba(0,0,0,0.10)';for(let yy=y;yy<y+64;yy+=8)g.fillRect(0,yy,256,1);}for(const x of [22,54,150,182]){win(x,y+14,24,38,0.22);if(!lit){g.fillStyle='rgba(236,232,222,0.9)';g.fillRect(x-2,y+10,28,4);}}}
+        else if(vv===6){if(!lit){g.strokeStyle='rgba(0,0,0,0.10)';g.lineWidth=1.5;g.strokeRect(0,y,128,64);g.strokeRect(128,y,128,64);}for(const x of [24,112,200])win(x,y+16,30,30,0.18);}
+        else{let x=4;while(x<236){const w=18+((rnd()*5)|0)*14;if(rnd()<0.72)win(x,y+18,Math.min(w,250-x),26,0.2);x+=w+8;}if(!lit){g.fillStyle='rgba(255,255,255,0.05)';g.fillRect(0,y,256,1.5);}}}
+      if(!lit)for(let i=0;i<380;i++){g.fillStyle='rgba(0,0,0,'+(0.045*rnd()).toFixed(3)+')';g.fillRect(rnd()*256,rnd()*512,2+rnd()*30,1+rnd()*3);}
+      const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=R.capabilities.getMaxAnisotropy();return t;};
+    const FAC=[],FACS=[];for(let vv=0;vv<8;vv++){FAC.push(PM({map:mkF(vv,false,false),emissiveMap:mkF(vv,true,false),emissive:0xffffff,emissiveIntensity:0,vertexColors:true,roughness:vv===2?0.16:vv===7?0.3:0.6,metalness:vv===2?0.45:0.1}));
+}
+    FACS.push(PM({map:mkF(8,false,true),emissiveMap:mkF(8,true,true),emissive:0xffffff,emissiveIntensity:0,vertexColors:true,roughness:0.7,metalness:0.05}));      /* 妻側は白地の1枚を全様式で共用し、色は建物ごとの頂点色で付ける（描画回数を増やさない） */
+    /* 外階段：鉄骨の折り返し階段。1枚＝2階ぶん（6m） */
+    {const c=document.createElement('canvas');c.width=64;c.height=128;const q=c.getContext('2d');q.fillStyle='rgb(52,54,58)';q.fillRect(0,0,64,128);q.strokeStyle='rgb(176,180,184)';q.lineCap='butt';
+      q.lineWidth=7;q.beginPath();q.moveTo(8,124);q.lineTo(56,64);q.lineTo(8,4);q.stroke();q.lineWidth=2;q.strokeStyle='rgb(206,208,210)';q.beginPath();q.moveTo(8,106);q.lineTo(56,46);q.moveTo(56,110);q.lineTo(8,50);q.stroke();
+      q.fillStyle='rgb(190,192,196)';q.fillRect(0,60,64,5);q.fillRect(0,123,64,5);q.fillRect(0,0,4,128);q.fillRect(60,0,4,128);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=4;MT.stair=PM({map:t,roughness:0.6,metalness:0.4});}
+    function stairB(g,x,z0,yb,h){const ge=new T.BoxGeometry(2.6,h,1.3),uv=ge.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*h/6);ge.translate(x,yb+h/2,-(z0-0.65));const s=mesh(ge,MT.stair,{ns:1});s.userData.own=1;g.add(s);}
+
     MT.net=PM({color:lin([40,120,70]),roughness:0.9,metalness:0,transparent:true,opacity:0.3,side:T.DoubleSide,depthWrite:false});
     /* 看板の絵柄：色の帯、絵（どんぶり・温泉マーク・魚・家・車など）、大きな文字、小さな添え書きを組み合わせて、沿道でよく見る看板の雰囲気にする。
        実在の店名・ロゴ・電話番号は使わず、一般的な言葉だけ */
@@ -3347,24 +3369,31 @@ const scene=(function(){
       tooth(q,x,y,r){q.beginPath();q.moveTo(x-r*0.7,y-r*0.5);q.bezierCurveTo(x-r*0.7,y-r*1.1,x-r*0.1,y-r*0.9,x,y-r*0.7);q.bezierCurveTo(x+r*0.1,y-r*0.9,x+r*0.7,y-r*1.1,x+r*0.7,y-r*0.5);q.bezierCurveTo(x+r*0.7,y+r*0.2,x+r*0.45,y+r,x+r*0.3,y+r);q.bezierCurveTo(x+r*0.15,y+r,x+r*0.15,y+r*0.2,x,y+r*0.2);q.bezierCurveTo(x-r*0.15,y+r*0.2,x-r*0.15,y+r,x-r*0.3,y+r);q.bezierCurveTo(x-r*0.45,y+r,x-r*0.7,y+r*0.2,x-r*0.7,y-r*0.5);q.fill();},
       cross(q,x,y,r){q.fillRect(x-r*0.3,y-r,r*0.6,r*2);q.fillRect(x-r,y-r*0.3,r*2,r*0.6);},
       pen(q,x,y,r){q.save();q.translate(x,y);q.rotate(0.7);q.fillRect(-r*0.16,-r,r*0.32,r*1.5);q.beginPath();q.moveTo(-r*0.16,r*0.5);q.lineTo(0,r);q.lineTo(r*0.16,r*0.5);q.fill();q.restore();}};
-    const fitT=(q,t,x,y,px,mw,wt)=>{q.font=(wt||900)+' '+px+'px sans-serif';const w=q.measureText(t).width;if(w>mw)q.font=(wt||900)+' '+(px*mw/w).toFixed(1)+'px sans-serif';q.fillText(t,x,y);};
-    const adTex=(o,vert)=>{const W0=vert?128:512,H0=vert?384:256,c=document.createElement('canvas');c.width=W0;c.height=H0;const q=c.getContext('2d'),t=o[0],sub=o[1],bg=o[3],fg=o[4],ac=o[5],lay=o[6]||0,ic=ICN[o[2]];
+    const FF={g:'"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif',m:'"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif',r:'"Hiragino Maru Gothic ProN","Arial Rounded MT Bold",ui-rounded,"Noto Sans JP",sans-serif'};
+    /* 文字：幅に収まるよう縮める。st＝書体（g 太いゴシック／m 明朝／r 丸ゴシック）＋飾り（o 袋文字、i 斜体） */
+    const fitT=(q,t,x,y,px,mw,wt,st,oc)=>{st=st||'g';const fam=FF[st[0]],w0=st[0]==='m'?700:(wt||900),it=st.indexOf('i')>0;q.font=w0+' '+px+'px '+fam;const w=q.measureText(t).width;let p=px;if(w>mw){p=px*mw/w;q.font=w0+' '+p.toFixed(1)+'px '+fam;}
+      q.save();if(it){q.translate(x,y);q.transform(1,0,-0.2,1,0,0);q.translate(-x,-y);}if(st.indexOf('o')>0){q.strokeStyle=oc||'#1a1a1a';q.lineWidth=p*0.13;q.lineJoin='round';q.strokeText(t,x,y);}q.fillText(t,x,y);q.restore();};
+    const adTex=(o,vert)=>{const W0=vert?128:512,H0=vert?384:256,c=document.createElement('canvas');c.width=W0;c.height=H0;const q=c.getContext('2d'),t=o[0],sub=o[1],bg=o[3],fg=o[4],ac=o[5],lay=o[6]||0,st=o[7]||'g',ic=ICN[o[2]];let sd=t.charCodeAt(0)*31+t.length*7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
       q.fillStyle=bg;q.fillRect(0,0,W0,H0);q.lineCap='round';q.lineJoin='round';q.textAlign='center';q.textBaseline='middle';
       const ct=h=>{const n=parseInt(h.slice(1),16);return ((n>>16)*0.3+((n>>8)&255)*0.59+(n&255)*0.11)>150?'#1c1c1c':'#ffffff';};      /* 帯の上の文字は、帯の色に合わせて白か黒 */
-      const icon=(x,y,r,col,disc)=>{if(disc){q.fillStyle=disc;q.beginPath();q.arc(x,y,r*1.42,0,6.283);q.fill();}q.fillStyle=col;q.strokeStyle=col;ic(q,x,y,r);};
-      if(vert){icon(64,66,30,bg,ac);q.fillStyle=fg;const n=t.length,fs=Math.min(60,214/n);q.font='900 '+fs+'px sans-serif';for(let i=0;i<n;i++)q.fillText(t[i],64,222+(i-(n-1)/2)*fs*1.05);q.fillStyle=ac;q.fillRect(0,338,128,46);q.fillStyle=ct(ac);fitT(q,sub,64,362,24,112,700);}
-      else if(lay===0){icon(104,100,52,bg,ac);q.fillStyle=fg;fitT(q,t,346,100,104,296);q.fillStyle=ac;q.fillRect(0,196,512,60);q.fillStyle=ct(ac);fitT(q,sub,256,227,32,470,700);}
-      else if(lay===1){q.fillStyle=ac;q.fillRect(0,0,512,58);q.fillStyle=ct(ac);fitT(q,sub,256,30,30,480,700);q.fillStyle=fg;fitT(q,t,200,158,112,360);icon(432,160,50,fg,null);}
-      else if(lay===2){q.fillStyle=ac;q.beginPath();q.moveTo(330,0);q.lineTo(512,0);q.lineTo(512,256);q.lineTo(250,256);q.fill();q.fillStyle=fg;fitT(q,t,150,104,100,270);q.fillStyle=fg;fitT(q,sub,150,196,26,270,700);icon(408,128,58,bg,null);}
-      else{q.strokeStyle=ac;q.lineWidth=18;q.strokeRect(9,9,494,238);icon(100,104,52,ac,null);q.fillStyle=fg;fitT(q,t,320,96,96,330);q.fillStyle=ac;q.fillRect(40,178,432,4);q.fillStyle=fg;fitT(q,sub,256,214,30,430,700);}
-      {const sh=q.createLinearGradient(0,0,0,H0);sh.addColorStop(0,'rgba(255,255,255,0.06)');sh.addColorStop(1,'rgba(0,0,0,0.14)');q.fillStyle=sh;q.fillRect(0,0,W0,H0);q.strokeStyle='rgba(0,0,0,0.5)';q.lineWidth=4;q.strokeRect(2,2,W0-4,H0-4);}
+      const icon=(x,y,r,col,disc)=>{if(disc){q.fillStyle=disc;q.beginPath();q.arc(x,y,r*1.42,0,6.283);q.fill();}q.fillStyle=col;q.strokeStyle=col;ic(q,x,y,r);},oc=ct(fg);
+      if(vert){icon(64,66,30,bg,ac);q.fillStyle=fg;const n=t.length,fs=Math.min(60,214/n);q.font=(st[0]==='m'?700:900)+' '+fs+'px '+FF[st[0]];for(let i=0;i<n;i++)q.fillText(t[i],64,222+(i-(n-1)/2)*fs*1.05);q.fillStyle=ac;q.fillRect(0,338,128,46);q.fillStyle=ct(ac);fitT(q,sub,64,362,24,112,700);}
+      else if(lay===0){icon(104,100,52,bg,ac);q.fillStyle=fg;fitT(q,t,346,100,104,296,900,st,oc);q.fillStyle=ac;q.fillRect(0,196,512,60);q.fillStyle=ct(ac);fitT(q,sub,256,227,32,470,700);}
+      else if(lay===1){q.fillStyle=ac;q.fillRect(0,0,512,58);q.fillStyle=ct(ac);fitT(q,sub,256,30,30,480,700);q.fillStyle=fg;fitT(q,t,200,158,112,360,900,st,oc);icon(432,160,50,fg,null);}
+      else if(lay===2){q.fillStyle=ac;q.beginPath();q.moveTo(330,0);q.lineTo(512,0);q.lineTo(512,256);q.lineTo(250,256);q.fill();q.fillStyle=fg;fitT(q,t,150,104,100,270,900,st,oc);q.fillStyle=fg;fitT(q,sub,150,196,26,270,700);icon(408,128,58,bg,null);}
+      else{q.strokeStyle=ac;q.lineWidth=18;q.strokeRect(9,9,494,238);icon(100,104,52,ac,null);q.fillStyle=fg;fitT(q,t,320,96,96,330,900,st,oc);q.fillStyle=ac;q.fillRect(40,178,432,4);q.fillStyle=fg;fitT(q,sub,256,214,30,430,700);}
+      /* 仕上げ：日焼けで少し白っぽく、板の継ぎ目、上からの雨だれ、下の汚れ、四隅の留め金。新品のままの絵にはしない */
+      {q.fillStyle='rgba(255,255,255,'+(0.04+0.12*rnd()).toFixed(3)+')';q.fillRect(0,0,W0,H0);const sh=q.createLinearGradient(0,0,0,H0);sh.addColorStop(0,'rgba(255,255,255,0.05)');sh.addColorStop(0.7,'rgba(0,0,0,0.04)');sh.addColorStop(1,'rgba(40,30,20,0.22)');q.fillStyle=sh;q.fillRect(0,0,W0,H0);
+        if(!vert)for(const x of [W0/3,W0*2/3]){q.fillStyle='rgba(0,0,0,0.16)';q.fillRect(x,0,1.5,H0);q.fillStyle='rgba(255,255,255,0.10)';q.fillRect(x+1.5,0,1,H0);}
+        for(let i=0;i<(vert?2:4);i++){const x=rnd()*W0,gr=q.createLinearGradient(0,0,0,H0*(0.25+0.4*rnd()));gr.addColorStop(0,'rgba(70,50,30,0.15)');gr.addColorStop(1,'rgba(70,50,30,0)');q.fillStyle=gr;q.fillRect(x,0,1.5+rnd()*3,H0);}
+        q.fillStyle='rgba(30,30,30,0.6)';for(const p of [[7,7],[W0-7,7],[7,H0-7],[W0-7,H0-7]]){q.beginPath();q.arc(p[0],p[1],2.4,0,6.283);q.fill();}q.strokeStyle='rgba(0,0,0,0.5)';q.lineWidth=4;q.strokeRect(2,2,W0-4,H0-4);}
       const x=new T.CanvasTexture(c);x.encoding=T.sRGBEncoding;x.anisotropy=8;return PM({map:x,emissive:0xffffff,emissiveMap:x,emissiveIntensity:0.12,roughness:0.6,metalness:0});};
-    const ADM=[['ラーメン','営業中 11:00〜24:00','ramen','#c8281e','#fff6e0','#1a1a1a',0],['天然温泉','次の出口から 5分','onsen','#1c4f9c','#ffffff','#f2b21c',1],['うなぎ','創業五十年　国道沿い','fish','#f2e9d2','#5a2a12','#b3261e',3],['お茶','産地直売　おみやげに','leaf','#2f6b3a','#f4f0dc','#f2c84b',2],
-      ['焼肉','食べ放題　駐車場完備','fork','#1a1a1a','#f2b21c','#c8281e',0],['カラオケ','朝5時まで営業','note','#e6f0ff','#d42a6a','#2a2a6a',2],['家具','大型展示場　この先3km','sofa','#f5c400','#202020','#ffffff',1],['不動産','土地・建物　無料査定','house','#ffffff','#1d6a3a','#1d6a3a',3],
-      ['駐車場','24時間　最大料金あり','P','#1f5fb4','#ffffff','#f2c84b',0],['ホテル','ビジネス・観光に　出口すぐ','bed','#5b2a86','#ffe9a8','#ffffff',1],['そば','手打ち　うどん','ramen','#efe6cf','#222222','#7a1e12',3],['中古車','買取・販売・車検','car','#e03a2a','#ffffff','#ffd21c',2],
-      ['レストラン','ご家族で　駐車場50台','fork','#f6f1e4','#b3261e','#2f6b3a',0],['みかん狩り','10月〜12月　直売所','fruit','#f59a1c','#ffffff','#2f6b3a',1],['ゴルフ練習場','早朝営業　打ち放題','flag','#1d6a3a','#ffffff','#f2c84b',2],['クリニック','内科・小児科　土曜診療','cross','#e8f4f2','#1c7a6a','#1c7a6a',3],
-      ['道の駅','特産品　ご休憩にどうぞ','house','#7a4a1e','#fff3d6','#2f6b3a',1],['いちご狩り','1月〜5月　予約不要','fruit','#e0406a','#ffffff','#2f6b3a',0],['住宅展示場','モデルハウス公開中','house','#2a6fb0','#ffffff','#f2c84b',2],['車検','最短45分　代車無料','car','#ffffff','#1f3f9c','#e03a2a',3]].map(o=>adTex(o,false)),
-      ADV=[['ホテル','空室あり','bed','#5b2a86','#ffe9a8','#ffe9a8'],['クリニック','内科','cross','#ffffff','#1c7a6a','#1c7a6a'],['学習塾','個別指導','pen','#1c4f9c','#ffffff','#f2c84b'],['カラオケ','24時間','note','#d42a6a','#ffffff','#ffe14a'],['歯科','予約制','tooth','#e8f4f2','#1d6a5a','#1d6a5a'],['居酒屋','宴会','fork','#2a1a12','#f2b21c','#c8281e']].map(o=>adTex(o,true));
+    const ADM=[['ラーメン','営業中 11:00〜24:00','ramen','#c8281e','#fff6e0','#1a1a1a',0,'goi'],['天然温泉','次の出口から 5分','onsen','#1c4f9c','#ffffff','#f2b21c',1,'m'],['うなぎ','創業五十年　国道沿い','fish','#f2e9d2','#5a2a12','#b3261e',3,'m'],['お茶','産地直売　おみやげに','leaf','#2f6b3a','#f4f0dc','#f2c84b',2,'m'],
+      ['焼肉','食べ放題　駐車場完備','fork','#1a1a1a','#f2b21c','#c8281e',0,'go'],['カラオケ','朝5時まで営業','note','#e6f0ff','#d42a6a','#2a2a6a',2,'ro'],['家具','大型展示場　この先3km','sofa','#f5c400','#202020','#ffffff',1],['不動産','土地・建物　無料査定','house','#ffffff','#1d6a3a','#1d6a3a',3],
+      ['駐車場','24時間　最大料金あり','P','#1f5fb4','#ffffff','#f2c84b',0],['ホテル','ビジネス・観光に　出口すぐ','bed','#5b2a86','#ffe9a8','#ffffff',1,'r'],['そば','手打ち　うどん','ramen','#efe6cf','#222222','#7a1e12',3,'m'],['中古車','買取・販売・車検','car','#e03a2a','#ffffff','#ffd21c',2,'goi'],
+      ['レストラン','ご家族で　駐車場50台','fork','#f6f1e4','#b3261e','#2f6b3a',0,'r'],['みかん狩り','10月〜12月　直売所','fruit','#f59a1c','#ffffff','#2f6b3a',1,'ro'],['ゴルフ練習場','早朝営業　打ち放題','flag','#1d6a3a','#ffffff','#f2c84b',2],['クリニック','内科・小児科　土曜診療','cross','#e8f4f2','#1c7a6a','#1c7a6a',3,'r'],
+      ['道の駅','特産品　ご休憩にどうぞ','house','#7a4a1e','#fff3d6','#2f6b3a',1,'m'],['いちご狩り','1月〜5月　予約不要','fruit','#e0406a','#ffffff','#2f6b3a',0,'ro'],['住宅展示場','モデルハウス公開中','house','#2a6fb0','#ffffff','#f2c84b',2],['車検','最短45分　代車無料','car','#ffffff','#1f3f9c','#e03a2a',3,'gi']].map(o=>adTex(o,false)),
+      ADV=[['ホテル','空室あり','bed','#5b2a86','#ffe9a8','#ffe9a8'],['クリニック','内科','cross','#ffffff','#1c7a6a','#1c7a6a'],['学習塾','個別指導','pen','#1c4f9c','#ffffff','#f2c84b'],['カラオケ','24時間','note','#d42a6a','#ffffff','#ffe14a'],['歯科','予約制','tooth','#e8f4f2','#1d6a5a','#1d6a5a',0,'r'],['居酒屋','宴会','fork','#2a1a12','#f2b21c','#c8281e',0,'m']].map(o=>adTex(o,true));
     /* 看板の取り付け方：屋上広告は鉄骨のやぐらに載せ、上に照明。野立て看板は3本の鋼の柱と横桟で支える */
     function roofAd(g,ad,xc,y1,zf,w){const h=w*0.5;put(g,GEO.ubox,MT.dark,xc,y1+1.1,zf+0.25,w+0.5,h+0.5,0.18,0,{ns:1});put(g,GEO.ubox,ad,xc,y1+1.35,zf,w,h,0.2,0,{ns:1});
       for(const d of [-0.42,0,0.42]){put(g,GEO.ubox,MT.steel,xc+d*w,y1,zf+0.6,0.22,h+1.5,0.22,0,{ns:1});put(g,GEO.ubox,MT.steel,xc+d*w,y1,zf+2.6,0.18,h*0.55,0.18,0,{ns:1});}
@@ -3374,10 +3403,14 @@ const scene=(function(){
     MT.cwall=PM({color:lin([58,96,128]),roughness:0.12,metalness:0.6});MT.cwall2=PM({color:lin([70,112,104]),roughness:0.14,metalness:0.55});MT.cream=PM({color:lin([222,212,192]),roughness:0.85,metalness:0});MT.dark=PM({color:lin([44,46,50]),roughness:0.9,metalness:0});
     MT.orange=PM({color:lin([224,88,44]),roughness:0.6,metalness:0.2});MT.barn=PM({color:lin([150,50,38]),roughness:0.85,metalness:0});MT.gh=PM({color:lin([226,232,232]),roughness:0.25,metalness:0.1});MT.grass=PM({color:lin([84,128,58]),roughness:0.95,metalness:0});MT.wood=PM({color:lin([122,48,34]),roughness:0.8,metalness:0});
     const roofM=PM({color:lin([96,98,100]),roughness:0.9,metalness:0});
-    function bldg(x0,x1,z0,z1,yb,h,v){const w=x1-x0,d=z1-z0,g=new T.BoxGeometry(w,h,d),uv=g.attributes.uv,fw=(v%4)===1?12:14,fh=24;
-      const v4=v%4;for(let i=0;i<uv.count;i++){const f=(i/4)|0,u=uv.getX(i),vv=uv.getY(i);if(f<2)uv.setXY(i,u*Math.max(1,Math.round(d/fw)),vv*Math.max(1,Math.round(h/fh)));else if(f<4)uv.setXY(i,0.02,0.02);else uv.setXY(i,u*Math.max(1,Math.round(w/fw)),vv*Math.max(1,Math.round(h/fh)));}
-      {const ix=g.index.array,o=[];for(const q of [0,6,24,30,12])for(let i=0;i<6;i++)o.push(ix[q+i]);g.setIndex(o);g.clearGroups();g.addGroup(0,24,0);g.addGroup(24,6,1);}      /* 壁4面をひとまとめ、屋上を1つ（底は見えないので省く）：1棟の描画命令を 6→2 に */
-      g.translate((x0+x1)/2,yb+h/2,-(z0+z1)/2);const m=mesh(g,[FAC[v],roofM]);m.userData.own=1;return m;}
+    function bldg(x0,x1,z0,z1,yb,h,v,bl){const w=x1-x0,d=z1-z0,g=new T.BoxGeometry(w,h,d),uv=g.attributes.uv,fw=14,fh=24;
+      for(let i=0;i<uv.count;i++){const f=(i/4)|0,u=uv.getX(i),vv=uv.getY(i);if(f<2)uv.setXY(i,u*Math.max(1,Math.round(d/fw)),vv*h/fh);else if(f<4)uv.setXY(i,0.3,0.03);else uv.setXY(i,u*Math.max(1,Math.round(w/fw)),vv*h/fh);}
+      {const ix=g.index.array,o=[];for(const q of [0,6,24,30,12])for(let i=0;i<6;i++)o.push(ix[q+i]);g.setIndex(o);g.clearGroups();g.addGroup(0,12,0);g.addGroup(12,12,1);g.addGroup(24,6,2);}      /* 道路に面した2面／妻側の2面／屋上（底は見えないので省く） */
+      g.translate((x0+x1)/2,yb+h/2,-(z0+z1)/2);const hq=hash(x0*0.731+z0*1.37+h*0.11),blank=!lite&&(bl===undefined?(v!==2&&v!==3&&v!==7&&hq<0.38):!!bl),m=mesh(g,[FAC[v],blank?FACS[0]:FAC[v],FACS[0]]);m.userData.own=1;
+      {const k=0.84+0.3*hash(hq*91.7+3.1),s=(hash(hq*37.3+1.9)-0.5)*0.14,n=g.attributes.position.count,c=new Float32Array(n*3),B=FACB[v],sw=blank?[Math.pow(B[0]/255,2.2),Math.pow(B[1]/255,2.2),Math.pow(B[2]/255,2.2)]:[1,1,1];for(let i=0;i<n;i++){if(i>=8&&i<16){c[i*3]=0.117;c[i*3+1]=0.122;c[i*3+2]=0.127;continue;}const e=i>=16?sw:[1,1,1];c[i*3]=k*(1+s)*e[0];c[i*3+1]=k*e[1];c[i*3+2]=k*(1-s)*e[2];}      /* 屋上は濃い灰色 */g.setAttribute('color',new T.BufferAttribute(c,3));}      /* 同じ様式でも1棟ごとに色合いを少し変える */
+
+      if(h>10){const gr=new T.Group();gr.userData.flat=1;gr.add(m);const p=mesh(GEO.ubox,FACS[0]);p.userData.vc=v===2||v===7?VC.dark:VC.conc;p.matrix.compose(TV.set((x0+x1)/2,yb+h,-(z0+z1)/2),TQ.identity(),TS.set(w+0.35,0.9,d+0.35));gr.add(p);return gr;}      /* 屋上の縁 */
+      return m;}
     /* ---- 他車：標準表示と同じ側面の形（屋根・窓・ベルトライン）から断面を作り、前後に並べて面を張る。
        肩（窓の下）に折れ目を入れ、窓は上すぼまりの面に張り、ホイールアーチ・ホイール・ドアの見切り・ミラー・灯火を付ける ---- */
     const CSD=[  /* c:上側の輪郭 [位置t(後端0〜前端1), 高さの比]、g:窓の輪郭、p:ピラー、r:タイヤ半径、wt:車輪位置、belt:窓下の線、yb:床の高さ */
@@ -3736,7 +3769,7 @@ const scene=(function(){
     const rt=(w,h,ms)=>{const o={type:FT,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:!!ms,stencilBuffer:false,generateMipmaps:false},x=ms?new T.WebGLMultisampleRenderTarget(w,h,o):new T.WebGLRenderTarget(Math.max(2,w),Math.max(2,h),o);if(ms)x.samples=eco?2:4;return x;};
     const pass=(m,dst)=>{fsq.material=m;R.setRenderTarget(dst||null);R.render(ps,oc);};
     {const wg=new T.Group(),tg=new GB().quad([0,0,0],[1,0,0],[1,0,-1],[0,0,-1]).geo(),ad=(ge,mt)=>{if(ge&&ge.attributes.position.count)wg.add(mesh(ge,mt));};tg.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(12),2));
-      MT.sign0=cardM(FAC[0].map);MT.paint0=PM({color:lin([120,120,120]),roughness:0.42,metalness:0.55,clearcoat:1,clearcoatRoughness:0.08,nbk:0.25});for(const mm of Object.values(MT).concat(FAC,HW,HR,[roofM],ADM,ADV))wg.add(mesh(tg,mm));
+      MT.sign0=cardM(FAC[0].map);MT.paint0=PM({color:lin([120,120,120]),roughness:0.42,metalness:0.55,clearcoat:1,clearcoatRoughness:0.08,nbk:0.25});for(const mm of Object.values(MT).concat(FAC,FACS,HW,HR,[roofM],ADM,ADV))wg.add(mesh(tg,mm));
       for(const q of [[3,false],[5,false],[7,true]]){const w=G('wall'+q[0]+(q[1]?'t':''),()=>wallG(q[0],q[1]));ad(w.c,MT.conc);ad(w.s,MT.post);ad(w.p,MT.panel);ad(w.g,MT.glass);}
       for(let t=0;t<5;t++){const md=G('med'+t,()=>medG(t));ad(md.c,MT.conc);ad(md.s,MT.steel);ad(md.v,MT.glare);ad(md.h,MT.hedge);if(md.w)for(const x of md.w.concat(md.s2))ad(x,MT.white);if(md.net)ad(md.net,MT.glass);}
       {const r=G('railL',()=>railG(-8.2,1)),r2=G('railR',()=>railG(22.6,-1)),lg=G('lamp',lampG),tn=G('tun',tunG3),po=G('portal',portalG);
@@ -3748,23 +3781,40 @@ const scene=(function(){
     /* 都会の建物の種類。同じ窓の箱が並ばないよう、形と素材の違う建物を部品の組み合わせで作る。
        off 窓の並ぶオフィス（基壇つき・屋上設備）／glass ガラス張り／cyl 円筒形／step 段々に細くなる塔／twin 渡り廊下でつながる2棟／hotel 帯の入る高層／
        mall 商業施設（看板と屋上駐車場のスロープ）／park 立体駐車場／dome ドーム／crane 建設中（タワークレーン） */
+    /* 屋上：塔屋（エレベーター機械室）、高架水槽、空調の室外機。平らな屋上のままにしない */
+    /* 色だけの部品（屋上の縁・塔屋・階段室の塔など）：妻側の壁と同じ素材に頂点色で色を付け、区画ごとに1回の描画へまとめる */
+    const VC={conc:[0.39,0.39,0.35],cream:[0.73,0.66,0.53],dark:[0.05,0.05,0.06],white:[0.68,0.69,0.68],brick:[0.3,0.07,0.04],navy:[0.04,0.06,0.11],steel:[0.3,0.32,0.34]};
+    const cput=(g,geo,col,x,y,zl,sx,sy,sz)=>{const q=put(g,geo,FACS[0],x,y,zl,sx,sy,sz,0,{});q.userData.vc=VC[col];return q;};
+    function roofKit(g,xa,xb,z0,dp,y1,r,dn){const wd=xb-xa,xc=(xa+xb)/2,zc=z0+dp/2,s=r<0.5?-1:1;if(wd<9||dp<7)return;
+      cput(g,GEO.ubox,'conc',xc+s*wd*0.2,y1,zc,Math.min(6,wd*0.3),3.2,Math.min(5,dp*0.45));if(dn<1)return;
+      const q=(r*17.3)%1;if(q<0.35){cput(g,GEO.ubox,'conc',xc-s*wd*0.22,y1,zc,2.2,1.7,2.2);cput(g,GEO.ucyl,'cream',xc-s*wd*0.22,y1+1.7,zc,1.3,2.2,1.3);}
+      else if(q<0.75)for(let i=0;i<3;i++)cput(g,GEO.ubox,'conc',xc-s*wd*(0.08+0.11*i),y1,z0+dp*0.32,1.7,1.5,1.3);}
     function cityB(g,ty,xa,xb,z0,dp,eb,top,v,sd,r2,dn){const wd=xb-xa,xc=(xa+xb)/2,zc=z0+dp/2,y1=eb+top,col=[MT.orange,HR[2],MT.barn,HR[1]][(r2*40)&3];
-      if(ty==='glass'){const mt=r2<0.5?MT.cwall:MT.cwall2;put(g,GEO.ubox,mt,xc,eb,zc,wd*0.82,top,dp*0.82,0);put(g,GEO.ubox,MT.white,xc,y1,zc,wd*0.86,0.9,dp*0.86,0,{ns:1});if(dn>0)for(const f of [0.33,0.66])put(g,GEO.ubox,MT.white,xc,eb+top*f,zc,wd*0.84,0.45,dp*0.84,0,{ns:1});}
+      if(ty==='glass'){const a=xa+wd*0.09,b=xb-wd*0.09;if(r2<0.4&&top>40){const cw=wd*0.16,cx=sd<0?a+cw/2:b-cw/2;g.add(bldg(sd<0?a+cw:a,sd<0?b:b-cw,z0+dp*0.09,z0+dp*0.91,eb,top,2,0));cput(g,GEO.ubox,'conc',cx,eb,zc,cw,top+3,dp*0.7);}else g.add(bldg(a,b,z0+dp*0.09,z0+dp*0.91,eb,top,2,0));roofKit(g,a,b,z0,dp,y1,r2,dn);}
       else if(ty==='cyl'){const r=Math.min(wd,dp)*0.5;put(g,GEO.ucyl,r2<0.5?MT.cwall:MT.cwall2,xc,eb,zc,r,top,r,0);put(g,GEO.ucyl,MT.white,xc,y1,zc,r*1.05,1.1,r*1.05,0,{ns:1});put(g,GEO.ucyl,MT.steel,xc,y1+1.1,zc,r*0.45,3,r*0.45,0,{ns:1});}
       else if(ty==='step'){g.add(bldg(xa,xb,z0,z0+dp,eb,top*0.45,v));g.add(bldg(xa+wd*0.14,xb-wd*0.14,z0+dp*0.12,z0+dp*0.88,eb+top*0.45,top*0.3,v));g.add(bldg(xa+wd*0.28,xb-wd*0.28,z0+dp*0.24,z0+dp*0.76,eb+top*0.75,top*0.25,v));}
       else if(ty==='twin'){g.add(bldg(xa,xa+wd*0.4,z0,z0+dp,eb,top,v));g.add(bldg(xb-wd*0.4,xb,z0,z0+dp,eb,top*0.88,v));put(g,GEO.ubox,MT.cglass,xc,eb+top*0.58,zc,wd*0.22,3.2,dp*0.4,0,{ns:1});}
-      else if(ty==='hotel'){g.add(bldg(xa,xb,z0,z0+dp,eb,top,4+(v&3)));for(let i=0;i<(dn>0?4:2);i++)put(g,GEO.ubox,MT.white,xc,eb+top*(0.3+i*0.17),zc,wd+0.8,0.35,dp+0.8,0,{ns:1});put(g,GEO.ubox,col,xc,y1,zc,wd*0.5,3.2,0.5,0,{ns:1});}
+      else if(ty==='hotel'){g.add(bldg(xa,xb,z0,z0+dp,eb,top,[6,0,3,5][v&3]));for(let i=0;i<(dn>0?4:2);i++)put(g,GEO.ubox,MT.white,xc,eb+top*(0.3+i*0.17),zc,wd+0.8,0.35,dp+0.8,0,{ns:1});put(g,GEO.ubox,col,xc,y1,zc,wd*0.5,3.2,0.5,0,{ns:1});}
       else if(ty==='mall'){put(g,GEO.ubox,MT.cream,xc,eb,zc,wd,top,dp,0);put(g,GEO.ubox,MT.white,xc,y1,zc,wd+0.5,1.1,dp+0.5,0,{ns:1});put(g,GEO.ubox,col,xc-sd*(wd/2+0.15),eb+top*0.72,zc,0.5,top*0.2,dp*0.7,0,{ns:1});put(g,GEO.ucyl,MT.conc,xc+sd*(wd/2-5.5),eb,z0+dp-5,5,top+3.5,5,0);}
       else if(ty==='park'){put(g,GEO.ubox,MT.dark,xc,eb,zc,wd*0.95,top,dp*0.95,0);for(let i=1;i<=(dn>0?5:3);i++)put(g,GEO.ubox,MT.conc,xc,eb+top*i/(dn>0?5:3)-0.9,zc,wd,0.9,dp,0,{ns:1});put(g,GEO.ucyl,MT.conc,xc-sd*(wd/2-4.5),eb,z0+4.5,4.5,top+1,4.5,0);}
       else if(ty==='dome'){const R0=Math.min(26,wd*0.75);put(g,GEO.ucyl,MT.conc,xc,eb,zc,R0,top*0.6,R0,0);put(g,GEO.ucrown,MT.gh,xc,eb+top*0.6,zc,R0,R0*0.42,R0,0,{ns:1});}
       else if(ty==='crane'){put(g,GEO.ubox,MT.conc,xc,eb,zc,wd*0.8,top*0.5,dp*0.8,0);put(g,GEO.ubox,MT.steel,xc,eb+top*0.5,zc,wd*0.76,top*0.1,dp*0.76,0,{ns:1});const mx=xc+wd*0.3,ym=eb+top*0.6+24;put(g,GEO.ubox,MT.orange,mx,eb,zc,1.3,ym-eb,1.3,0,{ns:1});put(g,GEO.ubox,MT.orange,mx-9,ym-2,zc,36,1.1,1.1,0,{ns:1});put(g,GEO.ubox,MT.conc,mx+8,ym-3.6,zc,3,2.4,2,0,{ns:1});}
-      else if(ty==='mansion'){g.add(bldg(xa+wd*0.15,xb-wd*0.15,z0+dp*0.1,z0+dp*0.9,eb,top,4+(v&3)));const n=dn>0?5:3;for(let i=1;i<=n;i++)put(g,GEO.ubox,MT.cream,xc,eb+top*i/(n+0.6),zc,wd*0.7+1.1,0.32,dp*0.8+0.3,0,{ns:1});put(g,GEO.ucyl,MT.steel,xc+wd*0.15,y1,zc,1.6,2.4,1.6,0,{ns:1});}
+      else if(ty==='mansion'){const a=xa+wd*0.15,b=xb-wd*0.15,mv=[4,4,5,0][v&3],za=z0+dp*0.1,zb=z0+dp*0.9;      /* マンション：ベランダの並ぶ面、妻側は窓の少ない壁。端に階段室の塔か外階段 */
+        g.add(bldg(a,b,za,zb,eb,top,mv,r2<0.7?1:0));if(r2>0.35){const cx=sd<0?a-1.6:b+1.6;cput(g,GEO.ubox,['cream','conc','white'][(r2*30|0)%3],cx,eb,zc,3.2,top+2.6,Math.min(6,dp*0.4));}else if(dn>0&&za>1.6&&top<60)stairB(g,sd<0?a+1.5:b-1.5,za,eb,top);
+        if(dn>0)cput(g,GEO.ucyl,'cream',xc+wd*0.12,y1,zc,1.4,2.2,1.4);}
       else if(ty==='bigbox'){put(g,GEO.ubox,MT.white,xc,eb,zc,wd,top,dp,0);put(g,GEO.ubox,col,xc,eb+top*0.8,zc,wd+0.3,top*0.2,dp+0.3,0,{ns:1});put(g,GEO.ubox,ADM[[6,11,19,12][(r2*40)&3]],xc,Math.max(eb+top*0.42,1.5),z0-0.25,Math.min(16,wd*0.5),Math.min(8,wd*0.25),0.3,0,{ns:1});}
       else if(ty==='pachi'){put(g,GEO.ubox,MT.dark,xc,eb,zc,wd*0.8,top,dp,0);put(g,GEO.ubox,col,xc-sd*(wd*0.4+0.25),eb+top*0.4,zc,0.6,top*0.55,dp*0.9,0,{ns:1});put(g,GEO.ubox,MT.blink,xc,y1,zc,wd*0.8+0.3,0.5,dp+0.3,0,{ns:1});put(g,GEO.ubox,MT.steel,xc-sd*(wd*0.5+4),eb,z0+1,0.6,top+9,0.6,0);put(g,GEO.ubox,ADV[3],xc-sd*(wd*0.5+4),eb+top+1,z0+0.6,3,8,0.4,0,{ns:1});}
       else if(ty==='lovh'){put(g,GEO.ubox,MT.cream,xc,eb,zc,wd*0.6,top,dp*0.8,0);for(const dx of [-1,1]){put(g,GEO.ucyl,MT.cream,xc+dx*wd*0.3,eb,z0+dp*0.1,2.6,top+3,2.6,0);put(g,GEO.ucone,HR[2],xc+dx*wd*0.3,eb+top+3,z0+dp*0.1,3.1,4.6,3.1,0,{ns:1});}put(g,GEO.ubox,ADV[0],xc,eb+top*0.45,z0+dp*0.1-0.3,2.6,Math.min(9,top*0.4),0.35,0,{ns:1});}
       else if(ty==='hosp'){put(g,GEO.ubox,MT.white,xc,eb,zc,wd,top,dp,0);for(let i=1;i<=(dn>0?4:2);i++)put(g,GEO.ubox,MT.cglass,xc,eb+top*i/(dn>0?5:3),zc,wd+0.12,1.7,dp+0.12,0,{ns:1});put(g,GEO.ucyl,MT.conc,xc,y1,zc,6.5,0.4,6.5,0,{ns:1});put(g,GEO.ubox,ADV[1],xc-sd*(wd/2+0.2),eb+top*0.55,z0-0.2,2.4,Math.min(9,top*0.35),0.35,0,{ns:1});}
-      else{if(top>50&&r2<0.45){const pd=13+6*r2-Math.min(0,eb);g.add(bldg(xa-5,xb+5,Math.max(0,z0-2),Math.min(L,z0+dp+2),eb,pd,(v+3)%8));g.add(bldg(xa+wd*0.12,xb-wd*0.12,z0+1,z0+dp-1,eb+pd,top-pd,v));}else g.add(bldg(xa,xb,z0,z0+dp,eb,top,v));
-        if(dn>0&&top>36){put(g,GEO.ubox,roofM,xc+wd*0.12,y1,zc,wd*0.34,2.6,dp*0.4,0,{ns:1});if(top>80)put(g,GEO.ubox,MT.steel,xc-wd*0.2,y1,zc,0.5,13,0.5,0,{ns:1});}
+      else{const hv=(r2*7.31)%1,ACC=['conc','cream','dark','white','brick','navy'][(r2*60|0)%6];
+        /* オフィス・雑居ビル：敷地と高さに合わせて形を変える。基壇＋塔／上の階が段々に下がる（斜線制限）／高さの違う2棟／端に窓のないコア／L字 */
+        if(top>50&&r2<0.45){const pd=13+6*r2-Math.min(0,eb);g.add(bldg(xa-5,xb+5,Math.max(0,z0-2),Math.min(L,z0+dp+2),eb,pd,(v+3)%8));g.add(bldg(xa+wd*0.12,xb-wd*0.12,z0+1,z0+dp-1,eb+pd,top-pd,v));roofKit(g,xa+wd*0.12,xb-wd*0.12,z0,dp,y1,hv,dn);}
+        else if(hv<0.2&&top>18&&wd>16){const h1=top*0.66,h2=top*0.18,s1=wd*0.2,s2=wd*0.4;g.add(bldg(xa,xb,z0,z0+dp,eb,h1,v));g.add(bldg(sd<0?xa:xa+s1,sd<0?xb-s1:xb,z0,z0+dp,eb+h1,h2,v));g.add(bldg(sd<0?xa:xa+s2,sd<0?xb-s2:xb,z0,z0+dp,eb+h1+h2,top-h1-h2,v));}
+        else if(hv<0.42&&wd>20){const f=0.4+0.2*((r2*3.7)%1),xm=xa+wd*f,hb=top*(0.55+0.35*((r2*5.3)%1));g.add(bldg(xa,xm-0.3,z0,z0+dp,eb,top,v));g.add(bldg(xm+0.3,xb,z0+dp*0.08,z0+dp,eb,hb,(v+3)%8));roofKit(g,xa,xm,z0,dp,y1,hv,dn);roofKit(g,xm,xb,z0,dp,eb+hb,1-hv,dn);}
+        else if(hv<0.62&&wd>16&&top>16){const cw=3.4+1.8*hv,ce=(r2*9.1)%1<0.5?-1:1,ca=ce<0?xa:xb-cw;g.add(bldg(ce<0?xa+cw:xa,ce<0?xb:xb-cw,z0,z0+dp,eb,top,v));cput(g,GEO.ubox,ACC,ca+cw/2,eb,z0+dp*0.42,cw,top+2.8,dp*0.84);roofKit(g,ce<0?xa+cw:xa,ce<0?xb:xb-cw,z0,dp,y1,hv,dn);}
+        else if(hv<0.78&&dp>13&&wd>18){const fx=sd<0?xa:xa+wd*0.45,zm=z0+dp*0.5;g.add(bldg(xa,xb,zm,z0+dp,eb,top,v));g.add(bldg(fx,fx+wd*0.55,z0,zm,eb,top*0.55,v));roofKit(g,xa,xb,zm,dp*0.5,y1,hv,dn);}
+        else{g.add(bldg(xa,xb,z0,z0+dp,eb,top,v));roofKit(g,xa,xb,z0,dp,y1,hv,dn);if(dn>0&&hv>0.9&&z0>1.6&&top>14&&top<60)stairB(g,sd<0?xa+1.5:xb-1.5,z0,eb,top);}
+        if(top>80)cput(g,GEO.ubox,'steel',xc-wd*0.2,y1,zc,0.5,13,0.5);
         /* 屋上の広告塔と、壁の縦長の袖看板（ところどころ） */
         if(r2>0.82&&top<70)roofAd(g,ADM[(r2*1310)%ADM.length|0],xc,y1,z0+0.6,Math.min(13,wd*0.75));
         else if(r2<0.14){const sx=sd<0?xb+0.75:xa-0.75,sh=Math.min(10,top*0.3),sy=Math.max(eb+top*0.45,2);put(g,GEO.ubox,ADV[(r2*710)%ADV.length|0],sx,sy,z0-0.2,1.5,sh,0.4,0,{ns:1});for(const f of [0.12,0.88])put(g,GEO.ubox,MT.steel,(sx+(sd<0?xb:xa))/2,sy+sh*f,z0-0.2,0.9,0.12,0.12,0,{ns:1});}}}      /* 袖看板：建物の道路側の角に、腕金で持ち出す */
@@ -3799,17 +3849,17 @@ const scene=(function(){
         if(!ge)continue;const mm=new T.Mesh(ge,new T.MeshBasicMaterial({fog:false,transparent:true}));mm.frustumCulled=false;mm.matrixAutoUpdate=false;mm.visible=false;scn.add(mm);FARL.push({m:mm,s:ri*CYC+q[1],x:q[2],h:q[3],k:q[0],near:near});}});
     /* 区画の中で、同じ素材の形を1つにまとめる（絵は同じで、描画命令だけが減る）。動くもの（料金所のバー）、個別の絵を持つ標識、半透明の板はそのまま残す */
     function mergeChunk(g){
-      if(g.userData.toll)return;const B=new Map(),gone=[],V=new T.Vector3(),NM=new T.Matrix3();
-      for(const x of g.children){if(!x.isMesh||x.userData.tex||!x.visible||x.renderOrder!==0)continue;const ge=x.geometry,pa=ge.attributes.position,na=ge.attributes.normal,ua=ge.attributes.uv,ix=ge.index;if(!pa||!na||!pa.count)continue;
+      if(g.userData.toll)return;for(const x of g.children.slice())if(x.userData.flat){for(const c of x.children.slice())g.add(c);g.remove(x);}const B=new Map(),gone=[],V=new T.Vector3(),NM=new T.Matrix3();
+      for(const x of g.children){if(!x.isMesh||x.userData.tex||!x.visible||x.renderOrder!==0)continue;const ge=x.geometry,pa=ge.attributes.position,na=ge.attributes.normal,ua=ge.attributes.uv,ca=ge.attributes.color,pv=x.userData.vc,ix=ge.index;if(!pa||!na||!pa.count)continue;
         const arr=Array.isArray(x.material),mats=arr?x.material:[x.material];if(mats.some(q=>q.transparent))continue;
         const grp=arr?ge.groups:[{start:0,count:ix?ix.count:pa.count,materialIndex:0}],flip=x.matrix.determinant()<0;NM.getNormalMatrix(x.matrix);
         for(const q of grp){const mt=mats[q.materialIndex],key=mt.uuid+(x.castShadow?'s':'n')+(x.receiveShadow?'r':'n');let b=B.get(key);
-          if(!b){b={m:mt,cs:x.castShadow,rs:x.receiveShadow,p:[],n:[],u:[],uv:!!(mt.map||mt.emissiveMap)};B.set(key,b);}
+          if(!b){b={m:mt,cs:x.castShadow,rs:x.receiveShadow,p:[],n:[],u:[],c:[],vc:!!mt.vertexColors,uv:!!(mt.map||mt.emissiveMap)};B.set(key,b);}
           for(let t=q.start;t+2<q.start+q.count;t+=3)for(let j=0;j<3;j++){const i=t+(flip?2-j:j),vi=ix?ix.getX(i):i;V.fromBufferAttribute(pa,vi).applyMatrix4(x.matrix);b.p.push(V.x,V.y,V.z);
-            V.fromBufferAttribute(na,vi).applyMatrix3(NM).normalize();b.n.push(V.x,V.y,V.z);if(b.uv){if(ua)b.u.push(ua.getX(vi),ua.getY(vi));else b.u.push(0,0);}}}
+            V.fromBufferAttribute(na,vi).applyMatrix3(NM).normalize();b.n.push(V.x,V.y,V.z);if(b.uv){if(pv)b.u.push(0.3,0.03);else if(ua)b.u.push(ua.getX(vi),ua.getY(vi));else b.u.push(0,0);}if(b.vc){if(ca)b.c.push(ca.getX(vi),ca.getY(vi),ca.getZ(vi));else if(pv)b.c.push(pv[0],pv[1],pv[2]);else b.c.push(1,1,1);}}}
         gone.push(x);}
       for(const x of gone){g.remove(x);if(x.userData.own)x.geometry.dispose();}
-      for(const b of B.values()){const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(b.p,3));ge.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));if(b.uv)ge.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));
+      for(const b of B.values()){const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(b.p,3));ge.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));if(b.uv)ge.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));if(b.vc)ge.setAttribute('color',new T.Float32BufferAttribute(b.c,3));
         const x=mesh(ge,b.m,b.cs?null:{ns:1});x.receiveShadow=b.rs;x.userData.own=1;g.add(x);}
     }
     return {render(o){
@@ -3862,7 +3912,7 @@ const scene=(function(){
       {let bst=null;const cb0=Math.floor(pos/CYC)*CYC;for(const cb of [cb0-CYC,cb0,cb0+CYC])for(const I of ICS){const a=cb+I.ex-pos,b=cb+I.enE-pos;if(b>-50&&a<760&&(!bst||a<bst[0]))bst=[a,cb,I];}
         if(bst){const cb=bst[1],I=bst[2];GU.uIC.value.set(cb+I.ex+8-pos,cb+I.exN-28-pos,cb+I.enN+28-pos,cb+I.enE-12-pos);}else GU.uIC.value.set(1e6,-1e6,1e6,-1e6);}
       {const n0=Math.floor((pos+1.3-8000)/CYC)+1,tS=6800+CYC*n0-pos;if(regAt(6800+CYC*n0).tn&&tS<800)GU.uTun.value.set(tS,tS+1200);else GU.uTun.value.set(1e6,-1e6);}
-      for(const m of FAC)m.emissiveIntensity=1.1*NL*NL;for(const m of ADM)m.emissiveIntensity=0.1+0.95*NL;for(const m of ADV)m.emissiveIntensity=0.1+0.95*NL;MT.lens.color.setRGB(1,0.93,0.8).multiplyScalar(0.25+7*lampLv);MT.tlamp.color.setRGB(1,0.86,0.62).multiplyScalar(5);
+      for(const m of FAC)m.emissiveIntensity=1.1*NL*NL;for(const m of FACS)m.emissiveIntensity=0.8*NL*NL;for(const m of ADM)m.emissiveIntensity=0.1+0.95*NL;for(const m of ADV)m.emissiveIntensity=0.1+0.95*NL;MT.lens.color.setRGB(1,0.93,0.8).multiplyScalar(0.25+7*lampLv);MT.tlamp.color.setRGB(1,0.86,0.62).multiplyScalar(5);
       MT.tail.color.setRGB(1,0.04,0.025).multiplyScalar(0.5+2.4*Math.max(NL,inT));
       meS.position.set(CAMX,0.75,0.3);meS.updateMatrixWorld();
       R.setRenderTarget(RTs);R.render(scn,cam);
