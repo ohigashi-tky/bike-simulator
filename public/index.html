@@ -340,7 +340,6 @@ td{font-variant-numeric:tabular-nums}
   <dialog id="dlgSet" class="set" aria-labelledby="setT"><div class="set-in">
     <div class="set-hd"><h2 id="setT">設定</h2><button type="button" class="set-x" id="setX" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="set-row" id="rowGfx"><span>グラフィック</span><div class="seg seg3" role="group" aria-label="グラフィック" data-k="gfx"><button type="button" data-v="0">低</button><button type="button" data-v="1">中</button><button type="button" data-v="2">高</button></div></div>
-    <div class="set-row"><span>フレームレート</span><div class="seg" role="group" aria-label="フレームレート" data-k="fps"><button type="button" data-v="60">60fps</button><button type="button" data-v="30">30fps</button></div></div>
     <div class="set-row"><span>追越し車線の車</span><div class="seg" role="group" aria-label="追越し車線の車" data-k="fast"><button type="button" data-v="1">表示</button><button type="button" data-v="0">非表示</button></div></div>
     <div class="set-ft"><button type="button" class="set-ok" id="setOK">OK</button></div>
   </div></dialog>
@@ -3468,9 +3467,13 @@ const scene=(function(){
     GEO.bridge=(()=>{const c=new GB();c.box(-46,60,6.3,7.3,7,14);c.box(-46,60,7.3,8.2,7,7.25);c.box(-46,60,7.3,8.2,13.75,14);for(const x of [-10.2,7.4,24.2]){c.box(x-0.45,x+0.45,-9,6.3,9.4,11.6);}
       c.quad([-46,7.3,-7],[-46,7.3,-14],[-90,-3,-18],[-90,-3,-3]);c.quad([60,7.3,-14],[60,7.3,-7],[104,-3,-3],[104,-3,-18]);return c.geo();})();
     /* 速度取締機：車線の上に箱（カメラと赤外線ストロボ）を並べた門形の柱 */
-    GEO.orbis=(()=>{const s=new GB(),b=new GB();s.box(-9.5,-9.2,0,6.6,0,0.3);s.box(7.3,7.6,0,6.6,0,0.3);s.box(-9.5,7.6,6.3,6.6,0,0.3);s.box(-9.5,7.6,5.6,5.72,0.05,0.25);for(const x of [-3.5,0,3.5]){b.box(x-0.42,x+0.42,5.75,6.28,-0.25,0.55);b.box(x+0.6,x+1.0,5.85,6.2,-0.1,0.4);}return {s:s.geo(),b:b.geo()};})();
+    GEO.orbis=(()=>{const s=new GB(),b=new GB();   /* 門型の柱と、上下2本の梁をつなぐトラス。車線ごとに白い四角いアンテナ板、その横にカメラとストロボの箱 */
+      s.box(-9.75,-9.2,0,6.95,0,0.55);s.box(7.3,7.85,0,6.95,0,0.55);s.box(-9.75,7.85,6.65,6.95,0.05,0.5);s.box(-9.75,7.85,5.95,6.2,0.05,0.5);
+      for(let x=-8.6;x<7.2;x+=1.3){s.box(x-0.05,x+0.05,6.2,6.65,0.1,0.2);s.box(x-0.05,x+0.05,6.2,6.65,0.35,0.45);}
+      for(const x of [-3.5,0,3.5]){s.box(x-0.62,x+0.62,4.72,5.95,-0.02,0.1);b.box(x+0.85,x+1.4,5.3,5.92,-0.3,0.5);b.box(x-1.35,x-0.9,5.42,5.92,-0.2,0.4);}
+      return {s:s.geo(),b:b.geo()};})();
     GEO.phone=(()=>{const b=new GB();b.box(-0.3,0.3,0.35,1.55,-0.22,0.22);b.box(-0.05,0.05,0,0.35,-0.05,0.05);return b.geo();})();
-    const orbAt=k=>{const c=cyc(k*L);return c===5600&&!sec(k*5)&&zone(k*L)!==0;},brAt=k=>{const zn=zone(k*L);return zn!==0&&(k%37)===19&&!sec(k*5)&&!sec(k*5+10)&&!icAt(k*L)&&tollK(k*L)<1.001&&!river(k*L);};
+    const orbAt=k=>{const c=cyc(k*L);return c===5600&&!sec(k*5)&&zone(k*L)!==0;},brAt=k=>{const zn=zone(k*L),cb=cyc(k*L);return zn!==0&&(k%37)===19&&!(cb>4900&&cb<5800)&&!sec(k*5)&&!sec(k*5+10)&&!icAt(k*L)&&tollK(k*L)<1.001&&!river(k*L);};
     /* 非常駐車帯：約500mごとに左の路肩が1車線ぶん広がる（前後20mずつですりつける）。非常電話と標識を置く */
     const bayOf=k=>{const r=((k%25)+25)%25;if(r<11||r>14)return null;for(let q=k-r+10;q<=k-r+15;q++)if(sec(q*5)||icAt(q*L+10)||tollK(q*L)>1.001||river(q*L))return null;return r===11?[0,-3.2]:r===14?[-3.2,0]:[-3.2,-3.2];};
     /* 案内標識：標準の描画（文字・矢印・柱まで）をそのまま1枚の絵に焼き、道路をまたぐ板として立てる。中身と位置は標準とまったく同じになる */
@@ -3552,8 +3555,9 @@ const scene=(function(){
         if(s0%100===0&&!tk)card(g,cardG(5.98,6.32,1.02,1.53,0.3),kpTex(s0));
         const m50=Math.ceil(s0/50)*50;if(m50<s0+L&&!tk){const d=GEO.deli,zl=m50-s0;for(const q of [[d.s,MT.steel],[d.w,MT.refW],[d.a,MT.refA]]){const x=add(q[0],q[1],{ns:1});x.matrix.makeTranslation(0,0,-zl);x.userData.fix=1;}}}
       if(brAt(k))add(GEO.bridge,MT.conc);
-      if(orbAt(k)){add(GEO.orbis.s,MT.white);add(GEO.orbis.b,MT.tire);card(g,cardG(-2.4,2.4,6.7,7.5,0.1),txtTex('自動速度取締機',52,'rgb(30,70,160)','#f2f4f2',512,96));}
-      if(!tk&&!ic){const c5=cyc(s0);for(const dd of [1000,500])if(c5===5600-dd&&zone(s0)!==0)card(g,cardG(-11.6,-9.0,2.4,4.0,3),txtTex('自動速度取締機 設置路線',34,'rgb(30,70,160)','#f2f4f2',416,256));}
+      if(orbAt(k)){add(GEO.orbis.s,MT.white);add(GEO.orbis.b,MT.tire);card(g,cardG(-3.9,3.9,7.05,8.25,0.1),txtTex('自動速度取締機',70,'rgb(30,70,160)','#f2f4f2',624,96));}
+      if(!tk&&!ic){const c5=cyc(s0);for(const dd of [1000,500])if(c5===5600-dd&&zone(s0)!==0){const tx=()=>{const c=document.createElement('canvas');c.width=384;c.height=256;const q=c.getContext('2d');q.fillStyle='rgb(30,70,160)';q.fillRect(0,0,384,256);q.strokeStyle='#f2f4f2';q.lineWidth=10;q.strokeRect(12,12,360,232);q.fillStyle='#f2f4f2';q.textAlign='center';q.textBaseline='middle';q.font='700 46px sans-serif';q.fillText('自動速度取締機',192,92);q.font='700 60px sans-serif';q.fillText('設置路線',192,170);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t;};
+          card(g,cardG(-8.05,-5.65,2.6,4.2,3),tx());put(g,GEO.ubox,MT.steel,-7.95,0,3.05,0.12,2.6,0.12,0);card(g,cardG(6.25,8.65,2.7,4.3,3),tx());put(g,GEO.ubox,MT.steel,7.45,0,3.05,0.12,2.7,0.12,0);}}
       /* 地面（都会では高架の下、地方では盛土の下）と建物 */
       /* 沿道の景色を、街の大きさ（ur）と土地の使われ方で作り分ける
          都会（ur>0.7）：中高層のビルが並ぶ／郊外（0.22〜0.7）：2階建ての住宅、低層の集合住宅、倉庫、庭木
@@ -3777,12 +3781,12 @@ function timers(dt){
   }
 }
 /* 設定：歯車のボタンで開き、中で選んで OK を押すと反映する。× や外側のタップ、Esc では何も変えずに閉じる。選んだ内容はこのブラウザに覚えておく。
-   グラフィック＝低（軽い平面の描画）／中（高と同じ絵作りのまま、描画の手間を減らしたもの）／高（初期値。いちばん手をかけた描画）。GPU が使えない端末では低だけになるので項目を出さない。
-   フレームレート＝60fps（初期値）／30fps（1コマおきに描く）、追越し車線の車＝表示／非表示 */
+   グラフィック＝低（軽い平面の描画、30fps）／中（初期値。高と同じ絵作りのまま描画の手間を減らしたもの、30fps）／高（いちばん手をかけた描画、60fps）。
+   GPU が使えない端末では低だけになるので項目を出さない。30fps は1コマおきに描く。追越し車線の車＝表示／非表示 */
 let fps30=false;
 {const dlg=$('dlgSet'),rd=(k,dv)=>{try{const v=localStorage.getItem(k);return v===null?dv:v;}catch(e){return dv;}},wr=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
- const g0=rd('gfx3',rd('gfx2','1')==='0'?'0':'2'),ST={fast:rd('fastCars','1')!=='0',gfx:scene.gfxOK()?(g0==='0'?0:g0==='1'?1:2):0,fps:rd('fps','60')==='30'?30:60},KEY={fast:'fastCars',gfx:'gfx3',fps:'fps'};
- const act={fast:()=>scene.setFast(ST.fast),gfx:()=>{scene.setEco(ST.gfx===1);if(!scene.setGfx(ST.gfx>0))ST.gfx=0;},fps:()=>{fps30=ST.fps===30;scene.setSlow(fps30?0.047:0.03);}};
+ const g0=rd('gfx3',rd('gfx2','1')==='0'?'0':'1'),ST={fast:rd('fastCars','1')!=='0',gfx:scene.gfxOK()?(g0==='0'?0:g0==='2'?2:1):0},KEY={fast:'fastCars',gfx:'gfx3'};
+ const act={fast:()=>scene.setFast(ST.fast),gfx:()=>{scene.setEco(ST.gfx===1);if(!scene.setGfx(ST.gfx>0))ST.gfx=0;fps30=ST.gfx<2;scene.setSlow(fps30?0.047:0.03);}};
  let pend=null;const segs=[...dlg.querySelectorAll('.seg')],show=()=>segs.forEach(s=>{const v=String(+pend[s.dataset.k]);[...s.children].forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===v)));});
  segs.forEach(s=>s.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const k=s.dataset.k;pend[k]=k==='fast'?x.dataset.v==='1':+x.dataset.v;show();}));
  if(!scene.gfxOK())$('rowGfx').hidden=true;
@@ -3790,8 +3794,8 @@ let fps30=false;
  $('btnSet').addEventListener('click',()=>{pend=Object.assign({},ST);show();if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');});
  $('setX').addEventListener('click',close);dlg.addEventListener('click',e=>{if(e.target===dlg)close();});
  $('setOK').addEventListener('click',()=>{for(const k in KEY)if(pend[k]!==ST[k]){ST[k]=pend[k];wr(KEY[k],String(+ST[k]));act[k]();}close();});
- addEventListener('gfxlost',()=>{ST.gfx=0;scene.setGfx(false);});
- act.fast();act.gfx();act.fps();}
+ addEventListener('gfxlost',()=>{ST.gfx=0;scene.setGfx(false);fps30=true;scene.setSlow(0.047);});
+ act.fast();act.gfx();}
 /* 初回だけの操作案内：始動 → 1速 → アクセル → 走り出したら終わり。車両の状態を見て進むので、キーボードで操作しても同じように進む */
 let tutTick=null;
 {let done=false;try{done=localStorage.getItem('tut1')==='1';}catch(e){}
