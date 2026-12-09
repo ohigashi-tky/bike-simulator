@@ -836,7 +836,7 @@ var BIKES=[{
   id:'ninja-h2r',display:'h2',view:{mirror:'none',dash:'screen',tint:'h2r',pos:[1.27,1.12,0.032,0.045]},
   label:'Ninja H2R',
   idle:1300,flare:1400,redline:14000,limiter:15300,tachMax:16000,speedMax:420,speedLabel:40,vLimit:999,
-  inertia:0.015,fi:true,crank:0.403,crankFree:196,startBurst:700,
+  inertia:0.015,fi:true,crank:0.444,crankFree:196,startBurst:700,
   shiftCut:0.045,qsPop:true,launchLo:2800,launchK:5200,eff:0.91,
   fricK:2.4,revRef:15500,clutchCap:300,clutchK:22,starterT:26,wheelieG:1.02,
   /* 遠心式の過給機なので、回転が上がるほど過給が強まりトルクが伸び続ける。14,000rpm 以上は走行風の加圧（ラムエア）込みの値 */
@@ -857,7 +857,7 @@ var BIKES=[{
   note:'諸元はカワサキ公表値。サーキット専用車で、公道は走れません。トルクカーブの形、リミッター15,300rpm、後輪の半径（高速での膨らみ込み）、空気抵抗（完全に伏せた姿勢）、駆動損失9%、ライダー75kgは、400km/h に届くよう置いた推定です。1〜3速の全開は前輪が浮かない範囲に加速を抑えています。排気は消音器の無い直管で、過給機の音はアクセルを戻したときに鳴きます。'
 }];
 /* セル：「キュウ キュ」（型5）。音階のある音ではなく、ギアがこすれる音で作る。値はセル音チューナーの初期値（標準）と同じ */
-BIKES[3].starter={stMode:5,stK:1200,s5A1:0.066,s5R1:1.0,s5A2:0.15,s5F2:0.5,s5D2:0.1,s5L2:0.6,s5T2:0.65,s5Gap:0.065,s5F3:1.11,s5A3:0.102,s5Q:1.5237700000000003,s5Trk:1.0,s5Rasp:1.0,s5Gr:380,s5Jit:0.5980000000000001,s5Hiss:1.0,s5Hi:0.6,s5F4:1.9,s5Fl:0.35,s5FlF:32,s5Tone:0.0,s5Bf:380,stSubG:0.78,stBody:0.78,stLpF:5300.0,stLpD:0.25,stEcho:0.24,stEchoT:0.04,stEchoFb:0.4,stEchoD:0.5,stG:0.02,catchG:0.6};
+BIKES[3].starter={stMode:5,stK:1100,s5A1:0.072,s5R1:1.0,s5A2:0.175,s5F2:0.4,s5D2:0.07,s5L2:0.75,s5T2:0.65,s5Gap:0.075,s5F3:1.2,s5A3:0.102,s5Q:2.508,s5Trk:0.25,s5Rasp:0.8,s5Gr:520,s5Jit:0.276,s5Hiss:0.5,s5Hi:0.42,s5F4:1.9,s5Fl:0.3,s5FlF:40,s5Tone:0.3,s5Bf:380,stSubG:1.08,stBody:1.08,stLpF:4250.0,stLpD:0.175,stEcho:0.3,stEchoT:0.04,stEchoFb:0.4,stEchoD:0.5,stG:0.02,catchG:0.6};
 /* 排気：直管のメガホン1種類だけ（マフラー切替のどちらでも同じ）。等間隔爆発の直4に、過給機の回転音（sc）・吸気の風音（scAir）・アクセルを戻したときの鳴き（scChirp）を重ねる */
 BIKES[3].exhausts=(function(){var o=Object.assign({},BIKES[1].exhausts.race,{fire:null,bark:0.9,level:1.2,intake:0.9,inHi:1.8,pres:1.5,presF:1250,body:1.8,mid:2.7,drive:2.4,noise:0.26,pop:0.12,bur:7,popA:2.0,sing:0.25,whine:0.03,sc:0.20,scK:9.2,scAir:0.07,scChirp:0.30});return {stock:o,race:o};})();
 
