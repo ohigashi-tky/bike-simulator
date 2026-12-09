@@ -371,7 +371,7 @@ td{font-variant-numeric:tabular-nums}
 function makeEngineDSP(sr){
   var TAU=Math.PI*2;
   var P={w:0.05,tmax:0.0016,bodyK:1.6,bodyBase:70,body:1.5,mid:0.8,pres:0.22,presF:1150,lpBase:380,lpLoad:1500,lpRpm:0.05,
-         fb:-0.32,rt:0.0064,hfb:-0.22,hrt:0.0027,noise:0.25,pop:0.003,level:1.0,intake:0.4,boom:0.35,boomF:105,drive:1.5,vt:1,cyl:4,inF1:300,inF2:720,inHi:0,bur:4,popA:1.1,popW:2.4,fire:null,kickG:1.4,kickW:1.5,kickT:0.075,kickPost:0,clunk:0,smooth:0,whine:0,whineK:0.583,air:0,howl:0,vtPunch:0,hum:0,humF:440,bark:0,idleClr:0,sing:0,whineWob:0,s5A1:0.07,s5A2:0.15,s5Gap:0.05,s5A3:0.07,s5R1:0.62,s5F2:0.74,s5D2:0.1,s5L2:0.7,s5T2:0.6,s5F3:1.06,s5Gr:380,s5Jit:0.6,s5Q:1.5,s5Trk:1,s5Rasp:1,s5Hiss:1,s5Hi:0.6,s5F4:1.9,s5Fl:0.35,s5FlF:32,s5Tone:0,s5Bf:380,s6Rate:7.4,s6Len:0.6,s6Gate:0.8,s6Dip:0.35,s6Rise:0.14,s6Sag:0.12,s6Prog:0.05,s6Tilt:1,s6Inh:0.1,s6Smear:0.05,s6Ff:2800,s6Fq:4,s6Fm:0.6,s6Hiss:0.6,s6Ck:0.6,s6Cnt:99,sc:0,scK:9.2,scAir:0,scChirp:0,idTone:0,idToneF:260,idToneQ:10,idTone2:0.3,idToneR:2,idMech:0,idMechF:3200,idMechN:8,idMechW:0.4,idTop:3200,idSolo:0,idWh:0,idWhF:1800,idWhQ:12,idWhN:1,idWhD:0.06,idWhT:0.5,stCk3:0.4,stEcho:0,stEchoT:0.035,stEchoFb:0.45,stEchoD:0.5,shThG:0.5,shThF:150,shThE:90,shGbG:1.6,shGbF:430,shDec:0.04,shClk:0.55,shKa:0,shKaF:2800,shKaR:0.012,shCha:0,shChaF:4200,shChaR:0.008,shChaGap:0.018,shChaLen:0.03,shUpG:1,shDnG:1,shDnP:1,shSolo:0,stK:900,stRate:3,stHiN:2,stHiR:1.12,stMode:0,stFirst:1,stGl:0.6,stGlT:0.022,stDr:0,stHold:0.03,stDec:0.013,stUni:0.75,stSubG:0.4,stBody:0.25,stNzB:1.6,stNzL:2.2,stLpF:3900,stLpD:0.15,stPat:null,stNG:0.8,stNMul:1,stRough:0,stMech:0,stVG:1,stHr:2,stHa:0,stClk:0.5,stDt:0.006,stW2:0,stRing:0,stSynA:0,stSynF:2640,stSynG:0,stSynH:0.046,stSynS:0.5,stDrv:0,stFm2:3000,stQ1:2.5,stQ2:3,stF2G:0.4,stHp:750,stSub:0.22,stTone:0.5,stLo:0,stLoF:340,stLoR:0.62,catchG:0.3,stFm:880,stFs:380,stLow:0.14,stG:0.3,stSq:0.13,
+         fb:-0.32,rt:0.0064,hfb:-0.22,hrt:0.0027,noise:0.25,pop:0.003,level:1.0,intake:0.4,boom:0.35,boomF:105,drive:1.5,vt:1,cyl:4,inF1:300,inF2:720,inHi:0,bur:4,popA:1.1,popW:2.4,fire:null,kickG:1.4,kickW:1.5,kickT:0.075,kickPost:0,clunk:0,smooth:0,whine:0,whineK:0.583,air:0,howl:0,vtPunch:0,hum:0,humF:440,bark:0,idleClr:0,sing:0,whineWob:0,s5A1:0.07,s5A2:0.15,s5Gap:0.05,s5A3:0.07,s5R1:0.62,s5F2:0.74,s5D2:0.1,s5L2:0.7,s5T2:0.6,s5F3:1.06,s5Gr:380,s5Jit:0.6,s5Q:1.5,s5Trk:1,s5Rasp:1,s5Hiss:1,s5Hi:0.6,s5F4:1.9,s5Fl:0.35,s5FlF:32,s5Tone:0,s5Bf:380,s6Rate:7.4,s6Len:0.6,s6Gate:0.8,s6Dip:0.35,s6Rise:0.14,s6Sag:0.12,s6Prog:0.05,s6Tilt:1,s6Inh:0.1,s6Smear:0.05,s6Ff:2800,s6Fq:4,s6Fm:0.6,s6Hiss:0.6,s6Ck:0.6,s6Cnt:99,s6RuL:0,s6RuF:0.8,s6RuG:0.8,sc:0,scK:9.2,scAir:0,scChirp:0,idTone:0,idToneF:260,idToneQ:10,idTone2:0.3,idToneR:2,idMech:0,idMechF:3200,idMechN:8,idMechW:0.4,idTop:3200,idSolo:0,idWh:0,idWhF:1800,idWhQ:12,idWhN:1,idWhD:0.06,idWhT:0.5,stCk3:0.4,stEcho:0,stEchoT:0.035,stEchoFb:0.45,stEchoD:0.5,shThG:0.5,shThF:150,shThE:90,shGbG:1.6,shGbF:430,shDec:0.04,shClk:0.55,shKa:0,shKaF:2800,shKaR:0.012,shCha:0,shChaF:4200,shChaR:0.008,shChaGap:0.018,shChaLen:0.03,shUpG:1,shDnG:1,shDnP:1,shSolo:0,stK:900,stRate:3,stHiN:2,stHiR:1.12,stMode:0,stFirst:1,stGl:0.6,stGlT:0.022,stDr:0,stHold:0.03,stDec:0.013,stUni:0.75,stSubG:0.4,stBody:0.25,stNzB:1.6,stNzL:2.2,stLpF:3900,stLpD:0.15,stPat:null,stNG:0.8,stNMul:1,stRough:0,stMech:0,stVG:1,stHr:2,stHa:0,stClk:0.5,stDt:0.006,stW2:0,stRing:0,stSynA:0,stSynF:2640,stSynG:0,stSynH:0.046,stSynS:0.5,stDrv:0,stFm2:3000,stQ1:2.5,stQ2:3,stF2G:0.4,stHp:750,stSub:0.22,stTone:0.5,stLo:0,stLoF:340,stLoR:0.62,catchG:0.3,stFm:880,stFs:380,stLow:0.14,stG:0.3,stSq:0.13,
          gains:[1,0.86,0.97,0.9]};
   /* 過給機：過給の強さ、回転音の位相、鳴きの強さと位相 */
   var scB=0,scP=0,scP2=0,scCh=0,chP=0,chX=0,scF=null,scO=0,scD=1,scArm=0,scPk=0,chF=null,kCh=Math.exp(-1/(0.45*sr));
@@ -556,9 +556,20 @@ function makeEngineDSP(sr){
                s6Len と s6Gate は歯切れ、s6Prog は回るほど高くなる量、s6Ck は1回ごとのかみ合う音 */
             var q6=stUp*P.s6Rate,n6=Math.floor(q6),p6=q6-n6;
             if(n6!==s6N){s6N=n6;s6Ce=n6<P.s6Cnt?1:0;}
-            var up6=1-Math.exp(-p6/P.s6Rise),sg6=p6>P.s6Len?(p6-P.s6Len)/(1.0001-P.s6Len):0;
-            var f6=P.stK*(1-P.s6Dip*(1-up6))*(1-P.s6Sag*p6*p6)*(1+P.s6Prog*Math.min(n6,8));
+            var u6=p6/P.s6Len,sg6=u6>1?(p6-P.s6Len)/(1.0001-P.s6Len):0,r6;
+            /* 1回の中の高さの動き：鳴っている間に下からすべり上がって（s6Rise は鳴っている長さに対する割合）、鳴り終わりまでに s6Sag だけ下がる。
+               鳴り終わったあとは次の回の出だしの高さへ下がっていく。終わりが上がったまま切れない */
+            if(u6<1)r6=(1-P.s6Dip*Math.exp(-u6/P.s6Rise))*(1-P.s6Sag*u6*u6);
+            else{var a6=(1-P.s6Dip*Math.exp(-1/P.s6Rise))*(1-P.s6Sag);r6=a6+(1-P.s6Dip-a6)*sg6;}
+            var f6=P.stK*r6*(1+P.s6Prog*Math.min(n6,8));
             var e6=n6<P.s6Cnt?(1-Math.exp(-p6/(P.s6Rate*0.003)))*(1-P.s6Gate*Math.min(1,sg6*4)):0;   /* 決めた回数を過ぎたら鳴らさない */
+            if(n6===0&&P.s6RuL>0&&u6>1){
+              /* 1回目だけ「キュル」：キュのあと一瞬（12ms）音が切れかけ、短い「ル」が少し低く鳴る */
+              var tr6=(p6-P.s6Len)/P.s6Rate-0.012,fl6=1-P.s6Gate;
+              if(tr6<0)e6=1-0.85*Math.min(1,(tr6+0.012)/0.004);
+              else if(tr6<P.s6RuL){e6=P.s6RuG*(0.15+0.85*(1-Math.exp(-tr6/0.004)));f6=P.stK*P.s6RuF*(1-0.08*tr6/P.s6RuL);}
+              else{e6=Math.max(fl6,P.s6RuG*Math.exp(-(tr6-P.s6RuL)/0.006));f6=P.stK*P.s6RuF*0.92;}
+            }
             if((stN++&15)===0){var m6=0;for(var j6=0;j6<6;j6++){s6R[j6]=Math.pow(j6+1,1+P.s6Inh);s6A[j6]=Math.pow(j6+1,-P.s6Tilt);m6+=s6A[j6]*s6A[j6];}s6Nm=1/Math.sqrt(0.5*m6);
               stF.set(P.s6Ff,P.s6Fq);s6Fg=1.6/Math.sqrt(P.s6Fq);stM1.set(2300,1.2);stF2.set(P.s5Bf,1.3);stF3.set(P.stLpF,0.7);}
             var w6=0;
@@ -878,7 +889,7 @@ var BIKES=[{
   note:'諸元はカワサキ公表値。サーキット専用車で、公道は走れません。トルクカーブの形、リミッター15,300rpm、後輪の半径（高速での膨らみ込み）、空気抵抗（完全に伏せた姿勢）、駆動損失9%、ライダー75kgは、400km/h に届くよう置いた推定です。1〜3速の全開は前輪が浮かない範囲に加速を抑えています。排気は消音器の無い直管で、過給機の音はアクセルを戻したときに鳴きます。'
 }];
 /* セル：回り続けるうなりが1回ごとに「キュッ」とすべり上がる型6。値はセル音チューナーで決めたもの（チューナーの初期値と同じ） */
-BIKES[3].starter={stMode:6,stK:900,s6Cnt:7,s6Rate:7.6923076923076925,s6Len:0.35,s6Gate:0.5,s6Dip:0.33,s6Rise:0.4,s6Sag:0.2,s6Prog:0.05,s6Tilt:1.6,s6Inh:0.045,s6Smear:0.08,s6Ff:2800,s6Fq:4.15,s6Fm:0.6,s6Hiss:0.6,s6Ck:0.6,s5Bf:380,stBody:0.84,stLpF:3900.0,stLpD:0.15,stEcho:0.06,stEchoT:0.04,stEchoFb:0.4,stEchoD:0.5,stG:0.02,catchG:0.6};
+BIKES[3].starter={stMode:6,stK:900,s6Cnt:7,s6Rate:7.6923076923076925,s6Len:0.35,s6Gate:0.5,s6Dip:0.33,s6Rise:0.4,s6Sag:0.2,s6Prog:0.0,s6RuL:0.04,s6RuF:0.8,s6RuG:0.8,s6Tilt:1.6,s6Inh:0.045,s6Smear:0.08,s6Ff:2800,s6Fq:4.15,s6Fm:0.6,s6Hiss:0.6,s6Ck:0.6,s5Bf:380,stBody:0.84,stLpF:3900.0,stLpD:0.15,stEcho:0.06,stEchoT:0.04,stEchoFb:0.4,stEchoD:0.5,stG:0.02,catchG:0.6};
 /* 排気：直管のメガホン1種類だけ（マフラー切替のどちらでも同じ）。等間隔爆発の直4に、過給機の回転音（sc）・吸気の風音（scAir）・アクセルを戻したときの鳴き（scChirp）を重ねる */
 BIKES[3].exhausts=(function(){var o=Object.assign({},BIKES[1].exhausts.race,{fire:null,bark:0.9,level:1.2,intake:0.9,inHi:1.8,pres:1.5,presF:1250,body:1.8,mid:2.7,drive:2.4,noise:0.26,pop:0.12,bur:7,popA:2.0,sing:0.25,whine:0.03,sc:0.20,scK:9.2,scAir:0.07,scChirp:0.30});return {stock:o,race:o};})();
 
