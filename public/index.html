@@ -889,7 +889,7 @@ var BIKES=[{
   note:'諸元はカワサキ公表値。サーキット専用車で、公道は走れません。トルクカーブの形、リミッター15,300rpm、後輪の半径（高速での膨らみ込み）、空気抵抗（完全に伏せた姿勢）、駆動損失9%、ライダー75kgは、400km/h に届くよう置いた推定です。1〜3速の全開は前輪が浮かない範囲に加速を抑えています。排気は消音器の無い直管で、過給機の音はアクセルを戻したときに鳴きます。'
 }];
 /* セル：回り続けるうなりが1回ごとに「キュッ」とすべり上がる型6。値はセル音チューナーで決めたもの（チューナーの初期値と同じ） */
-BIKES[3].starter={stMode:6,stK:900,s6Cnt:7,s6Rate:6.666666666666667,s6Len:0.3,s6Gate:0.5,s6Dip:0.33,s6Rise:0.4,s6Sag:0.2,s6Prog:0.0,s6RuL:0.04,s6RuF:0.85,s6RuG:0.8,s6Tilt:1.0000000000000002,s6Inh:0.0,s6Smear:0.08,s6Ff:2800,s6Fq:6.4,s6Fm:0.0,s6Hiss:0.6,s6Ck:0.6,s5Bf:380,stBody:0.84,stLpF:3900.0,stLpD:0.15,stEcho:0.06,stEchoT:0.04,stEchoFb:0.4,stEchoD:0.5,stG:0.02,catchG:0.6};
+BIKES[3].starter={stMode:6,stK:1100,s6Cnt:7,s6Rate:6.666666666666667,s6Len:0.3,s6Gate:0.5,s6Dip:0.33,s6Rise:0.4,s6Sag:0.2,s6Prog:0.0,s6RuL:0.04,s6RuF:0.85,s6RuG:0.8,s6Tilt:0.6000000000000001,s6Inh:0.0,s6Smear:0.08,s6Ff:3400,s6Fq:6.4,s6Fm:0.0,s6Hiss:0.6,s6Ck:0.6,s5Bf:380,stBody:0.84,stLpF:3900.0,stLpD:0.15,stEcho:0.06,stEchoT:0.04,stEchoFb:0.4,stEchoD:0.5,stG:0.02,catchG:0.6};
 /* 排気：直管のメガホン1種類だけ（マフラー切替のどちらでも同じ）。等間隔爆発の直4に、過給機の回転音（sc）・吸気の風音（scAir）・アクセルを戻したときの鳴き（scChirp）を重ねる */
 BIKES[3].exhausts=(function(){var o=Object.assign({},BIKES[1].exhausts.race,{fire:null,bark:0.9,level:1.2,intake:0.9,inHi:1.8,pres:1.5,presF:1250,body:1.8,mid:2.7,drive:2.4,noise:0.26,pop:0.12,bur:7,popA:2.0,sing:0.25,whine:0.03,sc:0.20,scK:9.2,scAir:0.07,scChirp:0.30});return {stock:o,race:o};})();
 
