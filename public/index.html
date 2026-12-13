@@ -2629,7 +2629,7 @@ const scene=(function(){
     /* 夜空、星、街の明かり、遠景 */
     /* 時刻と天候：1時間=30秒（1日12分）。晴れ→曇り→雨→回復を16分周期で移り変わる */
     simT+=dt;emaDt+=(dt-emaDt)*0.04;if(emaDt>slowT&&q>1.01&&simT>4){q-=0.25;emaDt=slowT*0.53;}
-    const hour=(15+simT/30)%24;envHour=hour;
+    const hour=(12+simT/30)%24;envHour=hour;
     /* 天候：晴天・少し曇り・曇り・小雨・雨・大雨。となり合う天気へランダムに移り変わる（1つの天気は45〜110秒、切り替わりは20秒ほどかけてなめらかに）。雨が強いほど風も強い */
     {wxT-=dt;if(wxT<=0){const p=Math.random(),n=wxI;wxI=n===0?(p<0.72?1:0):n===5?4:(p<[0,0.42,0.45,0.45,0.5][n]?n-1:n+1);wxT=45+65*Math.random();}
       const tg=WXS[wxI],kw=1-Math.exp(-dt/8);cloud+=(tg[0]-cloud)*kw;rain+=(tg[1]-rain)*kw;wind+=(tg[2]-wind)*kw;if(tg[1]===0&&rain<0.01)rain=0;windT+=dt*(0.4+3.2*wind);}
