@@ -2319,14 +2319,14 @@ const scene=(function(){
     const T=S.T,t=T?T.getContext('2d'):null,sc0=cw/1150;
     if(t&&BNS.ckf!==0){
       /* 流れる映り込み：つやのある面（タンク・塗装・スクリーン・金属の照り）には、通り過ぎる景色の明暗が速さに応じて上から下へ流れる */
-      const fl=ckFlow(),dk=clamp(0.62*L.fd*(0.25+0.75*A)*(1-0.35*cloud),0,0.8),nk=clamp(0.55*Math.max(L.lamp>0?lampLv*(1-L.tn):0,L.tn)*L.fd,0,0.7);
+      const fl=ckFlow(),dk=clamp(0.62*L.fd*(0.25+0.75*A)*(1-0.35*cloud),0,0.8),nk=clamp(Math.max(0.16*(L.lamp>0?lampLv*(1-L.tn):0),0.4*L.tn)*L.fd,0,0.5);
       if(dk>0.02||nk>0.02){t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='copy';t.globalAlpha=1;t.setTransform(sc0,0,0,sc0,0,L.fy*sc0);t.fillStyle=t.createPattern(fl,'repeat');t.fillRect(0,-L.fy,cw/sc0,ch/sc0);
         t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='destination-in';t.drawImage(S.gl,0,0);
         /* 明るい帯は光を足し（黒い塗装にも映る）、暗い帯は影として引く */
         if(dk>0.02){g.globalCompositeOperation='screen';g.globalAlpha=dk*0.62;g.drawImage(T,0,0);g.globalCompositeOperation='multiply';g.globalAlpha=dk*0.8;g.drawImage(T,0,0);}
         if(nk>0.02){g.globalCompositeOperation='screen';g.globalAlpha=nk;g.drawImage(T,0,0);}
         /* つやのない面（ハンドル・ミラー・スイッチ）も、光と影がうっすら移り変わる */
-        const mk=clamp(0.30*L.fd*(0.25+0.75*A)*(1-0.35*cloud),0,0.4),mn=0.14*nk;
+        const mk=clamp(0.30*L.fd*(0.25+0.75*A)*(1-0.35*cloud),0,0.4),mn=0.1*nk*L.tn;
         if(mk>0.01||mn>0.01){const s2=sc0*1.7,oy=(L.fy*0.6)%512,pt=g.createPattern(fl,'repeat');g.save();g.setTransform(s2,0,0,s2,0,oy*s2);g.fillStyle=pt;
           g.globalCompositeOperation='screen';g.globalAlpha=mk*0.3+mn;g.fillRect(0,-oy,cw/s2,ch/s2);g.globalCompositeOperation='multiply';g.globalAlpha=mk;g.fillRect(0,-oy,cw/s2,ch/s2);g.restore();}
         g.globalAlpha=1;}
@@ -2336,8 +2336,11 @@ const scene=(function(){
         g.globalCompositeOperation='screen';g.drawImage(T,0,0);}
     }
     /* 夜の街灯：左上から差す暖かい光の帯が、灯具の下を通るたびに上から下へ動く */
-    if(L.lamp>0.01){const yc=ch*(-0.25+1.3*L.lph),gr=g.createLinearGradient(0,yc-ch*0.55,cw*0.22,yc+ch*0.55),a=(0.24*L.lamp).toFixed(3);
-      gr.addColorStop(0,'rgba(255,214,150,0)');gr.addColorStop(0.5,'rgba(255,214,150,'+a+')');gr.addColorStop(1,'rgba(255,214,150,0)');g.globalCompositeOperation='screen';g.fillStyle=gr;g.fillRect(0,0,cw,ch);}
+    if(L.lamp>0.01&&t){const yc=ch*(-0.25+1.3*L.lph),gr=t.createLinearGradient(0,yc-ch*0.55,cw*0.22,yc+ch*0.55),a=(0.30*L.lamp).toFixed(3);
+      /* 白いもやを重ねるのではなく「写真の色 × 街灯の色」を足す：黒い部品は黒いまま、色のある所だけがその色で明るくなる */
+      gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(0.5,'rgba(0,0,0,'+a+')');gr.addColorStop(1,'rgba(0,0,0,0)');
+      t.setTransform(1,0,0,1,0,0);t.globalAlpha=1;t.globalCompositeOperation='copy';t.drawImage(src,0,0);t.globalCompositeOperation='multiply';t.fillStyle='rgb(255,218,160)';t.fillRect(0,0,cw,ch);
+      t.globalCompositeOperation='destination-in';t.fillStyle=gr;t.fillRect(0,0,cw,ch);g.globalCompositeOperation='lighter';g.globalAlpha=1;g.drawImage(T,0,0);}
     /* メーターの明かりが周りへ少し漏れる（暗いときだけ） */
     if(dIgn&&A<0.5&&mx!==undefined){const a=(0.16*(1-A*2)).toFixed(3),X=cw*mx,Y2=ch*my,r=cw*0.11,gr=g.createRadialGradient(X,Y2,r*0.2,X,Y2,r);gr.addColorStop(0,'rgba(150,185,255,'+a+')');gr.addColorStop(1,'rgba(150,185,255,0)');g.globalCompositeOperation='screen';g.fillStyle=gr;g.fillRect(X-r,Y2-r,2*r,2*r);}
     /* 雨：水滴が付き、風でゆっくり後ろへ流れる */
