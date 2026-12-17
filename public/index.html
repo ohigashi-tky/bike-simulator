@@ -1710,13 +1710,13 @@ const scene=(function(){
   let CAMX=3.5;                                          /* 自車の横位置。従来の操作では一番右の追越車線（3.5）のまま */
   const LC={on:false,x:3.5,vx:0,ax:0,tgt:1,tau:0,T:0,c:null,v:0,inv:0,crashN:0,crashV:0,fl:0,rl:0,yaw:0,jr:0,jw:0,blk:0};
   function lcPlan(){LC.c=1;}
-  /* 移る先の車線がふさがっているか：並んでいる車、変更のあいだと、その直後（合わせて約1.6秒）に追いつく前の車、追いついてくる後ろの車 */
-  function lcBusy(lane){const X=lane*3.5,v=LC.v;
+  /* 移る先の車線へ移れないのは「このまま移ると当たる」ときだけ：自車が相手の車幅に重なり始めるころ（押してから約0.28秒）〜移り終わるころ（約0.85秒）に、
+     前後が当たり判定（自車の前 0.85m〜後ろ 1.25m）に少しの余裕（0.25m）を足した範囲で重なる車がいるとき。
+     いま完全に後ろにいる車は数えない（自車がその車線を目指した時点で、後ろの車は車間を空ける）。先のほうの車に追いつくかどうかは、乗り手に任せる */
+  function lcBusy(lane){const X=lane*3.5,v=LC.v,k=Math.max(0.15,clamp(v/16,0,1)),t0=0.28/k;
     for(const c of cars){if(c.off||(Math.abs(c.x-X)>c.t.w/2+0.92&&c.lane!==lane))continue;
-      const rear=c.z,front=c.z+c.t.L,rel=c.v-v;
-      if(front>-3.25&&rear<2.85)return true;
-      if(rear>=2.85){if(rear-0.85-Math.max(0,-rel)*1.6<3)return true;}
-      else if(-1.25-front-Math.max(0,rel)*1.0<5)return true;}
+      if(c.z+c.t.L<-1.5)continue;const rel=c.v-v;
+      for(let i=0;i<6;i++){const rear=c.z+rel*(t0+i*0.114/k);if(rear+c.t.L>-1.5&&rear<1.1)return true;}}
     return false;}
   /* 車線変更の頼み：1＝始めた、-1＝端の車線、-2＝いまはできない（止まっている・料金所・事故の直後）、-3＝車がいて移れない、0＝試験の操作ではない */
   function lcReq(dir){if(!LC.on)return 0;const nt=LC.tgt+(dir<0?-1:1);if(nt<-1||nt>1)return -1;
@@ -1726,12 +1726,14 @@ const scene=(function(){
   function lcSet(on){LC.on=!!on;if(!LC.on){LC.x=3.5;LC.tgt=1;LC.c=null;LC.vx=LC.ax=LC.rl=LC.yaw=LC.jr=LC.jw=0;LC.inv=0;LC.fl=0;CAMX=3.5;}}
   function lcStep(dt,v){LC.v=v;
     /* 目標の車線へ、行き過ぎないばね（臨界減衰、ω=6.5）で寄せる：押してすぐ動き出し、約0.6秒で9割、1秒ほどで終わる。遅いときはゆっくり、止まっていれば動かない。
-       車体は動いているあいだだけ、移る向きへ少し（最大 5°）倒す。終わりの揺り戻しや、向きの振れは付けない */
+       傾きと向きは下でまとめて付ける */
     if(LC.c){const k=clamp(v/16,0,1),h=dt*k,w=6.5,X=LC.tgt*3.5,d=LC.x-X,e=Math.exp(-w*h),q=(LC.vx+w*d)*h;
       LC.x=X+(d+q)*e;LC.vx=(LC.vx-w*q)*e;if(Math.abs(LC.x-X)<0.03&&Math.abs(LC.vx)<0.3){LC.x=X;LC.vx=0;LC.c=null;}
-      LC.rl+=(-clamp(LC.vx*k*0.011,-0.09,0.09)-LC.rl)*(1-Math.exp(-dt/0.09));}
-    else LC.rl-=LC.rl*(1-Math.exp(-dt/0.09));
-    LC.yaw=0;
+      LC.vk=LC.vx*k;}else LC.vk=0;
+    /* 車体の傾きと向き：横へ動く速さに合わせて、移る向きへ倒し（最大 11°）、視点もわずかにそちらへ向ける（最大 2.3°）。
+       倒し込みは速く（0.06秒）、起き上がりはゆっくり（0.17秒）＝移り終わってから少し遅れてまっすぐに戻る。反対側へは倒れない */
+    {const tr=-clamp(LC.vk*0.023,-0.19,0.19),ty=clamp(Math.atan2(LC.vk,Math.max(v,12))*0.3,-0.04,0.04),ka=1-Math.exp(-dt/(tr*LC.rl<0||Math.abs(tr)>Math.abs(LC.rl)?0.06:0.17));
+      LC.rl+=(tr-LC.rl)*ka;LC.yaw+=(ty-LC.yaw)*ka;if(Math.abs(LC.yaw)<1e-4&&!ty)LC.yaw=0;}
     LC.jw+=(-140*LC.jr-9*LC.jw)*dt;LC.jr+=LC.jw*dt;
     if(LC.inv>0)LC.inv-=dt;if(LC.fl>0)LC.fl=Math.max(0,LC.fl-dt/1.3);if(LC.blk>0)LC.blk-=dt;}
   /* 事故：その場で止まる合図（本体側が速度を0にする）。車線の途中なら近い車線へ寄せる。画面は一瞬白く飛び、車体が大きく揺れる */
