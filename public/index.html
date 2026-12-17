@@ -4618,8 +4618,8 @@ const scene=(function(){
     /* 非常駐車帯：約500mごとに左の路肩が1車線ぶん広がる（前後20mずつですりつける）。非常電話と標識を置く */
     const bayOf=k=>{const r=((k%25)+25)%25;if(r<11||r>14)return null;for(let q=k-r+10;q<=k-r+15;q++)if(sec(q*5)||icAt(q*L+10)||tollK(q*L)>1.001||river(q*L))return null;return r===11?[0,-3.2]:r===14?[-3.2,0]:[-3.2,-3.2];};
     /* 案内標識：標準の描画（文字・矢印・柱まで）をそのまま1枚の絵に焼き、道路をまたぐ板として立てる。中身と位置は標準とまったく同じになる */
-    function bakeSign(g,sG){const c=document.createElement('canvas');c.width=1024;c.height=512;const S=51.2,zb=0.001,sv=[A,f,cx,hy,ctx];
-      A=1;f=S*zb;cx=(10.4+3.5)*S;hy=(10-CH)*S;ctx=c.getContext('2d');try{drawSign(g,zb,sG);}finally{A=sv[0];f=sv[1];cx=sv[2];hy=sv[3];ctx=sv[4];}
+    function bakeSign(g,sG){const c=document.createElement('canvas');c.width=1024;c.height=512;const S=51.2,zb=0.001,sv=[A,f,cx,hy,ctx,CAMX];
+      A=1;CAMX=3.5;f=S*zb;cx=(10.4+3.5)*S;hy=(10-CH)*S;ctx=c.getContext('2d');try{drawSign(g,zb,sG);}finally{A=sv[0];f=sv[1];cx=sv[2];hy=sv[3];ctx=sv[4];CAMX=sv[5];}
       const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t;}
     const cardG=(x0,x1,y0,y1,z)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([x0,y0,-z,x1,y0,-z,x1,y1,-z,x0,y0,-z,x1,y1,-z,x0,y1,-z],3));
       g.setAttribute('normal',new T.Float32BufferAttribute([0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1],3));g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,0,1,1,0,1],2));return g;};
