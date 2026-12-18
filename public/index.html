@@ -1524,17 +1524,40 @@ press($('btnLL'),()=>laneGo(-1));press($('btnLR'),()=>laneGo(1));
     p.hold=(p.ph&&now-p.ts<350&&!(p.arm&&home(X)&&ady>1.5*adx))||now-p.ts<150||(!p.ph&&Math.abs(X-p.ax)>=0.35*T&&adx>ady);
     p.t=now;p.lx=X;p.ly=Y;return out;};
   tr.addEventListener('pointerdown',e=>{e.preventDefault();try{tr.setPointerCapture(e.pointerId);}catch(x){}
-    const G=geo(),dx=e.clientX-G.cx,p={y:false};P.set(e.pointerId,p);
-    if(Math.abs(dx)<=G.hw){if(own===null){own=e.pointerId;p.y=true;rst(p,G,e.clientX,e.clientY,e.timeStamp||performance.now());setY(e,G);}}
+    const G=geo(),dx=e.clientX-G.cx,p={y:false,tp:e.pointerType};P.set(e.pointerId,p);
+    /* 帯に新しく触れた指が、いつでも上下の持ち主になる（前の持ち主の「離した」が届いていなくても、触り直せば必ず戻る） */
+    if(Math.abs(dx)<=G.hw){const o=P.get(own);if(o&&o!==p)o.y=false;own=e.pointerId;p.y=true;rst(p,G,e.clientX,e.clientY,e.timeStamp||performance.now());seen(p,e);setY(e,G);}
     else sh(dx>0?1:-1);});
   /* 描画が重いと、指の動きは1コマぶんまとめて届く。まとめられた途中の位置も1つずつ見る（速く振って戻しても取りこぼさない） */
   tr.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const G=geo();let L=null;try{L=e.getCoalescedEvents?e.getCoalescedEvents():null;}catch(x){}
     if(L&&L.length>1)for(const q of L)mv(q,p,G,e.pointerId);else mv(e,p,G,e.pointerId);});
   const mv=(e,p,G,id)=>{const X=e.clientX,Y=e.clientY,now=e.timeStamp||performance.now();
-    if(!p.y){if(own===null&&Math.abs(X-G.cx)<=G.hw*0.8){own=id;p.y=true;rst(p,G,X,Y,now);}else return;}
-    const o=rec(p,G,X,Y,now);if(o)sh(o);if(!p.hold)setY(e,G);};
+    if(!p.y){if((own===null||!P.has(own))&&Math.abs(X-G.cx)<=G.hw*0.8){own=id;p.y=true;rst(p,G,X,Y,now);}else return;}
+    seen(p,e);const o=rec(p,G,X,Y,now);if(o)sh(o);if(!p.hold)setY(e,G);};
   const end=e=>{const p=P.get(e.pointerId);if(!p)return;P.delete(e.pointerId);if(own===e.pointerId){own=null;IN.xThr=IN.xBrk=0;}};
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>tr.addEventListener(t,end));
+  /* 「離した」の合図が届かないときの備え。指を画面の外まで滑らせると（iPhone の下端など）、pointerup も pointercancel も届かずに指の記録だけが残り、
+     アクセルが開いたままになることがある。次のどれかで必ず戻す：
+     ① 合図が操作面以外に届いた場合に備えて、ウィンドウでも受ける
+     ② 画面に触れている指の一覧（touches）と照らし合わせ、操作面に残っている指の数より記録が多ければ、古い記録から消す（何かに触れた・離した時点で直る）
+     ③ 持ち主の指の最後の位置が画面の端（6px 以内）で、操作面の外にあり、0.3 秒なにも届かなければ、画面の外へ出たとみなす
+     ④ 画面が隠れた・フォーカスが外れた */
+  const seen=(p,e)=>{p.ex=e.clientX;p.ey=e.clientY;p.et=performance.now();};
+  const drop=id=>{P.delete(id);if(own===id){own=null;IN.xThr=IN.xBrk=0;}};
+  const dropAll=()=>{P.clear();own=null;IN.xThr=IN.xBrk=0;};
+  ['pointerup','pointercancel'].forEach(t=>addEventListener(t,end,true));
+  let tn=0,tt=0;
+  const tfix=()=>{tt=0;let k=0;for(const q of P.values())if(q.tp==='touch')k++;
+    for(const [id,q] of P){if(k<=tn)break;if(q.tp==='touch'){drop(id);k--;}}};      /* 古い記録から消す。指の合図（pointer）と touch の順が前後しても良いよう、少し待ってから比べる */
+  const tchk=e=>{const L=e.touches;if(!L)return;let n=0;for(let i=0;i<L.length;i++)if(L[i].target&&tr.contains(L[i].target))n++;
+    if(!L.length)IN.padThr=IN.padBrk=0;
+    tn=n;if(!tt)tt=setTimeout(tfix,40);};
+  ['touchstart','touchend','touchcancel'].forEach(t=>document.addEventListener(t,tchk,{capture:true,passive:true}));
+  setInterval(()=>{const p=P.get(own);if(own===null)return;if(!p){own=null;IN.xThr=IN.xBrk=0;return;}
+    if(p.et===undefined||performance.now()-p.et<300)return;const W=innerWidth,H=innerHeight,r=tr.getBoundingClientRect(),m=6;
+    const edge=p.ex<=m||p.ey<=m||p.ex>=W-m||p.ey>=H-m,outside=p.ex<r.left-16||p.ex>r.right+16||p.ey<r.top-16||p.ey>r.bottom+16;
+    if(edge&&outside)drop(own);},150);
+  addEventListener('blur',dropAll);addEventListener('pagehide',dropAll);document.addEventListener('visibilitychange',()=>{if(document.hidden)dropAll();});
   tr.addEventListener('contextmenu',e=>e.preventDefault());
 })();
 /* アクセルの向き：下（手前へ引く＝実車のひねる向き）か、上か。ブレーキはその反対側 */
