@@ -1,6 +1,6 @@
 {
-  "name": "バイクシュミレーター",
-  "short_name": "バイクシュミレーター",
+  "name": "バイクシュミレーター 改善版",
+  "short_name": "バイク 改善版",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0c0d0f",
