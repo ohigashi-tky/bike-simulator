@@ -133,6 +133,9 @@ button,select{font-family:inherit;color:inherit}
 .perf-bar{width:76px;height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
 .perf-bar i{display:block;height:100%;width:0;border-radius:3px;background:#f0f3f7;transition:width .5s,background-color .5s}
 .perf b{min-width:1.6em;text-align:right;font-variant-numeric:tabular-nums}
+.perf.p2{display:grid;grid-template-columns:auto auto 76px auto;gap:4px 7px;padding:5px 8px}
+.perf.p2>span:first-child{grid-row:1/3}
+.perf.p2 em{font-style:normal;font-weight:500;color:rgba(240,243,247,.72)}
 .perf.acc{gap:10px;font-weight:500;color:rgba(240,243,247,.72)}
 .perf.acc.col{flex-direction:column;align-items:flex-end;gap:4px}
 .perf.acc b{min-width:0;margin-left:3px;font-weight:600;color:rgba(240,243,247,.98)}
@@ -407,9 +410,6 @@ td{font-variant-numeric:tabular-nums}
     <div class="set-row"><span>加速タイム</span><div class="seg" role="group" aria-label="加速タイム" data-k="acc"><button type="button" data-v="1">表示</button><button type="button" data-v="0">非表示</button></div></div>
     <div class="set-row"><span>追越し車線の車</span><div class="seg" role="group" aria-label="追越し車線の車" data-k="fast"><button type="button" data-v="1">表示</button><button type="button" data-v="0">非表示</button></div></div>
     <div class="set-row"><span>端末負荷表示</span><div class="seg" role="group" aria-label="端末負荷表示" data-k="perf"><button type="button" data-v="1">表示</button><button type="button" data-v="0">非表示</button></div></div>
-    <div class="set-row"><span>操作（試験）</span><div class="seg" role="group" aria-label="操作" data-k="ctl"><button type="button" data-v="1">新操作</button><button type="button" data-v="0">従来</button></div></div>
-    <div class="set-row"><span>アクセルの向き</span><div class="seg" role="group" aria-label="アクセルの向き" data-k="thd"><button type="button" data-v="1">下（手前）</button><button type="button" data-v="0">上</button></div></div>
-    <div class="set-row"><span>ミニマップ</span><div class="seg" role="group" aria-label="ミニマップ" data-k="map"><button type="button" data-v="1">表示</button><button type="button" data-v="0">非表示</button></div></div>
     <div class="set-row"><span>スタート地点</span><div class="st-pick"><select id="stDir" aria-label="方向"><option value="1">上り（東京方面）</option><option value="-1">下り（西宮方面）</option></select><select id="stPl" aria-label="スタート地点"></select></div></div>
     <div class="set-ft"><button type="button" class="set-ok" id="setOK">OK</button></div>
     <p class="set-src">道路と沿道のデータ：© OpenStreetMap contributors／出典：国土地理院（地理院タイルを加工して作成）／国土数値情報（高速道路時系列）をもとにした HighwayOrderedDS（CC BY-SA）</p>
@@ -5654,21 +5654,24 @@ function timers(dt){
    低＝中に加えて、描く解像度を抑え、描く距離を縮め、影を粗く近くだけにしたもの。GPU が使えない端末は以前の平面の描画に自動で切り替わり、この項目は出さない。
    フレームレート＝30（初期値）／60fps。30fps は画面の書き換え2回に1回だけ描く。加速タイム＝走行画面右下の 0-100／0-200／0-300km/h の秒数（初期値は表示）。追越し車線の車＝表示／非表示 */
 let fpsT=0,nextF=0;      /* 1コマの間隔（ms。0 なら毎回描く）と、次に描く時刻 */
-/* 端末負荷表示（設定で入れたときだけ）：走行画面の左下に、いまの設定（画質と fps）と、負荷を 0〜100 の1本の棒で出す。
-   負荷＝1秒のうち処理に使っている時間の割合（CPU＋GPU をまとめた値）。1コマの処理時間を1秒に1回だけ描画の完了を待って測り、1コマの持ち時間で割る。
-   30fps と 60fps でも同じ物差しで比べられる。色は 50 未満が白、50〜75 が黄、75 以上が赤。端末の温度そのものはブラウザからは読めない */
-let perfOn=false,perfEl=null;const PF={n:0,cpu:0,t0:0,tot:0,sync:false,sc:-1};
+/* 端末負荷表示（設定で入れたときだけ）：走行画面の左下に、いまの設定（画質と fps）と、負荷を 0〜100 の棒 2 本で出す。
+   CPU＝1コマのうち、このページの計算（物理・メーター・描く命令を出すまで）に使った時間の割合。毎コマ測って 1 秒ぶんを平均する。
+   GPU＝描く命令を出し終えてから、描画が実際に終わるまで待った時間の割合。1 秒に 1 回だけ、描画の完了を待って測る（描く命令をさばく側の仕事もここに入る）。
+   どちらも 1コマの持ち時間で割るので、30fps と 60fps でも同じ物差しで比べられる。色は 50 未満が白、50〜75 が黄、75 以上が赤。端末の温度そのものはブラウザからは読めない */
+let perfOn=false,perfEl=null;const PF={n:0,cpu:0,t0:0,gw:0,sync:false,sc:-1,sg:-1};
 function perfPos(){hudPos();}
 function perfLabel(){let g='2',f='30';try{g=localStorage.getItem('gfx5')||localStorage.getItem('gfx4')||'2';f=localStorage.getItem('fps2')||'30';}catch(e){}perfEl.firstChild.textContent=(['低','中','高','最高'][+g]||'高')+' '+(f==='60'?60:30)+'fps';}
-function perfSet(on){perfOn=!!on;if(on&&!perfEl){perfEl=document.createElement('p');perfEl.className='perf';perfEl.setAttribute('aria-hidden','true');perfEl.innerHTML='<span></span><span class="perf-bar"><i></i></span><b>–</b>';document.body.appendChild(perfEl);addEventListener('scroll',perfPos,{passive:true});addEventListener('resize',perfPos);}
-  if(perfEl){perfEl.hidden=!on;if(on)perfLabel();}PF.n=0;PF.cpu=0;PF.tot=0;PF.sync=false;PF.sc=-1;PF.t0=performance.now();perfPos();}
+function perfSet(on){perfOn=!!on;if(on&&!perfEl){perfEl=document.createElement('p');perfEl.className='perf p2';perfEl.setAttribute('aria-hidden','true');perfEl.innerHTML='<span></span><em>CPU</em><span class="perf-bar"><i></i></span><b>–</b><em>GPU</em><span class="perf-bar"><i></i></span><b>–</b>';document.body.appendChild(perfEl);addEventListener('scroll',perfPos,{passive:true});addEventListener('resize',perfPos);}
+  if(perfEl){perfEl.hidden=!on;if(on)perfLabel();}PF.n=0;PF.cpu=0;PF.gw=-1;PF.sync=false;PF.sc=-1;PF.sg=-1;PF.t0=performance.now();perfPos();}
 function perfTick(now,pT0){const t1=performance.now(),tg=fpsT||1000/60;PF.cpu+=t1-pT0;PF.n++;
-  if(PF.sync){scene.sync();PF.tot=performance.now()-pT0;PF.sync=false;}
-  if(now-PF.t0>=1000){const ld=Math.min(100,Math.max(PF.tot,PF.cpu/PF.n)/tg*100);PF.sc=PF.sc<0?ld:PF.sc*0.6+ld*0.4;      /* 数秒かけてならす */
-    const v=Math.round(PF.sc),bar=perfEl.children[1].firstChild;bar.style.width=v+'%';bar.style.backgroundColor=v>=75?'#e5483a':v>=50?'#f2c230':'#f0f3f7';perfEl.lastChild.textContent=v;perfLabel();
+  if(PF.sync){scene.sync();PF.gw=performance.now()-t1;PF.sync=false;}
+  if(now-PF.t0>=1000){const lc=Math.min(100,PF.cpu/PF.n/tg*100);PF.sc=PF.sc<0?lc:PF.sc*0.6+lc*0.4;      /* 数秒かけてならす */
+    if(PF.gw>=0){const lg=Math.min(100,PF.gw/tg*100);PF.sg=PF.sg<0?lg:PF.sg*0.6+lg*0.4;}
+    const put=(i,x)=>{const v=Math.round(x),bar=perfEl.children[i].firstChild;bar.style.width=v+'%';bar.style.backgroundColor=v>=75?'#e5483a':v>=50?'#f2c230':'#f0f3f7';perfEl.children[i+1].textContent=v;};
+    put(2,PF.sc);if(PF.sg>=0)put(5,PF.sg);perfLabel();
     PF.n=0;PF.cpu=0;PF.t0=now;PF.sync=true;perfPos();}}
 {const dlg=$('dlgSet'),rd=(k,dv)=>{try{const v=localStorage.getItem(k);return v===null?dv:v;}catch(e){return dv;}},wr=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
- const g0=rd('gfx5',rd('gfx4','2')),f0=rd('fps2','30'),ST={fast:rd('fastCars','1')!=='0',acc:rd('accHud','1')!=='0',perf:rd('perfHud','0')==='1',map:rd('mapHud','0')==='1',ctl:rd('ctlX','1')==='0'?0:1,thd:rd('thrDn','1')==='0'?0:1,gfx:g0==='0'?0:g0==='1'?1:g0==='3'?3:2,fps:f0==='60'?60:30},KEY={fast:'fastCars',acc:'accHud',gfx:'gfx5',fps:'fps2',perf:'perfHud',map:'mapHud',ctl:'ctlX',thd:'thrDn'};      /* 画質：0 低／1 中／2 高（初期設定）／3 最高 */
+ const g0=rd('gfx5',rd('gfx4','2')),f0=rd('fps2','30'),ST={fast:rd('fastCars','1')!=='0',acc:rd('accHud','1')!=='0',perf:rd('perfHud','0')==='1',map:true,ctl:1,thd:1,gfx:g0==='0'?0:g0==='1'?1:g0==='3'?3:2,fps:f0==='60'?60:30},KEY={fast:'fastCars',acc:'accHud',gfx:'gfx5',fps:'fps2',perf:'perfHud',map:'mapHud',ctl:'ctlX',thd:'thrDn'};      /* 画質：0 低／1 中／2 高（初期設定）／3 最高 */
  const act={ctl:()=>ctlSet(ST.ctl),thd:()=>thrSet(ST.thd),map:()=>mapSet(ST.map),perf:()=>perfSet(ST.perf),acc:()=>accSet(ST.acc),fast:()=>scene.setFast(ST.fast),gfx:()=>{scene.setLvl(ST.gfx);scene.setGfx(true);},fps:()=>{fpsT=ST.fps>=60?0:1000/ST.fps;nextF=0;scene.setSlow(ST.fps===30?0.047:0.03);}};
  let pend=null;const segs=[...dlg.querySelectorAll('.seg')],show=()=>segs.forEach(s=>{const v=String(+pend[s.dataset.k]);[...s.children].forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===v)));});
  segs.forEach(s=>s.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const k=s.dataset.k;pend[k]=k==='fast'||k==='perf'||k==='acc'||k==='map'?x.dataset.v==='1':+x.dataset.v;show();}));
