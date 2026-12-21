@@ -1174,6 +1174,40 @@ function sendAudio(){
         vol:(S.rpm>20||S.pump||S.starter)?1:0});
 }
 
+/* ---------- モブバイクの排気音 ----------
+   近く（135m 以内）にモブバイクがいるあいだだけ、エンジンの音源をもう 1 つ鳴らす（自車と同じ仕組みの音源。スーパースポーツ＝4気筒、ネイキッド＝3気筒）。
+   ・回転数：相手の速さとギヤから。ふだんは高いギヤで低い回転、バトル中は回転を保つようにシフトする（シフトアップの瞬間は点火カットの音）
+   ・近づく／遠ざかる速さで音の高さが変わる（ドップラー）
+   ・距離で小さく、こもらせる。左右の位置で定位。後ろにいるときは排気口が向こうを向くぶん小さく
+   ・いないときは音源を切り離す（計算の負荷をかけない）。音声の仕組みが旧式の端末（AudioWorklet なし）では鳴らさない */
+const MBA={node:null,post:null,g:null,lp:null,pan:null,on:false,key:'',B:null,gear:6,sT:0,kick:0,rpm:3000,idleT:0,off:false,dbg:null};
+function mbAudio(dt){
+  if(MBA.off||!actx||!node||typeof AudioWorkletNode==='undefined'||!(node instanceof AudioWorkletNode))return;
+  const b=S.ign&&scene.mbNear?scene.mbNear():null;
+  if(!b){if(MBA.on){MBA.idleT+=dt;MBA.g.gain.setTargetAtTime(0,actx.currentTime,0.08);if(MBA.idleT>1.2){try{MBA.node.disconnect();}catch(e){}MBA.on=false;MBA.post({vol:0});}}MBA.dbg=null;return;}
+  if(!MBA.node){try{MBA.node=new AudioWorkletNode(actx,'engine-proc',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});MBA.post=o=>MBA.node.port.postMessage(o);
+      MBA.lp=actx.createBiquadFilter();MBA.lp.type='lowpass';MBA.lp.Q.value=0.5;MBA.g=actx.createGain();MBA.g.gain.value=0;MBA.lp.connect(MBA.g);
+      if(actx.createStereoPanner){MBA.pan=actx.createStereoPanner();MBA.g.connect(MBA.pan);MBA.pan.connect(actx.destination);}else MBA.g.connect(actx.destination);}catch(e){MBA.off=true;return;}}
+  if(!MBA.on){MBA.node.connect(MBA.lp);MBA.on=true;}
+  MBA.idleT=0;
+  const key=b.k+'|'+b.p;
+  if(MBA.key!==key){MBA.key=key;const B=BIKES.find(x=>x.id===(b.k===0?(b.p%2?'cb400sf-nc42':'yzf-r1-2026'):'mt09sp-2024'))||bike,ex=B.exhausts||EXHAUSTS;MBA.B=B;
+    MBA.post({P:Object.assign({fire:null,clunk:0,kickT:0.075,kickPost:0},B.starter||{},(b.p%3===0&&ex.race)||ex.stock),redline:B.redline});MBA.gear=6;MBA.sT=0;MBA.rpm=B.redline*0.4;}
+  const B=MBA.B,red=B.redline,TS=b.k===0?[152,185,215,240,262,285]:[96,130,160,187,208,225],kmh=b.v*3.6,rOf=g=>red*kmh/TS[g-1];
+  MBA.sT-=dt;let g=MBA.gear;
+  if(MBA.sT<=0){
+    if(b.bt){if(rOf(g)>0.94*red&&g<6){g++;MBA.kick++;MBA.sT=0.35;}else if(rOf(g)<0.6*red&&g>1&&rOf(g-1)<0.9*red){g--;MBA.sT=0.4;}}
+    else{if(g<6&&rOf(g)>0.5*red){g++;MBA.sT=0.5;}else if(g>1&&rOf(g)<0.26*red){g--;MBA.sT=0.5;}}
+    MBA.gear=g;}
+  const rT=clamp(rOf(g),B.idle,B.limiter||red),dz=b.z,dist=Math.hypot(dz,b.x,1),cl=clamp(-(Math.sign(dz||1)*(b.v-S.v)),-45,45);
+  MBA.rpm+=(rT-MBA.rpm)*(1-Math.exp(-dt/0.09));
+  const load=clamp(0.18+b.a/6+Math.pow(b.v/75,2)*0.55,0,1),thr=b.a<-1.2?0:load,near=clamp(1-dist/135,0,1),back=dz<-1?0.6:1;
+  MBA.post({rpm:MBA.rpm*(1+cl/343),load:thr>0?load:0,thr:thr,fire:1,lim:0,starter:0,pump:0,vtec:B.vtec&&MBA.rpm>=B.vtec.low?1:0,kick:MBA.kick,kickAmp:0.6,clunk:0,burble:0,rain:0,spray:0,tunnel:0,pass:0,vol:1});
+  const gn=0.85*Math.pow(clamp(5/(3+dist),0,1),1.15)*Math.min(1,near*3)*back,t=actx.currentTime,pn=clamp(b.x/(Math.abs(dz)*0.45+2.2),-1,1)*0.85,fc=1100+8500*near*near*back;
+  MBA.g.gain.setTargetAtTime(gn,t,0.06);MBA.lp.frequency.setTargetAtTime(fc,t,0.08);if(MBA.pan)MBA.pan.pan.setTargetAtTime(pn,t,0.06);
+  MBA.dbg={rpm:Math.round(MBA.rpm),gear:g,gain:+gn.toFixed(3),pan:+pn.toFixed(2),fc:Math.round(fc),dop:+(1+cl/343).toFixed(3),load:+load.toFixed(2),id:B.id};
+}
+
 /* ---------- メーター ---------- */
 function buildDial(host,o){
   const A0=-125,A1=125;
@@ -1687,7 +1721,9 @@ const scene=(function(){
     if(lane>0)while(c.t.truck)c.t=TYPES[(Math.random()*TYPES.length)|0];
     c.x=lane*3.5;c.lane=lane;
     c.col=c.t.truck?TRK[(Math.random()*TRK.length)|0]:BODY[(Math.random()*BODY.length)|0];
-    c.vc=lane<0?24.4+Math.random()*1.2:lane>0?35.6+Math.random()*1.1:29.9+Math.random()*1.4;c.v=c.vc;c.blk=0;   /* 左90・中央110・追越130km/h前後 */
+    c.vc=lane<0?(c.t.truck?22.2+Math.random()*2.8:22.8+Math.random()*3.6):lane>0?32+Math.random()*5.5:26.8+Math.random()*5.2;c.v=c.vc;c.blk=0;   /* 左 80〜95・中央 96〜115・追越 115〜135km/h */
+    c.vd0=c.vc;c.md=0;c.mt=5+Math.random()*25;c.home=lane;c.lcm=0;c.xt=undefined;c.xv=0;c.imp=0;c.va=undefined;c.lcw=Math.random();c.hold=0;
+    c.pat=Math.random()<0.2?1e9:c.t.truck?7+Math.random()*9:2+Math.random()*5;c.kl=Math.random()<0.75?3+Math.random()*7:1e9;c.hw=1.0+Math.random()*0.7;      /* 我慢の限度（秒）、左へ戻るまでの間（秒）、車間の取り方（秒） */
     return c;
   }
   const cars=[newCar({z:70},-1),newCar({z:210},-1),newCar({z:345},-1),newCar({z:-70},0),newCar({z:150},0),newCar({z:300},0)];
@@ -1696,7 +1732,101 @@ const scene=(function(){
   let icK=-1,enK=-1;
   /* 追越車線を走る車（たまに1台）。後ろから自車が近づくと、少しして気づき、左ウインカーを出して中央の車線へ戻る */
   for(let i=0;i<2;i++){const c=newCar({z:1e6},1);c.fast=true;c.off=true;c.lane=-9;cars.push(c);}
-  let fastT=5+Math.random()*8,vCap=999,vLead=0,fastOn=true;
+  /* モブバイク：2 種（0＝スーパースポーツ、1＝ネイキッド）。最大 3 台まで。ふだんは隠れていて、ときどき前方か後方に現れる */
+  const BT=[{w:0.74,h:1.62,L:2.065,bike:1,kind:0},{w:0.82,h:1.74,L:2.075,bike:1,kind:1}];
+  for(let i=0;i<3;i++)cars.push({t:BT[i&1],bi:i,pal:i,col:[20,20,22],z:1e6,x:0,lane:-9,lane0:0,off:true,v:30,vc:30,blk:0,rl:0,tk:0,hd:0,brk:0,wantEx:false,yl:0});
+  let fastT=5+Math.random()*8,vCap=999,vLead=0,fastOn=true,mbT=6+Math.random()*10,mbOn=true,mbN=0;
+  /* ---- 走り方（周りの車とモブバイク共通） ----
+     ・気分：行きたい速さが 12〜40 秒ごとに少し変わる（車 ±1.3m/s、トラック ±0.8、バイク ±2.2）
+     ・車間：前の車との間が詰まるほど、なめらかに前の車の速さへ寄せる（ブレーキで止まれる速さ以上は出さない）
+     ・追い越し：前がつかえて我慢の限度（人ごとに違う。まったく動かない人もいる）を超えたら、右（だめなら左はバイクだけ）の前後のすき間を確かめ、
+       ウインカー → 少し間 → 移る。移っている途中で自車が寄ってきたら、やめて戻る
+     ・戻り：追い越しが済んで左が空いていれば、しばらくして左へ戻る（戻らない人もいる）。追越車線で自車に追いつかれたら早めに譲る
+     ・自車も 1 台として扱う（自車の横位置は自由なので、車線ではなく横の重なりで見る） */
+  const ME={z:-1.25,x:3.5,v:0,t:{L:2.1,w:0.84},me:1,lane:1,off:false},MBCOL=[[[20,46,138],[168,16,22],[34,140,58],[222,224,226],[18,18,20]],[[54,58,64],[146,18,22],[15,15,17],[222,224,226],[24,52,118]]];
+  const mbPlain=c=>!c.rp&&c.lane>-9&&!(c.fast&&(c.fs<4||c.fs===5))&&!c.wantEx;
+  const mbEach=fn=>{for(const o of cars)if(!o.off&&(o.lane>-9||o.rp))fn(o);if(LC.on)fn(ME);};
+  /* 進路（横位置 xq を中心に自分の幅）の上で、いちばん近い前の車と、その間隔 */
+  function mbLead(c,xq){let b=null,bg=1e9;const fr=c.z+c.t.L;mbEach(o=>{if(o===c)return;if(o.z+o.t.L<c.z+c.t.L*0.5)return;const m=(o.t.w+c.t.w)/2+(c.t.bike||o.t.bike||o.me?0.3:0.45);
+      if(Math.abs(o.x-xq)>m&&!(o.lcm&&o.xt!==undefined&&Math.abs(o.xt-xq)<m))return;const g=o.z-fr;if(g<bg){bg=g;b=o;}});return b?{o:b,g:bg}:null;}
+  /* 横位置 xt へ移れるか：そこにいる（向かっている）車との前後のすき間と速度差。ag＝攻める度合い 0〜1（大きいほど狭いすき間で入る）。自車に対しては広めに取る */
+  function mbFree(c,xt,ag){let ok=true;const fr=c.z+c.t.L;mbEach(o=>{if(!ok||o===c)return;const m=(o.t.w+c.t.w)/2+0.5;if(Math.abs(o.x-xt)>m&&!(o.lcm&&o.xt!==undefined&&Math.abs(o.xt-xt)<m))return;
+      if(o.z>fr){const dv=c.v-o.v;if(o.z-fr<2.5+(dv>0?dv*(1.6-0.9*ag):0))ok=false;}
+      else if(o.z+o.t.L<c.z){const dv=o.v-c.v,g=c.z-(o.z+o.t.L);if(g<(o.me?6:3)*(1-0.5*ag)+(dv>0?dv*(o.me?5:2.2)*(1-0.4*ag):0)+(o.me?0.45*o.v*(1-0.6*ag):0.12*o.v*(1-0.5*ag)))ok=false;}
+      else ok=false;});return ok;}
+  /* 気分と、モブバイクの速さ（バトル）。c.vc＝いま出したい速さ */
+  function mbMood(c,dt){const v=LC.v;
+    if(c.t.bike){const dz=c.z+c.t.L/2,vmax=(c.t.kind===0?79:67)*c.sk,td=tollD(pos+c.z),nt=td!==null&&td>-300&&td<750;
+      if(!c.bt){
+        /* きっかけ：近くで自車が自分よりはっきり速く走っている（追い抜いていく・加速して離れていく）。挑発に乗らない人もいる */
+        const tg=LC.on&&c.z>0&&c.z<16&&Math.abs(c.x-LC.x)<1.0&&v>27&&v>c.v-0.5;c.tgT=tg?(c.tgT||0)+dt:Math.max(0,(c.tgT||0)-dt*2);      /* 真後ろに付かれている時間 */
+        if(c.cool>0)c.cool-=dt;else if(c.agg>0.32&&!nt&&((Math.abs(dz)<70&&dz<30&&v>33.3&&v>c.v+3)||c.tgT>1.2)){c.prv+=dt*(0.5+c.agg);if(c.prv>0.5+(1-c.agg)*1.4){c.bt=1;c.btT=0;c.slowT=0;}}else c.prv=Math.max(0,c.prv-dt*0.5);
+        c.mt-=dt;if(c.mt<=0){c.md=(Math.random()*2-1)*2.2;c.mt=12+Math.random()*28;}
+        const vt=c.vd0+c.md,d=vt-c.vc;c.vc+=clamp(d,-1.6*dt,0.5*dt);
+      }else{
+        /* バトル：後ろにいれば追いつこうとし、並べば前へ出ようとし、前に出たら少し先で待つ（離れすぎない） */
+        c.btT+=dt;const zr=c.z,ah=zr>3,vt=clamp(zr+c.t.L<-2?v+5+6*c.agg:ah?(zr<55?v+1.5+2.5*c.agg:zr<95?v:v-2.5):v+2+3*c.agg,25,vmax);
+        const acc=(c.t.kind===0?8.6:7.4)*c.sk*Math.max(0.05,1-Math.pow(c.vc/(vmax+6),2)),d=vt-c.vc;c.vc+=clamp(d,-5.5*dt,acc*dt);
+        if(v<30.5)c.slowT+=dt;else c.slowT=Math.max(0,c.slowT-dt*0.5);
+        if(c.slowT>4||Math.abs(dz)>270||nt||c.btT>240){c.bt=0;c.cool=18+Math.random()*20;c.prv=0;c.vd0=clamp(c.vd0,27.5,36);c.md=0;c.mt=10;}
+      }
+      /* 伏せ：速いときと、強く加速しているとき */
+      {const tg=(c.v>44?1:0)*clamp((c.v-44)/8,0,1),ta=c.bt&&c.vc>c.v+0.5?0.6:0;c.tk+=(Math.max(tg,ta)-c.tk)*(1-Math.exp(-dt/0.45));}
+    }else if(mbPlain(c)&&c.vd0!==undefined&&!c.fast){c.mt-=dt;if(c.mt<=0){c.md=(Math.random()*2-1)*(c.t.truck?0.8:1.3);c.mt=12+Math.random()*28;}
+      const vt=Math.min(c.vd0+c.md,c.t.truck?25:99),d=vt-c.vc;c.vc+=clamp(d,-0.4*dt,0.3*dt);}
+  }
+  /* 車間と車線（毎コマ、1 台ずつ） */
+  function mbDrive(c,dt){const v=LC.v,bike=!!c.t.bike,bt=bike&&c.bt>0,ag=bt?0.55+0.4*c.agg:bike?0.3:0,sC=pos+c.z;
+    /* 車間 */
+    {const ld=mbLead(c,c.x);if(ld){const o=ld.o,T=bt?0.38:bike?0.85:(c.hw||1.3),g0=(bike?2.4:3.5)+T*c.v,b=bt?6.5:bike?3.6:c.t.truck?1.6:2.3,g=ld.g;
+        /* 取りたい車間より広ければ、そこまでに無理なく落とせる速さ。狭ければ、前の車より少しだけ遅くして、ゆっくり間を空ける（割り込まれても急ブレーキは踏まない）。
+           ただし、ぶつからないための最小の間（2m＋0.25 秒ぶん）を割りそうなら強く落とす */
+        const gm=2+0.25*c.v,vs=g>gm?Math.sqrt(o.v*o.v+14*(g-gm)):Math.max(0,o.v-2.5*(gm-g)),vf=Math.min(vs,g>=g0?Math.sqrt(o.v*o.v+2*b*(g-g0)):Math.max(0,o.v-(bike?0.22:0.12)*(g0-g)));if(vf<c.v)c.v=vf;c.ld=ld;}else c.ld=null;}
+    if(c.xv===undefined){c.xv=0;c.lcm=0;c.imp=0;c.hold=0;c.lcw=Math.random();}
+    const plain=mbPlain(c),td=tollD(sC),nt=td!==null&&td>-260&&td<430;
+    /* 料金所：手前から速さを落とし、ゲート（ETC）は 30km/h ほどで通る。抜けたら元の速さへ戻る */
+    if(td!==null&&td>3){const vt=Math.sqrt(69.4+13*Math.max(td-10,0));if(c.v>vt)c.v=vt;}
+    if(plain&&!c.lcm&&!nt){c.lcw-=dt;c.hold+=dt;
+      if(c.lcw<=0){const step=0.35+0.4*Math.random();c.lcw=step;const ld=c.ld,vw=c.vc,slow=ld&&ld.g<(bt?1.3:2.3)*c.v+(bt?10:14)&&ld.o.v<vw-(bt?0.8:1.5);let go=0;
+        const lead2=ln=>mbLead(c,ln*3.5+(bike?c.ofs:0)),clear=(ln,k)=>{const l=lead2(ln);return !l||l.g>k*c.v+12||l.o.v>=vw-0.8;},can=ln=>ln>=-1&&ln<=1&&!(ln===-1&&icAt(sC))&&mbFree(c,ln*3.5+(bike?c.ofs:0),ag);
+        if(bt){/* バトル中のバイク：前がいちばん空いている車線へ */
+          const sc=ln=>{const l=lead2(ln);return l?Math.min(400,l.g+l.o.v*3):400;},s0=sc(c.lane);let best=0,bs=s0+30;for(const d of [1,-1]){const ln=c.lane+d;if(ln<-1||ln>1)continue;const s=sc(ln);if(s>bs&&can(ln)){bs=s;best=d;}}
+          if(best&&(slow||s0<140))go=best;}
+        else if(slow){c.imp+=step;if(c.imp>(bike?c.pat*0.45:c.pat)){if(clear(c.lane+1,1.4)&&can(c.lane+1))go=1;else if(bike&&c.lane>-1&&c.imp>c.pat*1.3+2&&clear(c.lane-1,1.4)&&can(c.lane-1))go=-1;}}
+        else{c.imp=Math.max(0,c.imp-step*0.5);
+          /* 左へ戻る：追い越しが済んで左が空いているとき。追越車線で自車に追いつかれたら早めに */
+          if(c.lane>c.home||(c.lane===1&&!c.fast)){const press=c.lane===1&&LC.on&&Math.abs(LC.x-c.x)<1.4&&c.z>0&&c.z<70&&v>c.v+1;
+            if((c.hold>(press?1.2:c.kl))&&clear(c.lane-1,press?1.6:3.2)&&can(c.lane-1))go=-1;}
+          /* 真後ろに付かれたバイク（バトルに乗らない人）：左へ、だめなら右へよけて道を譲る */
+          if(!go&&bike&&c.tgT>2.2){if(c.lane>-1&&can(c.lane-1))go=-1;else if(c.lane<1&&can(c.lane+1))go=1;}}
+        if(go){c.lcm=1;c.lcd=go;c.lt=c.lane+go;c.xt=c.lt*3.5+(bike?c.ofs:0);c.x0=c.x;c.blk=go;c.sig=bt?0.3+0.25*Math.random():bike?0.7+0.7*Math.random():1.1+1.4*Math.random();c.imp=0;c.stk=0;}}}
+    if(c.lcm===1){/* ウインカーを出して、もう一度確かめる（バイクは首を振って後ろを見る） */
+      c.sig-=dt;if(bike)c.hdT=c.lcd*0.75*clamp(c.sig*4,0,1)*(c.sig<0.5?1:clamp((bt?0.55:1.4)-c.sig,0,1)*4);
+      if(c.sig<=0){if(!nt&&mbFree(c,c.xt,ag)){c.lcm=2;c.lane=c.lt;c.hold=0;c.px0=c.x;c.pt=0;c.pT=bt?2.0:bike?3.4:3.2;c.stk=0;}else{c.lcm=0;c.blk=0;c.xt=bike?c.lane*3.5+c.ofs:undefined;c.lcw=1+Math.random();}}}
+    /* 横の動き：車線を移るときは、目標点をなめらかな S 字（車 3.2 秒・バイク 3.4 秒・バトル中 2.0 秒）で動かし、車体はそれを追う。
+       バイクの車線内のふらつきは、ゆっくり寄せる（傾きは 2° ほど） */
+    if(c.xt!==undefined&&(c.lcm===2||bike)&&!c.rp){let w=0.8,p=c.xt;
+      if(c.lcm===2){c.pt=Math.min(1,c.pt+dt/c.pT);p=c.px0+(c.xt-c.px0)*ss(0,1,c.pt);w=6;}
+      const ax=w*w*(p-c.x)-2*w*c.xv;c.xv+=ax*dt;let nx=c.x+c.xv*dt;
+      /* 自車と前後に重なっているあいだは、自車へ横から寄せない */
+      if(LC.on&&c.z<1.1&&c.z+c.t.L>-1.5){const m=c.t.w/2+0.55;if(c.x>=LC.x&&nx<LC.x+m){nx=Math.max(nx,Math.min(c.x,LC.x+m));c.xv=Math.max(0,c.xv);c.stk=(c.stk||0)+dt;}else if(c.x<LC.x&&nx>LC.x-m){nx=Math.min(nx,Math.max(c.x,LC.x-m));c.xv=Math.min(0,c.xv);c.stk=(c.stk||0)+dt;}}
+      c.x=nx;if(bike)c.la=ax;
+      if(c.lcm===2){if(c.stk>1.0){/* ふさがれたら、やめて元の車線へ戻る */c.lt=c.lane-c.lcd;c.lane=c.lt;c.xt=c.lt*3.5+(bike?c.ofs:0);c.lcd=-c.lcd;c.blk=c.lcd;c.px0=c.x;c.pt=0;c.pT=2.2;c.stk=-9;}
+        if(c.pt>=1&&Math.abs(c.xt-c.x)<0.06&&Math.abs(c.xv)<0.1){c.lcm=0;c.blk=0;c.hold=0;if(!bike){c.x=c.xt;c.xt=undefined;c.xv=0;}}}}
+    if(bike){/* 車線の中での位置を、ときどき少し変える。傾きは横の加速から */
+      if(!c.lcm){c.oT-=dt;if(c.oT<=0){c.ofs=(Math.random()*2-1)*0.55;c.oT=6+Math.random()*14;}if(!nt)c.xt=c.lane*3.5+c.ofs;else c.xt=c.lane*3.5;}
+      const tr=clamp(Math.atan((c.la||0)/9.81)*1.15,-0.42,0.42);c.rl+=(tr-c.rl)*(1-Math.exp(-dt/0.14));if(c.lcm!==1)c.hdT=0;c.hd+=((c.hdT||0)-c.hd)*(1-Math.exp(-dt/0.13));}
+  }
+  /* モブバイクを出す：前方（ゆっくりめ。自車が追いつく）か、後方（速め。自車を抜いていく）。ときどき 2 台連れ */
+  function mbSpawn(c,back,ldr){const v=LC.v,kd=ldr?(Math.random()<0.6?ldr.t.kind:1-ldr.t.kind):Math.random()<0.55?0:1;c.t=BT[kd];c.pal=(Math.random()*5)|0;if(ldr&&c.pal===ldr.pal&&kd===ldr.t.kind)c.pal=(c.pal+1+((Math.random()*3)|0))%5;c.col=MBCOL[kd][c.pal];
+    c.off=false;c.rp=null;c.fast=false;c.spare=false;c.wantEx=false;c.yl=0;c.blk=0;c.bt=0;c.prv=0;c.cool=ldr?6:0;c.agg=Math.random();c.sk=0.8+0.2*Math.random();c.tk=0;c.rl=0;c.hd=0;c.hdT=0;c.brk=0;c.la=0;c.xv=0;c.lcm=0;c.imp=0;c.hold=0;c.lcw=Math.random();c.stk=0;
+    c.pat=1.5+Math.random()*3;c.kl=Math.random()<0.6?3+Math.random()*6:1e9;c.ofs=(Math.random()*2-1)*0.5;c.oT=5+Math.random()*10;c.md=0;c.mt=8+Math.random()*20;c.va=undefined;
+    if(ldr){c.vd0=ldr.vd0+Math.random()*0.8-0.2;c.lane=ldr.lane;c.z=ldr.z-(26+Math.random()*16);c.agg=Math.min(c.agg,ldr.agg+0.25);}
+    else if(back){c.vd0=clamp(Math.max(v+4+Math.random()*6,29+Math.random()*6),28,41);c.z=-166;const my=clamp(Math.round(LC.x/3.5),-1,1);c.lane=my<1?my+1:(Math.random()<0.5?1:0);}
+    else{c.vd0=27.5+Math.random()*6.5;c.z=432;c.lane=Math.random()<0.55?0:Math.random()<0.6?1:-1;}
+    for(let k=0;k<3;k++){if(!cars.some(o=>o!==c&&!o.off&&o.lane===c.lane&&Math.abs(o.z-c.z)<34))break;c.lane=c.lane>=1?-1:c.lane+1;}
+    if(cars.some(o=>o!==c&&!o.off&&o.lane===c.lane&&Math.abs(o.z-c.z)<34)){c.off=true;c.lane=-9;c.z=1e6;return false;}
+    c.home=Math.min(c.lane,0);c.lane0=c.lane;c.x=c.lane*3.5+c.ofs;c.xt=c.x;c.vc=c.v=back&&!ldr?Math.max(c.vd0,v+3):c.vd0;mbN++;return true;}
   const opp=[{x:11.4,z:120},{x:14.9,z:260},{x:11.4,z:390},{x:14.9,z:40}];
   /* 遠景の山並み：なだらかな稜線を4枚重ね、奥ほど低コントラストで空の色に霞ませる */
   const RN=256,ridges=[0,1,2,3].map(L=>{
@@ -2170,8 +2300,21 @@ const scene=(function(){
     const g=ctx.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'rgba('+c+','+a.toFixed(3)+')');g.addColorStop(1,'rgba('+c+',0)');
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,1,0,6.283);ctx.fill();ctx.restore();
   }
+  function drawMobBike(c){const z=Math.max(c.z,1.4),T=c.t,nl=clamp(1.1-z/75,0.3,1),lit=nl+(1-nl)*A,X=c.x,sk=T.kind===0,sc=f/z,px=(x,y)=>[PX(X+x,z),PY(y,z)],K=[20,20,22];
+    if(z<260)gq(X-0.3,X+0.3,X-0.3,X+0.3,Math.max(z-0.2,1.4),z+T.L+0.1,'rgba(0,0,0,'+((0.16+0.14*A)*clamp(1.2-z/220,0,1)).toFixed(3)+')');
+    ctx.save();{const o=px(0,0);ctx.translate(o[0],o[1]);}ctx.rotate(c.rl||0);ctx.scale(sc,-sc);      /* 以後はメートル単位（原点＝後輪の接地点、上が +y） */
+    const R=(x,y,w,h,r,col)=>{ctx.fillStyle=col;rr(x-w/2,y,w,h,r);ctx.fill();};
+    R(0,0,0.19,0.64,0.09,rgb(K,lit));R(0,0.56,0.1,0.14,0.02,rgb([30,30,32],lit));R(0,0.6,0.23,0.125,0.01,rgb([232,234,230],lit));
+    for(const s of [-1,1]){ctx.fillStyle=rgb([18,18,20],lit);ctx.beginPath();ctx.moveTo(s*0.1,0.95);ctx.lineTo(s*0.3,0.8);ctx.lineTo(s*0.3,0.42);ctx.lineTo(s*0.2,0.4);ctx.lineTo(s*0.19,0.72);ctx.lineTo(s*0.05,0.82);ctx.closePath();ctx.fill();}
+    R(0,0.78,0.3,0.22,0.06,rgb(c.col,lit*0.9));
+    const sy=sk?1.28-0.16*(c.tk||0):1.4-0.14*(c.tk||0),hy2=sy+(sk?0.19:0.2);ctx.fillStyle=rgb(K,lit);ctx.beginPath();ctx.moveTo(-0.17,0.9);ctx.lineTo(-0.2,sy);ctx.quadraticCurveTo(0,sy+0.1,0.2,sy);ctx.lineTo(0.17,0.9);ctx.closePath();ctx.fill();
+    for(const s of [-1,1]){ctx.strokeStyle=rgb(K,lit);ctx.lineWidth=0.11;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(s*0.2,sy-0.04);ctx.lineTo(s*(sk?0.3:0.36),sk?1.0:1.12);ctx.stroke();}
+    ctx.fillStyle=rgb(c.t.kind===0?c.col:[34,34,38],lit);ctx.beginPath();ctx.ellipse(0,hy2,0.125,0.135,0,0,6.283);ctx.fill();
+    ctx.restore();
+    {const t=px(0,sk?0.96:0.91),gr=Math.max(0.8,0.03*sc);ctx.fillStyle=c.brk?'#ff3a20':'#d2180c';ctx.beginPath();ctx.arc(t[0],t[1],Math.max(0.8,0.022*sc),0,6.283);ctx.fill();glow(t[0],t[1],gr*(c.brk?1.8:1),'#ff4a30','rgba(255,36,18,'+Math.min(0.6,(z<120?0.16:0.1)*(0.3+0.7*NL)*(c.brk?2:1)).toFixed(3)+')');}
+    if(c.blk&&Math.sin(tt*9)>0){const b=px(c.blk*0.15,0.74),br=Math.max(1.2,0.03*sc);ctx.fillStyle='#ffb424';ctx.beginPath();ctx.arc(b[0],b[1],br,0,6.283);ctx.fill();glow(b[0],b[1],br*1.2,'#ffc850','rgba(255,170,30,0.32)');}}
   function drawCar(c){
-    const z=c.z,T=c.t;if(z+T.L<1.4||z>420)return;
+    const z=c.z,T=c.t;if(z+T.L<1.4||z>420)return;if(T.bike){drawMobBike(c);return;}
     const zr=Math.max(z,1.4),inn=c.x<CAMX?1:-1,sx=c.x+inn*T.w/2,nl=clamp(1.1-z/75,0.3,1),lit=nl+(1-nl)*A;
     if(z<260){const sw=T.w/2,sa=clamp(1.2-z/220,0,1);gq(c.x-sw-0.16,c.x+sw+0.16,c.x-sw-0.16,c.x+sw+0.16,Math.max(z-0.35,1.4),z+T.L+0.25,'rgba(0,0,0,'+((0.1+0.1*A)*sa).toFixed(3)+')');gq(c.x-sw+0.05,c.x+sw-0.05,c.x-sw+0.05,c.x+sw-0.05,zr,z+T.L,'rgba(0,0,0,'+((0.22+0.16*A)*sa).toFixed(3)+')');}
     /* 側面：乗用車は横から見た外形（ボンネット・窓・屋根）に、窓とピラー、ドアの線、丸い車輪を描く。トラックは箱形の荷台 */
@@ -3898,7 +4041,7 @@ const scene=(function(){
       if(!c.rp)for(const o of cars)if(o!==c&&o.lane===c.lane&&Math.abs(o.z-nz)<30)nz+=nz<0?-45:45;
       c.z=nz;c.x=c.lane*3.5;c.yl=0;c.wantEx=c.lane===-1&&Math.random()<0.4;
     };
-    const retire=(c,ahead)=>{if(c.spare||c.fast){c.off=true;c.z=1e6;c.lane=-9;c.rp=null;if(c.fast&&(c.fs<3||c.fs===5))fastT=10+Math.random()*25;}else respawn(c,ahead);};
+    const retire=(c,ahead)=>{if(c.spare||c.fast||c.t.bike){c.off=true;c.z=1e6;c.lane=-9;c.rp=null;if(c.fast&&(c.fs<3||c.fs===5))fastT=10+Math.random()*25;}else respawn(c,ahead);};
     /* 追越車線の車：自車が十分速いときだけ、間をあけて前方に現れる */
     if(fastOn&&v>8&&!cars.some(o=>o.fast&&!o.off&&(o.fs<3||o.fs===5))){fastT-=dt;
       if(fastT<=0){const c=cars.find(o=>o.fast&&o.off);
@@ -3906,6 +4049,9 @@ const scene=(function(){
           if(v>39){c.z=425;c.fs=0;c.nd=70+Math.random()*35;}       /* 自車が速い：前方に現れる */
           else{c.z=-168;c.fs=5;}}                                   /* 自車がゆっくり：後ろから追いついてきて、車間をあけてついてくる */
         fastT=10+Math.random()*25;}}
+    ME.x=LC.x;ME.v=v;ME.lane=LC.tgt;
+    if(mbOn&&!BNS.mb){mbT-=dt;if(mbT<=0){const fr=cars.filter(o=>o.t.bike&&o.off),td=tollD(pos),far=td===null||td>900||td<-350;mbT=4;
+        if(fr.length&&far&&v>16&&LC.on){const back=v<27||Math.random()<0.5;if(mbSpawn(fr[0],back,null)){mbT=30+Math.random()*55;if(fr.length>1&&Math.random()<0.3)mbSpawn(fr[1],back,fr[0]);}}}}
     vCap=999;
     for(let cb=Math.floor((pos-200)/CYC)*CYC;cb<=pos+460;cb+=CYC)for(const I of ICS){
       const zx=cb+I.ex-pos,ze=cb+I.enN-RL2+6-pos;
@@ -3914,10 +4060,12 @@ const scene=(function(){
       if(ze>330&&ze<430&&enK!==cb+I.enN){enK=cb+I.enN;const c=cars.find(o=>o.off&&o.spare);
         if(c&&Math.random()<0.85){newCar(c,-1);c.off=false;c.z=ze;c.rp={I:I,t:'en',mg:0};c.lane=-9;c.lane0=-1;c.wantEx=false;c.yl=0;}}
     }
+    if(BNS.mb){const c=cars.find(o=>o.t.bike&&o.bi===0),m=BNS.mb;c.t=BT[m[2]|0];c.pal=m[3]|0;c.off=false;c.lane=0;c.z=m[0];c.x=m[1];c.v=c.vc=v;c.tk=m[4]||0;c.rl=m[5]||0;c.hd=m[6]||0;c.blk=m[7]||0;c.brk=m[8]||0;c.dbg=1;}
     for(const c of cars){
       if(c.off)continue;
+      if(c.dbg){c.v=v;continue;}
       if(c.lane0===undefined){c.lane0=c.lane;c.wantEx=c.lane===-1&&Math.random()<0.4;}
-      c.v=c.vc;
+      mbMood(c,dt);c.v=c.vc;
       const sC=pos+c.z,cc=cyc(sC);
       if(c.fast&&c.fs<4){
         if(c.fs===0){if(c.z>0&&c.z<c.nd&&LC.x>1.75&&LC.tgt===1){c.fs=1;c.ft=0.8+Math.random()*1.2;}}             /* 後ろの自車に気づくまで */
@@ -3947,12 +4095,17 @@ const scene=(function(){
         }
       }else if(c.lane===-1&&c.wantEx){for(const I of ICS){if(cc>=I.ex-70&&cc<I.ex+38)c.blk=-1;if(cc>=I.ex+20&&cc<I.ex+38){c.rp={I:I,t:'ex'};c.wantEx=false;}}}
       if(c.yl){c.v=Math.min(c.v,c.yl);c.yl=0;}
-      for(const o of cars)if(o!==c&&o.lane===c.lane&&c.lane>-9&&o.z>c.z&&o.z-c.z<c.t.L+16&&o.v<c.v)c.v=Math.min(c.v,o.v);
+      if(c.rp){for(const o of cars)if(o!==c&&o.lane===c.lane&&c.lane>-9&&o.z>c.z&&o.z-c.z<c.t.L+16&&o.v<c.v)c.v=Math.min(c.v,o.v);}else mbDrive(c,dt);
       /* 自車の真後ろの車は、速度に応じた車間（約1.3秒＋9m）を保って待つ */
-      if((Math.abs(c.x-LC.x)<(LC.on?c.t.w/2+0.9:1.5)||(LC.on&&Math.abs(c.x-LC.tgt*3.5)<1.5))&&c.z+c.t.L<0){const gp=-(c.z+c.t.L);c.v=clamp(v+0.35*(gp-(9+1.3*v)),0,c.v);}
+      if((Math.abs(c.x-LC.x)<(LC.on?c.t.w/2+0.9:1.5)||(LC.on&&Math.abs(c.x-LC.tgt*3.5)<1.5))&&c.z+c.t.L<0&&c.rp){const gp=-(c.z+c.t.L);c.v=clamp(v+0.35*(gp-(9+1.3*v)),0,c.v);}
+      if(!c.rp){const am=c.t.bike?(c.bt?9:3.2):c.t.truck?0.7:1.7;if(c.va!==undefined&&c.v>c.va+am*dt)c.v=c.va+am*dt;
+        if(c.t.bike){const dc=c.va!==undefined?(c.va-c.v)/Math.max(dt,1e-3):0;c.ac=(c.ac||0)+(clamp(-dc,-9,9)-(c.ac||0))*(1-Math.exp(-dt/0.25));c.bkT=dc>2.2?0.35:Math.max(0,(c.bkT||0)-dt);c.brk=c.bkT>0?1:0;}}
+      c.va=c.v;
       c.z+=(c.v*kf-v)*dt;
       /* 自車の進路をふさぐ前の車：このまま行けば追突する距離まで詰まったら、追突しない上限速度を渡す（緊急制御） */
-      if(LC.on&&LC.inv<=0&&Math.abs(c.x-LC.x)<c.t.w/2+0.42&&c.z+c.t.L>-1.25){
+      if(c.t.bike){/* 前のバイクへは、手前 数 m から「これ以上は近づけない速さ」を渡す（めり込まない） */
+        if(LC.on&&Math.abs(c.x-LC.x)<c.t.w/2+0.42&&c.z+c.t.L>-1.25&&c.z<9){if(c.z>-0.3){const vq=c.v+Math.sqrt(60*Math.max(c.z-1.0,0));if(vq<vCap){vCap=vq;vLead=c.v;}}else{c.v=Math.min(c.v,Math.max(0,v-0.5));c.va=c.v;c.vc=Math.min(c.vc,v);}}}
+      else if(LC.on&&LC.inv<=0&&Math.abs(c.x-LC.x)<c.t.w/2+0.42&&c.z+c.t.L>-1.25){
         /* 同じ車線の前の車に、ほぼ同じ速さでそっと触れる程度（速度差 2m/s 未満）なら、事故にせず前の車の速さに抑える */
         if(c.z<1.6&&c.z>0.3&&Math.abs(LC.vx)<0.5&&v-c.v<2){if(c.v<vCap){vCap=c.v;vLead=c.v;}}else if(c.z<0.85)lcCrash(c,v);}
       if(!LC.on&&Math.abs(c.x-CAMX)<1.5&&c.z>-0.5&&c.z<140){const vc2=c.v+Math.sqrt(44*Math.max(c.z-3.5,0));if(vc2<vCap){vCap=vc2;vLead=c.v;}}
@@ -4169,11 +4322,11 @@ const scene=(function(){
         let f=s.fragmentShader.replace('#include <shadowmap_pars_fragment>',BN0.shq===0?'#include <shadowmap_pars_fragment>':SHQ).replace('#include <common>','#include <common>\n'+PRE).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+LIT);
         if(surf){f=f.replace('#include <map_fragment>','#include <map_fragment>\n'+SURF[surf]).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nif(rRough>=0.)roughnessFactor=rRough;');
           if(SURF[surf+'N'])f=f.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+SURF[surf+'N']);}
-        if(defs&&defs.PAL){s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 pc;attribute vec2 pr;varying vec3 vPc;varying vec2 vPr;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPc=pc;vPr=pr;');
-          f=f.replace('#include <common>','#include <common>\nvarying vec3 vPc;varying vec2 vPr;').replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=vPc;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=vPr.x;').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=vPr.y;');}
         if(surf==='car'){s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 ca,cb;varying vec4 vCa,vCb;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCa=ca;vCb=cb;');
           f=f.replace('#include <common>','#include <common>\nvarying vec4 vCa,vCb;').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=vCb.y;')
             .replace('#include <lights_physical_fragment>',T.ShaderChunk.lights_physical_fragment.replace('material.clearcoat = clearcoat;','material.clearcoat = clearcoat*vCb.z;').replace('material.clearcoatRoughness = clearcoatRoughness;','material.clearcoatRoughness = clearcoatRoughness*vCb.w;'));}
+        if(defs&&defs.PAL){s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 pc;attribute vec2 pr;varying vec3 vPc;varying vec2 vPr;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPc=pc;vPr=pr;');
+          f=f.replace('#include <common>','#include <common>\nvarying vec3 vPc;varying vec2 vPr;').replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=vPc;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=vPr.x;').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=vPr.y;');}
         if(!o.transparent)f=f.replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.a=clamp(10./length(vViewPosition),0.,1.)*'+(surf==='car'?'(vCa.a>1.5?1.:'+nbk.toFixed(2)+')':nbk.toFixed(2))+';');
         s.fragmentShader=f;};
       m.customProgramCacheKey=()=>(surf||'')+JSON.stringify(defs||{})+nbk+(BN0.shq===0?'o':'q');m.defaultAttributeValues={cj:[0]};m.userData.bt=1;m.userData.pm={surf:surf,defs:defs,nbk:nbk};
@@ -4569,6 +4722,325 @@ const scene=(function(){
     const CG=TYPES.map((t,i)=>t.truck?truckG(i):carG(i)),carObj=new Map();
     const CLs=[];      /* 前照灯で路面を照らす車の候補（近い4台だけ素材へ渡す）：[優先度, 横位置, 前端までの距離, 向き] */
     const OPC=[],BSW={j:0,m:0,y:0,v:0};
+    /* ================= モブバイク（周りを走る二輪）の形 =================
+       寸法は実車の主要諸元の代表値から（スーパースポーツ：全長 2.07m・軸間 1.44m・シート高 0.835m・前 120/70ZR17・後 190/55ZR17・キャスター 24°／
+       ネイキッド：全長 2.07m・軸間 1.45m・シート高 0.80m・全幅 0.82m・後 180/55ZR17）。特定の車種の意匠・ロゴは写していない。
+       座標は (x:右, y:上, u:車体の後端から前へ)。出力は区画と同じ「前方が -z」。
+       形は「輪切りを並べて面を張る」「折れ線に沿って管を通す」「回転体」の 3 つで組み、色は頂点ごとの「色番号」で持つ（1 台を少ない描画回数で描くため）。
+       塗り分けの境目は、面の格子の線そのものを境目に沿わせて作る（重ね貼りをしないので、遠くでもちらつかない）。
+       kind：0＝スーパースポーツ、1＝ネイキッド。q：細かさ（0〜3） */
+    function mobBikeGeo(kind,q){
+      const NS=[8,10,12,14][q],NR=[14,18,24,30][q],KS=[1,2,2,3][q],SS=kind===0,PI=Math.PI,DG=PI/180;
+      const V=(x,y,u)=>[x,y,-u],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],
+        dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+        nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];},lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],
+        pw=(c,e)=>Math.sign(c)*Math.pow(Math.abs(c),e),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+      const cr=(a,b,c,d,t)=>0.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
+      /* 並びをなめらかに補間して k 倍に増やす（数の並びの並び） */
+      const rsm=(ST,k)=>{if(k<=1)return ST;const o=[];for(let i=0;i<ST.length-1;i++){const a=ST[Math.max(0,i-1)],b=ST[i],c=ST[i+1],d=ST[Math.min(ST.length-1,i+2)];for(let j=0;j<k;j++)o.push(b.map((_,m)=>cr(a[m],b[m],c[m],d[m],j/k)));}o.push(ST[ST.length-1]);return o;};
+      function Part(){this.P=[];this.N=[];this.S=[];this.M=[];this.s=0;this.m=[0.5,0,0,0.1];}
+      const pp=Part.prototype;
+      /* 色番号と質感（粗さ・金属らしさ・クリア層・クリア層の粗さ）を決める。以後に張る面へ付く */
+      pp.mat=function(s,m){this.s=s;this.m=m;return this;};
+      pp.tri=function(a,b,c,na,nb,nc,sm){const s=sm?sm[0]:this.s,m=sm?sm[1]:this.m;for(const q2 of [[a,na],[b,nb],[c,nc]]){this.P.push(q2[0][0],q2[0][1],q2[0][2]);this.N.push(q2[1][0],q2[1][1],q2[1][2]);this.S.push(s);this.M.push(m[0],m[1],m[2],m[3]);}};
+      /* 格子に面を張る。G[i][j]＝点。wrap：j 方向を輪に閉じる。o.sm(i,j,nj,中心)：その升目だけ色を変える（[色番号,質感] を返す）。o.capA／o.capB：端をふさぐ。o.flat：角を立てる */
+      pp.grid=function(G,wrap,o){o=o||{};const ni=G.length,nj=G[0].length,nq=wrap?nj:nj-1,FN=[],VN=[];
+        for(let i=0;i<ni-1;i++){FN.push([]);for(let j=0;j<nq;j++){const j1=(j+1)%nj,a=G[i][j],b=G[i+1][j],c=G[i+1][j1],d=G[i][j1];FN[i].push(nrm(crs(sub(c,a),sub(d,b))));}}
+        for(let i=0;i<ni;i++){VN.push([]);for(let j=0;j<nj;j++){let n=[0,0,0];for(const di of [-1,0])for(const dj of [-1,0]){const ii=i+di;let jj=j+dj;if(ii<0||ii>=ni-1)continue;if(jj<0){if(!wrap)continue;jj=nq-1;}if(jj>=nq)continue;n=add(n,FN[ii][jj]);}VN[i].push(nrm(n));}}
+        for(let i=0;i<ni-1;i++)for(let j=0;j<nq;j++){const j1=(j+1)%nj,a=G[i][j],b=G[i+1][j],c=G[i+1][j1],d=G[i][j1],f=FN[i][j],sm=o.sm?o.sm(i,j,nj,[(a[0]+b[0]+c[0]+d[0])/4,(a[1]+b[1]+c[1]+d[1])/4,-(a[2]+b[2]+c[2]+d[2])/4]):null,
+            na=o.flat?f:VN[i][j],nb=o.flat?f:VN[i+1][j],nc=o.flat?f:VN[i+1][j1],nd=o.flat?f:VN[i][j1];this.tri(a,b,c,na,nb,nc,sm);this.tri(a,c,d,na,nc,nd,sm);}
+        const cap=(R,dir,sm)=>{let c=[0,0,0];for(const p of R)c=add(c,p);c=mul(c,1/R.length);let n=[0,0,0];for(let j=0;j<R.length;j++)n=add(n,crs(sub(R[j],c),sub(R[(j+1)%R.length],c)));n=nrm(n);const fl=dot(n,dir)<0;if(fl)n=mul(n,-1);
+          for(let j=0;j<R.length;j++){const a=R[j],b=R[(j+1)%R.length];if(fl)this.tri(c,b,a,n,n,n,sm);else this.tri(c,a,b,n,n,n,sm);}};
+        const ctr=R=>{let c=[0,0,0];for(const p of R)c=add(c,p);return c;};
+        if(o.capA)cap(G[0],sub(ctr(G[0]),ctr(G[1])),o.capA===true?null:o.capA);
+        if(o.capB)cap(G[ni-1],sub(ctr(G[ni-1]),ctr(G[ni-2])),o.capB===true?null:o.capB);
+        return this;};
+      /* 折れ線に沿って管を通す。rad：半径（数、または点ごとの並び。要素は数か [横,縦]）。o.up：輪の「横」の向きの目安（既定は車体の左右方向）。o.k：道すじと半径をなめらかに補間して k 倍に増やす。
+         輪の向きは前の輪から順に引き継ぐ（ねじれない）。o.sm(t,j,n)：t＝道のりの割合 0〜1 */
+      pp.tube=function(path,rad,n,o){o=o||{};let P=path.map((p,i)=>{const r=typeof rad==='number'?rad:rad[i],rx=typeof r==='number'?r:r[0],ry=typeof r==='number'?r:r[1];return [p[0],p[1],p[2],rx,ry];});
+        if(o.k&&o.k>1&&P.length>2)P=rsm(P,Math.max(1,Math.round(o.k*(q<1?0.5:1))));const np=P.length,G=[],e=o.e||1;let n1=null;
+        for(let i=0;i<np;i++){const t=nrm(sub(P[Math.min(np-1,i+1)],P[Math.max(0,i-1)]));let b=n1||o.up||[1,0,0];b=sub(b,mul(t,dot(b,t)));if(Math.hypot(b[0],b[1],b[2])<1e-4)b=sub([0,1,0],mul(t,t[1]));n1=nrm(b);const n2=crs(t,n1),R=[];
+          for(let j=0;j<n;j++){const a=2*PI*j/n,c=pw(Math.cos(a),e),s=pw(Math.sin(a),e);R.push(add(P[i],add(mul(n1,P[i][3]*c),mul(n2,P[i][4]*s))));}G.push(R);}
+        const sm=o.sm;return this.grid(G,true,Object.assign({},o,{sm:sm?(i,j,nj)=>sm((i+0.5)/(np-1),j,nj):null}));};
+      /* 回転体：左右方向（x）を軸に回す。prof＝[[x,半径],…]。中心は (cy,cu) */
+      pp.lathe=function(prof,cy,cu,n,o){const G=[];for(const p of prof){const R=[];for(let j=0;j<n;j++){const a=2*PI*j/n;R.push(V(p[0],cy+p[1]*Math.cos(a),cu+p[1]*Math.sin(a)));}G.push(R);}return this.grid(G,true,o);};
+      pp.box=function(x0,x1,y0,y1,u0,u1,o){const R=u=>[V(x1,y0,u),V(x1,y1,u),V(x0,y1,u),V(x0,y0,u)];return this.grid([R(u0),R(u1)],true,Object.assign({flat:true,capA:true,capB:true},o||{}));};
+      /* ここまでに張った面（from 以降）を左右に写す */
+      pp.mirror=function(from){const P=this.P,N=this.N,S=this.S,M=this.M,n=P.length/3;for(let t=from;t<n;t+=3)for(const k of [0,2,1]){const i=t+k;P.push(-P[i*3],P[i*3+1],P[i*3+2]);N.push(-N[i*3],N[i*3+1],N[i*3+2]);S.push(S[i]);M.push(M[i*4],M[i*4+1],M[i*4+2],M[i*4+3]);}return this;};
+      pp.cnt=function(){return this.P.length/3;};
+      /* 輪切りの 1 点（角の丸い四角〜楕円）：s＝[u, 下端, 上端, 半幅]、a＝角度（右 0・上 90°）。ex／ey：横・縦の角ばり（小さいほど四角い）、wk：上ほど幅を広げる量、sh：高さに応じて前へずらす量（斜めの輪切り） */
+      const rpt=(s,a,ex,ey,wk,sh,ya)=>{const c=Math.cos(a),sn=pw(Math.sin(a),ey),y=(s[1]+s[2])/2+(s[2]-s[1])/2*sn;return V(s[3]*(1+(wk||0)*sn)*pw(c,ex),y,s[0]+(sh||0)*(y-(ya||0)));};
+      /* 帯つきの輪切り面。ST＝輪切りの並び。o.pt(s,a)＝輪切りの点。o.keys(s)＝右半分（真下 -90°〜真上 90°）の帯の区切りの角度（度）。o.subs＝帯ごとの分割数。
+         o.col(帯の番号, s, 輪切りの番号)＝その帯の [色番号,質感]（null は既定）。帯の境目が面の線になるので、斜めや曲線の塗り分けもなめらか */
+      pp.loft=function(ST,o){const G=[],bq=[];for(let b=0;b<o.subs.length;b++)for(let k=0;k<o.subs[b];k++)bq.push(b);const nh=bq.length;
+        for(const s of ST){const ks=o.keys(s),A=[];for(let b=0;b<o.subs.length;b++)for(let k=0;k<o.subs[b];k++)A.push(mix(ks[b],ks[b+1],k/o.subs[b]));A.push(ks[ks.length-1]);
+          const R=[];for(const a of A)R.push(o.pt(s,a*DG));for(let k=nh-1;k>=1;k--)R.push(o.pt(s,(180-A[k])*DG));G.push(R);}
+        return this.grid(G,true,{capA:o.capA,capB:o.capB,sm:o.col?(i,j,nj)=>o.col(j<nh?bq[j]:bq[nj-1-j],ST[i],i,ST.length):null});};
+      const cs=(j,n)=>[Math.cos(2*PI*(j+0.5)/n),Math.sin(2*PI*(j+0.5)/n)];      /* 升目の向き（輪の「横」＝cos、「縦」＝sin） */
+      /* 質感の組 [粗さ, 金属らしさ, クリア層, クリア層の粗さ]：塗装・つやのある樹脂・つや消しの樹脂・ゴム・金属・革・布・帽体・風防 */
+      const PAINT=[0.36,0.45,1,0.07],GLOSS=[0.3,0.1,1,0.1],MATTE=[0.62,0.05,0,0.1],RUB=[0.86,0,0,0.1],ALU=[0.42,0.85,0.2,0.25],CHR=[0.2,0.95,0,0.1],STL=[0.34,0.9,0,0.1],TI=[0.33,0.88,0.2,0.2],CLOTH=[0.82,0,0,0.1],LEATHER=[0.7,0.03,0.06,0.5],SHELL=[0.25,0.15,1,0.06],GLASS=[0.06,0.3,1,0.03],ARM=[0.5,0.1,0.25,0.3],DMET=[0.45,0.7,0,0.1],SEAT=[0.72,0,0,0.1];
+      /* 色番号 */
+      const C={tire:0,dark:1,p1:2,p2:3,p3:4,frame:5,fork:6,chrome:7,disc:8,rim:9,exh:10,seat:11,screen:12,lamp:13,cal:14,spring:15,eng:16,sA:17,sB:18,sC:19,glove:20,boot:21,hA:22,hB:23,visor:24,puck:25,mirror:26,amber:27,refl:28,pants:29,bag:30,engL:31,chain:32,hC:33};
+      /* ---- 主要な位置 ---- */
+      const RR=SS?0.322:0.316,FR=0.300,RA=[0.325,RR],FA=[RA[0]+(SS?1.44:1.45),FR],wTr=SS?0.095:0.09,wTf=0.06,L=FA[0]+FR;
+      const D={L:L,RA:RA,FA:FA,RR:RR,FR:FR};
+      /* ================= ホイール（車軸を原点に作る。回すため別の部品） ================= */
+      function wheel(R,wT,hT,front){const W=new Part(),m=[4,5,6,7][q],pr=[];
+        for(let k=-m;k<=m;k++){const s=k/m,a=Math.abs(s),x=wT*Math.sin(0.66*PI*a)*Math.sign(s),d=hT*(1-Math.cos(PI/2*Math.pow(a,1.15)));pr.push([x,R-d]);}
+        const rB=R-hT,b=pr[pr.length-1][0]-0.004,nh=Math.max(10,NR>>1);
+        W.mat(C.tire,RUB).lathe(pr,0,0,NR);
+        W.mat(C.rim,[0.4,0.7,0.6,0.15]).lathe([[-b,rB+0.008],[-b-0.004,rB+0.002],[-b,rB-0.006],[-b*0.55,rB-0.016],[0,rB-0.02],[b*0.55,rB-0.016],[b,rB-0.006],[b+0.004,rB+0.002],[b,rB+0.008]],0,0,NR);
+        const hw=front?0.055:0.078;W.lathe([[-hw-0.012,0],[-hw-0.012,0.018],[-hw,0.03],[-hw*0.8,0.046],[-hw*0.4,0.052],[hw*0.4,0.052],[hw*0.8,0.046],[hw,0.03],[hw+0.012,0.018],[hw+0.012,0]],0,0,nh);
+        /* スポーク：5 組の 2 本スポーク（ハブから少し寝かせてリムへ） */
+        for(let k=0;k<5;k++)for(const sg of [-1,1]){const a0=k*2*PI/5+sg*0.24,a1=k*2*PI/5+sg*0.075+0.14,r0=0.045,r1=rB-0.012,p0=[0,r0*Math.cos(a0),r0*Math.sin(a0)],p1=[0,r1*Math.cos(a1),r1*Math.sin(a1)];
+          W.tube([p0,lerp(p0,p1,0.5),p1],[[0.024,0.014],[0.018,0.011],[0.02,0.009]],6,{e:0.8});}
+        /* ブレーキディスク（前は左右 2 枚、後ろは右 1 枚）と、後ろのスプロケット（左） */
+        const disc=(xd,ri,ro)=>{W.mat(C.disc,STL).lathe([[xd-0.0028,ri],[xd-0.0028,ro],[xd+0.0028,ro],[xd+0.0028,ri],[xd-0.0028,ri]],0,0,NR);
+          W.mat(C.dark,DMET).lathe([[xd-0.002,0.05],[xd-0.002,ri+0.004],[xd+0.002,ri+0.004],[xd+0.002,0.05]],0,0,nh);};
+        if(front){disc(0.074,0.108,0.16);disc(-0.074,0.108,0.16);}else{disc(0.094,0.07,0.11);W.mat(C.chain,[0.45,0.8,0,0.1]).lathe([[-0.096,0.05],[-0.096,0.104],[-0.09,0.104],[-0.09,0.05]],0,0,NR);}
+        return W;}
+      const WF=wheel(FR,wTf,0.084,true),WR=wheel(RR,wTr,SS?0.1045:0.099,false);
+      /* ================= 車体 ================= */
+      const B=new Part(),n2=NS*2;
+      /* ---- フロントフォーク（倒立）・三つ又・キャリパー・フェンダー ---- */
+      {const f0=B.cnt(),fx=0.105,rk=SS?24:25,sn=Math.sin(rk*DG),cn=Math.cos(rk*DG),ax=[FA[0]-0.028,FA[1]+0.012],at=t=>[ax[0]-sn*t,ax[1]+cn*t],P=(t)=>{const a=at(t);return V(fx,a[1],a[0]);},top=SS?0.66:0.74;
+        B.mat(C.chrome,CHR).tube([P(0.03),P(0.30)],0.0215,NS);
+        B.mat(C.fork,[0.32,0.85,0.5,0.15]).tube([P(0.27),P(0.45),P(top)],0.0275,NS,{capB:true});
+        B.mat(C.dark,DMET).tube([P(-0.04),P(-0.01),P(0.05)],[[0.028,0.034],[0.032,0.04],[0.027,0.03]],NS,{capA:true,capB:true});      /* 車軸まわりのボトムケース */
+        /* ラジアルマウントのキャリパー：フォークの後ろ側、ディスクの縁をまたぐ */
+        {const c=[FA[0]-0.135,FA[1]+0.005];B.mat(C.cal,[0.4,0.6,0.6,0.2]).tube([V(0.075,c[1]-0.055,c[0]+0.024),V(0.075,c[1]-0.03,c[0]+0.004),V(0.075,c[1],c[0]-0.004),V(0.075,c[1]+0.03,c[0]+0.004),V(0.075,c[1]+0.055,c[0]+0.024)],[[0.022,0.024],[0.027,0.03],[0.027,0.031],[0.027,0.03],[0.022,0.024]],8,{capA:true,capB:true,e:0.6});}
+        B.mirror(f0);
+        /* 三つ又（上・下）とステム */
+        {const a=at(top-0.012),b=at(top-0.2);B.mat(C.dark,DMET).box(-0.135,0.135,a[1]-0.014,a[1]+0.014,a[0]-0.05,a[0]+0.03);B.box(-0.13,0.13,b[1]-0.016,b[1]+0.016,b[0]-0.045,b[0]+0.03);
+          B.tube([V(0,b[1]-0.03,b[0]-0.05),V(0,a[1]+0.03,a[0]-0.05-0.02)],0.024,8,{capB:true});}
+        D.tc=at(top);
+        /* フロントフェンダー：タイヤに沿う弧。フォークの横まで下がる側面つき */
+        {const G=[],na=NS+6,nb=9;for(let i=0;i<=na;i++){const ph=(-80+i*(132/na))*DG,R=[];for(let j=0;j<nb;j++){const b=-1+2*j/(nb-1),e=Math.abs(b),sk=Math.max(0,1-Math.abs(ph+0.25)/0.5),tp=sst(-80*DG,-60*DG,ph)*sst(52*DG,34*DG,ph),r=FR+0.024-0.02*e*e-(e>0.74?0.05*sk*(e-0.74)/0.26:0),x=(0.074+0.006*sk)*pw(b,0.8)*(0.55+0.45*tp);R.push(V(x,FA[1]+r*Math.cos(ph),FA[0]+r*Math.sin(ph)));}G.push(R);}
+          B.mat(C.p1,PAINT).grid(G,false);}
+      }
+      /* ---- エンジン（見える所だけ）とカバー ---- */
+      {B.mat(C.eng,[0.6,0.5,0,0.1]).box(-0.172,0.172,0.2,SS?0.7:0.5,0.84,1.3);
+        if(!SS){/* 前へ傾いたシリンダーとヘッド */
+          B.grid([[V(0.165,0.46,1.0),V(0.165,0.46,1.27),V(-0.165,0.46,1.27),V(-0.165,0.46,1.0)],[V(0.158,0.66,1.1),V(0.158,0.62,1.35),V(-0.158,0.62,1.35),V(-0.158,0.66,1.1)],[V(0.15,0.745,1.15),V(0.15,0.7,1.38),V(-0.15,0.7,1.38),V(-0.15,0.745,1.15)]],true,{flat:true,capB:true,sm:(i)=>i===1?[C.engL,[0.5,0.6,0,0.1]]:null});}
+        const e1=B.cnt(),nh=Math.max(10,NR>>1);
+        /* クラッチ・ジェネレーターのカバー（左右の丸いふた） */
+        B.mat(C.engL,[0.45,0.7,0.2,0.2]).lathe([[0.168,0.0],[0.172,0.088],[0.2,0.083],[0.214,0.055],[0.218,0]],0.4,0.95,nh);
+        B.lathe([[0.168,0.0],[0.172,0.06],[0.196,0.055],[0.204,0.03],[0.206,0]],0.33,1.16,nh);
+        B.mirror(e1);}
+      /* ---- フレーム（左右の桁）・シートレール・スイングアーム・ステップ ---- */
+      {const f0=B.cnt();
+        B.mat(C.frame,ALU).tube([V(0.15,SS?0.83:0.86,1.43),V(0.208,SS?0.74:0.75,1.22),V(0.205,0.58,0.97),V(0.185,0.44,0.83),V(0.18,0.34,0.82)],[[0.018,0.05],[0.018,0.058],[0.018,0.058],[0.018,0.05],[0.018,0.04]],8,{e:0.6,capB:true,k:2});
+        if(!SS){B.mat(C.p3,PAINT).tube([V(0.13,0.9,1.46),V(0.205,0.7,1.24),V(0.2,0.52,0.92)],0.014,6,{k:2});B.tube([V(0.16,0.84,1.4),V(0.205,0.56,1.16)],0.012,6);B.tube([V(0.205,0.7,1.24),V(0.2,0.74,0.98)],0.012,6);B.mat(C.frame,ALU);}
+        /* シートレール（シートの下からテールへ） */
+        B.tube([V(0.15,0.74,0.98),V(0.14,0.79,0.72),V(0.105,0.85,0.42)],[[0.012,0.02],[0.012,0.02],[0.012,0.018]],6,{e:0.7});if(!SS)B.tube([V(0.17,0.5,0.86),V(0.14,0.7,0.6),V(0.11,0.83,0.44)],0.012,6);
+        /* スイングアーム（後端に車軸の受け） */
+        B.tube([V(0.125,0.435,0.84),V(0.138,0.39,0.62),V(0.142,RA[1]+0.012,RA[0]+0.06),V(0.142,RA[1]+0.006,RA[0]-0.075)],[[0.017,0.05],[0.017,0.046],[0.017,0.036],[0.017,0.03]],8,{e:0.6,capA:true,capB:true,k:2});
+        B.mat(C.dark,DMET).lathe([[0.158,0],[0.16,0.02],[0.168,0.02],[0.17,0.012],[0.172,0]],RA[1],RA[0],8);
+        /* ステップ：プレート、ペグ、かかと当て */
+        const pg=SS?[0.8,0.44]:[0.88,0.39];D.peg=pg;
+        B.mat(C.frame,[0.4,0.85,0,0.1]).grid([[V(0.2,pg[1]-0.04,pg[0]-0.03),V(0.2,pg[1]+0.13,pg[0]-0.06),V(0.2,pg[1]+0.14,pg[0]+0.02),V(0.2,pg[1]-0.03,pg[0]+0.045)],[V(0.21,pg[1]-0.04,pg[0]-0.03),V(0.21,pg[1]+0.13,pg[0]-0.06),V(0.21,pg[1]+0.14,pg[0]+0.02),V(0.21,pg[1]-0.03,pg[0]+0.045)]],true,{flat:true,capA:true,capB:true});
+        B.mat(C.chrome,[0.35,0.9,0,0.1]).tube([V(0.2,pg[1],pg[0]),V(0.292,pg[1],pg[0])],0.012,6,{capB:true});
+        B.mirror(f0);
+        /* チェーン（左） */
+        B.mat(C.chain,[0.5,0.8,0,0.1]).tube([V(-0.093,0.47,0.87),V(-0.093,RA[1]+0.106,RA[0])],[[0.006,0.012],[0.006,0.012]],4);B.tube([V(-0.093,0.39,0.87),V(-0.093,RA[1]-0.106,RA[0])],[[0.006,0.012],[0.006,0.012]],4);
+        /* リヤショック（ばね） */
+        B.mat(C.spring,[0.4,0.3,0.4,0.2]).tube([V(0,0.69,0.77),V(0,0.46,0.73)],0.031,8,{capA:true,capB:true});
+        /* リヤのインナーフェンダー */
+        {const G=[],na=NS;for(let i=0;i<=na;i++){const ph=(-12+i*(100/na))*DG,R=[];for(let j=0;j<7;j++){const b=-1+2*j/6,r=RR+0.024-0.014*b*b;R.push(V(0.108*b,RA[1]+r*Math.cos(ph),RA[0]+r*Math.sin(ph)));}G.push(R);}B.mat(C.dark,MATTE).grid(G,false);}
+      }
+      /* ---- マフラー（右側。短い異形断面。口金は黒、胴に遮熱板） ---- */
+      {B.mat(C.exh,TI).tube([V(0.1,0.19,1.06),V(0.17,0.2,0.9),V(0.212,0.25,0.8)],0.027,8,{k:2});
+        const a=SS?[V(0.214,0.25,0.84),V(0.224,0.275,0.77),V(0.232,0.31,0.68),V(0.237,0.36,0.55),V(0.24,0.385,0.49),V(0.24,0.392,0.47)]:[V(0.214,0.25,0.86),V(0.226,0.28,0.78),V(0.236,0.33,0.64),V(0.243,0.42,0.46),V(0.245,0.45,0.4),V(0.245,0.46,0.38)];
+        B.tube(a,[[0.028,0.03],[0.04,0.058],[0.05,0.074],[0.05,0.072],[0.046,0.064],[0.034,0.048]],NS,{e:0.75,capB:[C.dark,[0.6,0.4,0,0.1]],sm:(t,j,n)=>{const c=cs(j,n);return t>0.8?[C.dark,DMET]:t>0.3&&t<0.72&&c[0]>0.25&&Math.abs(c[1])<0.8?[C.dark,[0.5,0.3,0.5,0.3]]:null;}});
+        if(!SS){/* エキパイ：ヘッドの前から下へ回り込む 3 本 */
+          for(const x of [-0.09,0,0.09])B.tube([V(x,0.6,1.37),V(x,0.5,1.44),V(x*0.8,0.3,1.4),V(x*0.5+0.03,0.19,1.25),V(0.08,0.185,1.08)],0.021,6,{k:2});}}
+      /* ---- 外装 ---- */
+      if(SS){
+        /* 下のカウル（ベリーパンまでつながる）。前後の縁は斜め。塗り分け：下は黒、境目に細い差し色、上は車体色。横に排気の抜き穴 */
+        {const ST=rsm([[0.8,0.165,0.42,0.16],[0.9,0.137,0.56,0.208],[1.03,0.13,0.69,0.24],[1.18,0.13,0.725,0.252],[1.3,0.14,0.73,0.243],[1.38,0.16,0.715,0.212],[1.42,0.19,0.695,0.172]],KS);
+          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.5,0.62,0.04,0.42,0.3),keys:s=>{const b=mix(-46,-22,sst(0.8,1.42,s[0]));return [-90,b,b+7,24,46,72,90];},subs:[3,1,3,2,2,2],capA:[C.dark,MATTE],capB:[C.dark,MATTE],
+            col:(b,s)=>b===0?[C.p2,PAINT]:b===1?[C.p3,PAINT]:b===5?[C.dark,MATTE]:b===3&&s[0]>1.2&&s[0]<1.34?[C.dark,MATTE]:null});}
+        /* 上のカウル（ノーズ）。前面に細いライト（つり上がった帯）と、先端の吸気口。ライトの帯は後ろへ差し色の線として続く */
+        {const ST=rsm([[1.34,0.68,0.93,0.2],[1.44,0.668,0.962,0.242],[1.56,0.665,0.968,0.256],[1.68,0.675,0.948,0.24],[1.78,0.7,0.912,0.2],[1.86,0.725,0.872,0.146],[1.915,0.752,0.842,0.092],[1.937,0.772,0.826,0.058]],KS);
+          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.62,0.7),keys:s=>{const f=sst(1.74,1.93,s[0]);return [-90,-58,mix(-8,-34,f),mix(-1,-6,f),60,90];},subs:[2,2,2,4,2],capA:[C.dark,MATTE],capB:[C.dark,[0.7,0.1,0,0.1]],
+            col:(b,s)=>b===2&&s[0]>1.775?[C.lamp,GLASS]:b===0?[C.p2,PAINT]:b===1&&s[0]>1.8?[C.p2,PAINT]:b===4&&s[0]<1.74?[C.dark,MATTE]:null});}
+        /* スクリーン（スモーク）：ノーズの上面から立ち上がる曲面 */
+        {const G=[],nt=[5,6,8,9][q],nsx=[8,10,12,14][q];for(let i=0;i<=nt;i++){const t=i/nt,R=[];for(let j=0;j<=nsx;j++){const s=-1+2*j/nsx,sc=Math.sin(s*PI/2),k=1-Math.cos(s*PI/2),w=0.205-0.1*t;
+              R.push(V(sc*w,0.872+0.262*t-(0.04+0.05*(1-t))*k+0.014*Math.sin(PI*t),1.868-0.262*t+0.034*Math.sin(PI*t)-(0.27-0.1*t)*k));}G.push(R);}
+          B.mat(C.screen,GLASS).grid(G,false);}
+        /* ミラー（カウルから生える） */
+        {const m0=B.cnt();B.mat(C.dark,MATTE).tube([V(0.2,0.93,1.66),V(0.3,1.0,1.625),V(0.36,1.045,1.6)],[[0.012,0.016],[0.011,0.014],[0.011,0.014]],6,{k:2});
+          const G=[];for(const t of [-1,-0.85,-0.5,0,0.5,0.85,1]){const k=Math.sqrt(Math.max(0.02,1-t*t)),R=[];for(let j=0;j<12;j++){const a=2*PI*j/12;R.push(V(0.39+0.078*t,1.058+0.04*k*Math.sin(a)+0.012*t,1.585+0.028*k*Math.cos(a)+0.012));}G.push(R);}
+          B.mat(C.p1,PAINT).grid(G,true,{capA:true,capB:true,sm:(i,j,n)=>{const c=cs(j,n);return c[0]<-0.5?[C.mirror,[0.05,1,0,0.1]]:null;}});B.mirror(m0);}
+        /* タンク（ひざの当たる後ろ側はくびれる）。上面の中央に帯、下面は黒 */
+        {const ST=rsm([[1.0,0.775,0.862,0.095],[1.06,0.75,0.915,0.13],[1.15,0.735,0.965,0.19],[1.27,0.73,0.992,0.228],[1.38,0.74,0.975,0.214],[1.45,0.77,0.93,0.16],[1.485,0.8,0.895,0.1]],KS);
+          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.72,0.8,0.14),keys:()=>[-90,-42,40,74,90],subs:[2,4,3,1],capA:true,capB:true,col:(b,s)=>b===0?[C.dark,MATTE]:b===3&&s[0]>1.07&&s[0]<1.45?[C.p2,PAINT]:null});
+          B.mat(C.dark,[0.35,0.7,0,0.1]).tube([V(0,0.984,1.33),V(0,0.997,1.33)],0.034,10,{capB:true});}
+        /* シートとテール：短く高いテール。後端に尾灯。座面は黒、下面は黒、後ろ半分は差し色 */
+        {const ST=rsm([[0.2,0.935,0.985,0.05],[0.235,0.905,1.0,0.088],[0.33,0.87,1.002,0.118],[0.46,0.84,0.975,0.137],[0.6,0.81,0.93,0.15],[0.72,0.785,0.885,0.155],[0.8,0.775,0.86,0.15]],KS);
+          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.55,0.6),keys:s=>[-90,-36,mix(10,40,sst(0.26,0.5,s[0])),58,90],subs:[2,3,2,3],capA:[C.dark,MATTE],capB:[C.dark,MATTE],col:(b,s)=>b===0?[C.dark,MATTE]:b===3&&s[0]>0.37&&s[0]<0.66?[C.seat,SEAT]:b===1&&s[0]<0.6?[C.p2,PAINT]:null});
+          B.mat(C.seat,SEAT).loft([[0.7,0.8,0.846,0.15],[0.8,0.79,0.833,0.146],[0.92,0.79,0.838,0.125],[1.03,0.79,0.858,0.1]],{pt:(s,a)=>rpt(s,a,0.5,0.55),keys:()=>[-90,90],subs:[NS],capA:true,capB:true});
+          /* シート下の側板（サブフレームのカバー） */
+          B.mat(C.dark,MATTE).loft([[0.7,0.6,0.8,0.125],[0.86,0.56,0.8,0.14],[1.04,0.6,0.79,0.12]],{pt:(s,a)=>rpt(s,a,0.4,0.5),keys:()=>[-90,90],subs:[5],capA:true,capB:true});}
+      }else{
+        /* ネイキッド：タンク、シュラウド、ライト、メーター、シートとテール、ラジエーター */
+        {const ST=rsm([[0.99,0.77,0.845,0.105],[1.05,0.75,0.9,0.15],[1.14,0.735,0.965,0.2],[1.26,0.73,1.0,0.235],[1.38,0.74,0.995,0.225],[1.46,0.77,0.955,0.17],[1.5,0.8,0.915,0.105]],KS);
+          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.7,0.78,0.18),keys:()=>[-90,-42,40,74,90],subs:[2,4,3,1],capA:true,capB:true,col:(b,s)=>b===0?[C.dark,MATTE]:b===3&&s[0]>1.06&&s[0]<1.46?[C.p2,PAINT]:null});
+          B.mat(C.dark,[0.35,0.7,0,0.1]).tube([V(0,0.992,1.33),V(0,1.006,1.33)],0.034,10,{capB:true});}
+        /* シュラウド（タンクの前下からラジエーターの横へ） */
+        {const s0=B.cnt(),G=[];for(let i=0;i<=6;i++){const t=i/6,R=[];for(let j=0;j<=5;j++){const s=j/5,u=1.26+0.3*t-0.1*s*(1-t*0.4),y=0.9-0.3*s-0.08*t*(1-s),x=0.232-0.035*t+0.02*Math.sin(PI*s)-0.03*s;R.push(V(x,y,u));}G.push(R);}
+          B.mat(C.p2,PAINT).grid(G,false,{sm:(i,j)=>j>=4?[C.dark,MATTE]:null});B.mirror(s0);}
+        /* ラジエーター */
+        B.mat(C.dark,[0.6,0.5,0,0.1]).grid([[V(0.17,0.42,1.4),V(0.17,0.72,1.47),V(-0.17,0.72,1.47),V(-0.17,0.42,1.4)],[V(0.17,0.42,1.435),V(0.17,0.72,1.505),V(-0.17,0.72,1.505),V(-0.17,0.42,1.435)]],true,{flat:true,capA:true,capB:true});
+        /* ヘッドライト（小ぶりな LED）とメーター */
+        {const ST=rsm([[1.6,0.76,0.9,0.085],[1.66,0.745,0.915,0.11],[1.73,0.75,0.9,0.105],[1.775,0.775,0.875,0.07],[1.787,0.795,0.858,0.04]],KS);
+          B.mat(C.dark,GLOSS).loft(ST,{pt:(s,a)=>rpt(s,a,0.7,0.7,0,-0.25,0.83),keys:()=>[-90,-40,40,90],subs:[2,4,2],capA:true,capB:[C.lamp,GLASS],col:(b,s)=>b===1&&s[0]>1.72?[C.lamp,GLASS]:b===1&&s[0]<1.68?[C.p1,PAINT]:null});
+          B.mat(C.dark,MATTE).box(-0.07,0.07,0.955,1.03,1.52,1.55);B.mat(C.screen,GLASS).grid([[V(0.066,0.962,1.519),V(0.066,1.023,1.519),V(-0.066,1.023,1.519),V(-0.066,0.962,1.519)],[V(0.066,0.962,1.517),V(0.066,1.023,1.517),V(-0.066,1.023,1.517),V(-0.066,0.962,1.517)]],true,{flat:true,capB:true});}
+        /* シートとテール（段つき） */
+        {const ST=rsm([[0.2,0.895,0.925,0.03],[0.25,0.87,0.94,0.065],[0.38,0.84,0.945,0.105],[0.52,0.81,0.925,0.13],[0.66,0.79,0.885,0.145],[0.76,0.775,0.85,0.15]],KS);
+          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.55,0.6),keys:()=>[-90,-36,30,54,90],subs:[2,3,1,3],capA:[C.dark,MATTE],capB:[C.dark,MATTE],col:(b,s)=>b===0?[C.dark,MATTE]:b===3&&s[0]>0.27?[C.seat,SEAT]:b===2?[C.p2,PAINT]:null});
+          B.mat(C.seat,SEAT).loft([[0.7,0.77,0.822,0.152],[0.82,0.765,0.806,0.15],[0.94,0.765,0.812,0.13],[1.04,0.77,0.84,0.1]],{pt:(s,a)=>rpt(s,a,0.5,0.55),keys:()=>[-90,90],subs:[NS],capA:true,capB:true});
+          B.mat(C.dark,MATTE).loft([[0.7,0.6,0.78,0.12],[0.86,0.56,0.78,0.135],[1.04,0.6,0.77,0.115]],{pt:(s,a)=>rpt(s,a,0.4,0.5),keys:()=>[-90,90],subs:[5],capA:true,capB:true});}
+        /* ベリーのアンダーカウル（小） */
+        B.mat(C.dark,MATTE).loft([[0.95,0.15,0.24,0.13],[1.1,0.135,0.27,0.16],[1.26,0.14,0.3,0.15],[1.36,0.18,0.3,0.1]],{pt:(s,a)=>rpt(s,a,0.5,0.6),keys:()=>[-90,90],subs:[6],capA:true,capB:true});
+      }
+      /* ---- ハンドルまわり ---- */
+      {const h0=B.cnt();let grip;
+        if(SS){const a=V(0.105,D.tc[1]-0.03,D.tc[0]+0.012),b=V(0.3,0.892,1.43),c=V(0.365,0.878,1.405);B.mat(C.dark,DMET).tube([a,lerp(a,b,0.6)],0.013,6);B.mat(C.dark,RUB).tube([lerp(a,b,0.55),b,c],0.0165,8,{capB:true});grip=[0.31,0.888,1.425];
+          B.mat(C.chrome,[0.3,0.9,0,0.1]).tube([V(0.2,0.895,1.5),V(0.33,0.875,1.49),V(0.37,0.87,1.455)],0.0055,4);
+          B.mat(C.dark,[0.5,0.2,0,0.1]).tube([V(0.165,0.9,1.47),V(0.165,0.955,1.47)],0.02,8,{capB:true});}
+        else{const P=[V(0.04,0.985,1.475),V(0.13,1.045,1.465),V(0.25,1.07,1.44),V(0.33,1.062,1.405),V(0.4,1.058,1.385)];B.mat(C.dark,DMET).tube(P.slice(0,4),0.0125,6,{k:2});B.mat(C.dark,RUB).tube([P[3],P[4]],0.0165,8,{capB:true});grip=[0.365,1.06,1.395];
+          B.mat(C.dark,DMET).tube([V(0.04,D.tc[1],D.tc[0]-0.02),V(0.04,0.99,1.475)],0.016,6);
+          B.mat(C.chrome,[0.3,0.9,0,0.1]).tube([V(0.24,1.068,1.475),V(0.36,1.055,1.46),V(0.4,1.05,1.43)],0.0055,4);
+          B.mat(C.dark,[0.5,0.2,0,0.1]).tube([V(0.21,1.075,1.44),V(0.21,1.115,1.44)],0.02,8,{capB:true});
+          /* ミラー（バーから立つ） */
+          B.mat(C.dark,MATTE).tube([V(0.27,1.07,1.44),V(0.31,1.18,1.445),V(0.355,1.235,1.44)],0.006,5,{k:2});
+          const G=[];for(const t of [-1,-0.85,-0.5,0,0.5,0.85,1]){const k=Math.sqrt(Math.max(0.02,1-t*t)),R=[];for(let j=0;j<12;j++){const a=2*PI*j/12;R.push(V(0.385+0.07*t,1.255+0.042*k*Math.sin(a),1.44+0.022*k*Math.cos(a)));}G.push(R);}
+          B.mat(C.dark,MATTE).grid(G,true,{capA:true,capB:true,sm:(i,j,n)=>{const c=cs(j,n);return c[0]<-0.5?[C.mirror,[0.05,1,0,0.1]]:null;}});}
+        D.grip=grip;B.mirror(h0);}
+      /* ---- ナンバーの腕・ウインカーの根元・反射板 ---- */
+      {const t0=SS?[0.4,0.85]:[0.4,0.83];
+        B.mat(C.dark,MATTE).tube([V(0,t0[1],t0[0]),V(0,0.8,0.22),V(0,0.715,0.085),V(0,0.67,0.04)],[[0.04,0.012],[0.05,0.012],[0.06,0.012],[0.07,0.012]],6,{e:0.6,capB:true,k:2});
+        const w0=B.cnt();B.tube([V(0.05,0.735,0.1),V(0.125,0.74,0.095)],0.007,5);
+        B.mat(C.amber,[0.25,0,1,0.1]).lathe([[0.118,0.0],[0.122,0.017],[0.15,0.019],[0.172,0.012],[0.178,0]],0.74,0.094,8);
+        if(!SS){B.mat(C.dark,MATTE).tube([V(0.1,0.83,1.56),V(0.165,0.835,1.565)],0.007,5);B.mat(C.amber,[0.25,0,1,0.1]).lathe([[0.16,0.0],[0.164,0.017],[0.192,0.019],[0.214,0.012],[0.22,0]],0.835,1.566,8);}
+        B.mirror(w0);
+        B.mat(C.refl,[0.3,0,1,0.1]).grid([[V(0.035,0.585,0.036),V(0.035,0.612,0.03),V(-0.035,0.612,0.03),V(-0.035,0.585,0.036)],[V(0.035,0.585,0.03),V(0.035,0.612,0.024),V(-0.035,0.612,0.024),V(-0.035,0.585,0.03)]],true,{flat:true,capB:true});}
+      /* 灯火の位置（光る面は別の部品。尾灯・ウインカー・ナンバー） */
+      D.tail=SS?[0.2,0.962,0.042,0.014]:[0.2,0.912,0.026,0.011];      /* [u, y, 半幅, 半高] */
+      D.plate=[0.03,0.675,0.105,0.0625,0.6];                           /* [u, y（中心）, 半幅, 半高, 傾き（上が前へ）] */
+      D.blR=[[0.15,0.74,0.094],SS?[0.415,1.07,1.6]:[0.19,0.835,1.566]];  /* 右のウインカー：後ろ・前の [x, y, u] */
+      D.head=SS?[1.9,0.77,0.11]:[1.787,0.826,0.0];                     /* 前照灯の [u, y, 左右の離れ] */
+      /* ================= ライダー ================= */
+      /* pose：0＝ふだん、1＝伏せ（速く走るとき）。同じ頂点の並びで 2 つ作り、間を補間して動かす */
+      function rider(pose){const Rp=new Part(),t=pose;
+        const hip=SS?[0.8-0.035*t,0.925-0.005*t]:[0.83-0.03*t,0.895],ang=(SS?42-22*t:66-28*t)*DG,hun=SS?0.045+0.02*t:0.03+0.03*t,d=[Math.cos(ang),Math.sin(ang)],nb=[-Math.sin(ang),Math.cos(ang)],
+          sp=(Lk,c)=>[hip[0]+d[0]*Lk+nb[0]*c,hip[1]+d[1]*Lk+nb[1]*c],S2=(p,x)=>V(x||0,p[1],p[0]);
+        /* 胴：尻 → 腰 → 胸 → 肩 → 首。色は道のりで分ける：腰から下はパンツ、ベルト、上着（わきは切り替え）、えり */
+        const SPN=[[-0.1,0.04,0.165,0.1],[-0.03,0.03,0.186,0.126],[0.1,0.012+hun*0.3,0.164,0.112],[0.23,hun*0.8,0.172,0.12],[0.36,hun,0.196,0.13],[0.46,hun*0.95,0.205,0.116],[0.525,hun*0.75,0.16,0.1],[0.57,hun*0.5,0.095,0.086],[0.635,0.006,0.072,0.072]];
+        Rp.mat(C.sA,LEATHER).tube(SPN.map(s=>S2(sp(s[0],s[1]))),SPN.map(s=>[s[2],s[3]]),n2,{e:0.82,capA:true,capB:true,k:3,
+          sm:(tt,j,n)=>{const c=cs(j,n);if(tt>0.84)return [C.dark,CLOTH];if(tt<0.14)return [C.pants,LEATHER];if(tt<0.19)return [C.dark,LEATHER];if(Math.abs(c[0])>0.86&&tt<0.6&&c[1]<0.5)return [C.sB,LEATHER];if(tt>0.66&&tt<0.74&&c[1]>0.2&&Math.abs(c[0])>0.35)return [C.sC,LEATHER];return null;}});
+        /* 背中のこぶ（レーシングスーツ）または背負いかばん */
+        if(SS){const G=[];for(const s of [[0.33,0.004,0.004],[0.36,0.03,0.045],[0.43,0.055,0.062],[0.5,0.055,0.058],[0.555,0.03,0.04],[0.585,0.004,0.004]]){const c=sp(s[0],hun+0.075+s[1]*0.4),R=[];for(let j=0;j<10;j++){const a=2*PI*j/10;R.push(V(s[2]*1.2*Math.cos(a),c[1]+nb[1]*s[1]*0.9*Math.sin(a),c[0]+nb[0]*s[1]*0.9*Math.sin(a)));}G.push(R);}
+          Rp.mat(C.sA,LEATHER).grid(G,true,{sm:(i,j,n)=>Math.abs(cs(j,n)[0])<0.45&&cs(j,n)[1]>0?[C.sC,LEATHER]:null});}
+        else{const c0=sp(0.13,hun+0.1),c1=sp(0.46,hun+0.095),G2=[];for(const k of [0,0.1,0.5,0.9,1]){const c=[c0[0]+(c1[0]-c0[0])*k,c0[1]+(c1[1]-c0[1])*k],sc=k===0||k===1?0.6:1,R=[];for(let j=0;j<12;j++){const a=2*PI*j/12;R.push(V(0.135*sc*pw(Math.cos(a),0.6),c[1]+nb[1]*0.072*sc*pw(Math.sin(a),0.6),c[0]+nb[0]*0.072*sc*pw(Math.sin(a),0.6)));}G2.push(R);}
+          Rp.mat(C.bag,CLOTH).grid(G2,true,{capA:true,capB:true});}
+        const r0=Rp.cnt();
+        /* 腕：肩 → ひじ → 手首（2 本の骨の長さを保って、ひじの位置を決める）。肩にパッド、ひじに当て、前腕の外に線 */
+        const ik=(A,Bp,la,lb,pole)=>{const dv=sub(Bp,A),dist=Math.min(Math.hypot(dv[0],dv[1],dv[2]),la+lb-0.004),dn=nrm(dv),al=(la*la-lb*lb+dist*dist)/(2*dist),h=Math.sqrt(Math.max(0,la*la-al*al)),pl=nrm(sub(pole,mul(dn,dot(pole,dn))));return add(A,add(mul(dn,al),mul(pl,h)));};
+        const g=D.grip,sh=sp(0.455,hun*0.75),SH=V(0.188,sh[1],sh[0]),WR=V(g[0]-0.012,g[1]+0.032,g[2]-0.06),EL=ik(SH,WR,0.3,0.265,SS?[0.75+0.5*t,-0.6+0.3*t,0.3*t]:[0.85,-0.5+0.2*t,0.1]),S0=add(SH,mul(nrm(sub(SH,EL)),0.03));
+        Rp.mat(C.sA,LEATHER).tube([S0,lerp(SH,EL,0.12),lerp(SH,EL,0.55),EL,lerp(EL,WR,0.45),lerp(EL,WR,0.9)],[0.06,0.076,0.062,0.062,0.05,0.04],NS,{capA:true,k:3,
+          sm:(tt,j,n)=>{const c=cs(j,n);if(tt<0.34&&c[0]>0.2)return [C.sB,LEATHER];if(tt>0.34&&tt<0.39&&c[0]>0.2)return [C.sC,LEATHER];if(tt>0.5&&tt<0.66&&c[0]>0.1)return [C.puck,ARM];return null;}});
+        /* グローブ：袖口 → 手の甲 → にぎり */
+        {const G0=V(g[0],g[1],g[2]),dirW=nrm(sub(G0,WR));Rp.mat(C.glove,[0.55,0.05,0.2,0.3]).tube([lerp(EL,WR,0.72),lerp(EL,WR,0.95),add(WR,mul(dirW,0.03)),add(G0,[0,0.014,0]),add(G0,[0,-0.006,-0.034])],[[0.052,0.049],[0.047,0.041],[0.05,0.032],[0.054,0.037],[0.043,0.032]],NS,{capB:true,k:2,sm:(tt,j,n)=>{const c=cs(j,n);return tt>0.42&&tt<0.72&&c[1]>0.2?[C.puck,ARM]:null;}});}
+        /* 脚：股関節 → ひざ → 足首。ひざに当て、すねから下はブーツ */
+        const pg=D.peg,HP=V(0.105,hip[1]-0.02,hip[0]),AN=V(SS?0.238:0.252,pg[1]+0.105,pg[0]-0.07),KN=ik(HP,AN,0.44,0.44,SS?[0.36,0.3,-1]:[0.42,0.45,-1]);
+        Rp.mat(C.pants,LEATHER).tube([HP,lerp(HP,KN,0.45),lerp(HP,KN,0.86),lerp(KN,lerp(lerp(HP,KN,0.86),lerp(KN,AN,0.14),0.5),0.5),lerp(KN,AN,0.14),lerp(KN,AN,0.42),lerp(KN,AN,0.75),AN],[[0.104,0.11],[0.096,0.1],[0.084,0.086],[0.086,0.088],[0.08,0.082],[0.072,0.075],[0.064,0.066],[0.058,0.062]],NS,{capA:true,k:3,
+          sm:(tt,j,n)=>{const c=cs(j,n);if(tt>0.7)return SS&&tt>0.74&&tt<0.92&&c[1]<-0.55?[C.sC,ARM]:[C.boot,[0.45,0.05,0.4,0.25]];if(tt>0.4&&tt<0.54&&c[1]<0.2)return [C.puck,ARM];if(tt<0.36&&c[0]>0.8&&SS)return [C.sB,LEATHER];return null;}});
+        /* ブーツ：かかと → 土踏まず → つま先 */
+        {const hl=V(AN[0],pg[1]+0.008,pg[0]-0.13),md=V(AN[0]+0.004,pg[1]+0.028,pg[0]),toe=V(AN[0]+0.014,pg[1]-0.012,pg[0]+0.15);
+          Rp.mat(C.boot,[0.45,0.05,0.4,0.25]).tube([hl,lerp(hl,md,0.5),md,lerp(md,toe,0.6),toe],[[0.044,0.052],[0.05,0.066],[0.054,0.052],[0.052,0.04],[0.04,0.026]],NS,{capA:true,capB:true,k:2,sm:(tt,j,n)=>{const c=cs(j,n);return c[1]<-0.55?[C.dark,RUB]:null;}});}
+        Rp.mirror(r0);
+        Rp.neck=sp(0.578,hun*0.3-0.004*t);return Rp;}
+      const R0=rider(0),R1=rider(1);
+      /* ================= ヘルメット（首の付け根を原点に作る。首を振るため別の部品） =================
+         緯度の線をシールドの上下の縁に沿わせる（縁がなめらかになる）。帯：あご・シールド・額から上 */
+      const H=new Part();
+      {const nlo=[16,20,24,28][q],c0=[0,0.138,0.025],G=[],sb=[[2,3,3,4][q],[2,2,3,3][q],[2,2,2,3][q],[3,4,5,6][q]],bq=[];for(let b=0;b<4;b++)for(let k=0;k<sb[b];k++)bq.push(b);
+        for(let j=0;j<nlo;j++){const la=2*PI*j/nlo,sx=Math.sin(la),cf=Math.cos(la),fr=sst(-0.25,0.35,cf),ks=[-72,-34,mix(0,-10,fr),mix(4,25,fr),90],A=[];
+          for(let b=0;b<4;b++)for(let k=0;k<sb[b];k++)A.push(mix(ks[b],ks[b+1],k/sb[b]));A.push(90);
+          const R=A.map(pd=>{const ph=pd*DG,dx=Math.cos(ph)*sx,dy=Math.sin(ph),df=Math.cos(ph)*cf;let r=1/Math.sqrt(dx*dx/(0.124*0.124)+dy*dy/(0.136*0.136)+df*df/(0.156*0.156));
+            if(dy<0.1&&df>0)r*=1+0.14*Math.min(1,(0.1-dy)*1.6)*df*df;                       /* あご */
+            if(df<-0.5&&dy>0.25&&dy<0.8)r*=1+0.08*Math.sin(PI*(dy-0.25)/0.55)*(-df-0.5)*2;   /* 後ろのスポイラー */
+            let p=[dx*r,dy*r,df*r];if(p[1]<-0.112)p=mul(p,-0.112/p[1]);return V(c0[0]+p[0],c0[1]+p[1],c0[2]+p[2]);});G.push(R);}
+        /* G は [経度][緯度]。面を張る向きを [緯度][経度] にする（経度の向きを輪に閉じる） */
+        const GT=[];for(let i=0;i<G[0].length;i++)GT.push(G.map(R=>R[i]));
+        H.mat(C.hA,SHELL).grid(GT,true,{capA:[C.dark,CLOTH],sm:(i,j,n)=>{const b=bq[Math.min(i,bq.length-1)],la=2*PI*(j+0.5)/n,sx=Math.sin(la),cf=Math.cos(la);
+            if(b===2)return cf>0.02?[C.visor,GLASS]:[C.hC,SHELL];if(b===0)return i===0?[C.dark,MATTE]:null;if(b===1)return cf>0.74&&Math.abs(sx)<0.32?[C.dark,MATTE]:null;if(b===3&&Math.abs(sx)<0.26)return [C.hB,SHELL];return null;}});}
+      /* ================= 光る面（尾灯・制動灯、ウインカー左右、前照灯）とナンバー ================= */
+      const quad=(p,a,b,c,d)=>{const n=nrm(crs(sub(b,a),sub(c,a)));p.tri(a,b,c,n,n,n);p.tri(a,c,d,n,n,n);};
+      const TLp=new Part();{const t=D.tail;quad(TLp,V(-t[2],t[1]-t[3],t[0]-0.004),V(t[2],t[1]-t[3],t[0]-0.004),V(t[2],t[1]+t[3],t[0]-0.007),V(-t[2],t[1]+t[3],t[0]-0.007));
+        quad(TLp,V(t[2],t[1]-t[3],t[0]-0.004),V(t[2]+0.018,t[1]-t[3]+0.004,t[0]+0.03),V(t[2]+0.018,t[1]+t[3],t[0]+0.03),V(t[2],t[1]+t[3],t[0]-0.007));quad(TLp,V(-t[2]-0.018,t[1]-t[3]+0.004,t[0]+0.03),V(-t[2],t[1]-t[3],t[0]-0.004),V(-t[2],t[1]+t[3],t[0]-0.007),V(-t[2]-0.018,t[1]+t[3],t[0]+0.03));}
+      const blk=sx=>{const p=new Part();for(const b of D.blR)p.lathe([[b[0]-0.034,0.0],[b[0]-0.03,0.021],[b[0],0.024],[b[0]+0.026,0.016],[b[0]+0.032,0]],b[1],b[2],8);if(sx<0){const n=p.cnt();p.mirror(0);p.P.splice(0,n*3);p.N.splice(0,n*3);p.S.splice(0,n);p.M.splice(0,n*4);}return p;};
+      const HLp=new Part();{const h=D.head;if(SS){for(const sx of [-1,1])quad(HLp,V(sx*0.05,h[1]+0.005,h[0]-0.012),V(sx*0.125,h[1]+0.03,h[0]-0.07),V(sx*0.125,h[1]+0.045,h[0]-0.073),V(sx*0.05,h[1]+0.02,h[0]-0.014));}else quad(HLp,V(-0.03,h[1]-0.024,h[0]+0.004),V(0.03,h[1]-0.024,h[0]+0.004),V(0.03,h[1]+0.024,h[0]+0.003),V(-0.03,h[1]+0.024,h[0]+0.003));}
+      const PLp=new Part(),PLuv=[];{const p=D.plate,cs2=Math.cos(p[4]),sn2=Math.sin(p[4]),P=(sx,sy)=>V(sx*p[2],p[1]+sy*p[3]*cs2,p[0]+sy*p[3]*sn2-0.006);quad(PLp,P(1,-1),P(-1,-1),P(-1,1),P(1,1));PLuv.push(1,0,0,0,0,1,1,0,0,1,1,1);}
+      const out=p=>({P:new Float32Array(p.P),N:new Float32Array(p.N),S:new Uint8Array(p.S),M:new Float32Array(p.M)});
+      return {D:D,C:C,body:out(B),wf:out(WF),wr:out(WR),rider:out(R0),rider1:new Float32Array(R1.P),rider1N:new Float32Array(R1.N),neck:[R0.neck,R1.neck],head:out(H),tail:out(TLp),bl:out(blk(-1)),br:out(blk(1)),hl:out(HLp),plate:out(PLp),plateUV:new Float32Array(PLuv)};
+    }
+    /* モブバイクの配色（色番号 → 色）。kind ごとに車体の塗り分けとライダーの装備を数種類 */
+    function mobBikePal(kind,i){
+      const base={0:[20,20,22],1:[16,16,18],5:[150,153,158],6:[168,138,60],7:[196,200,204],8:[170,172,176],9:[22,22,24],10:[156,150,138],11:[14,14,15],12:[10,12,16],13:[232,238,244],14:[176,146,64],15:[200,168,40],16:[40,40,44],31:[92,94,98],32:[58,58,60],25:[26,26,28],26:[200,206,212],27:[214,140,40],28:[150,14,12],30:[30,32,36]};
+      /* 2:車体色 3:車体の第2色 4:差し色 9:ホイール 6:フォーク 17:上着 18:上着の切り替え 19:上着の差し色 20:グローブ 21:ブーツ 22:帽体 23:帽体の帯 33:帽体の後ろ 24:シールド 29:パンツ */
+      const K=[15,15,17],W=[222,224,226],SSP=[
+        {2:[20,46,138],3:K,4:[190,194,198],9:[20,46,138],17:K,18:[34,36,40],19:W,20:K,21:K,22:[20,46,138],23:W,33:K,24:[22,24,30],29:K},
+        {2:[168,16,22],3:W,4:K,9:K,17:K,18:[168,16,22],19:W,20:K,21:K,22:W,23:[168,16,22],33:K,24:[40,32,24],29:K},
+        {2:[34,140,58],3:K,4:K,9:K,17:K,18:K,19:[34,140,58],20:K,21:K,22:K,23:[34,140,58],33:[60,62,66],24:[16,18,22],29:K},
+        {2:W,3:[20,40,110],4:[168,16,22],9:[150,124,56],17:W,18:[20,40,110],19:[168,16,22],20:W,21:W,22:W,23:[20,40,110],33:[168,16,22],24:[30,40,70],29:W},
+        {2:[18,18,20],3:[18,18,20],4:[140,20,24],9:[18,18,20],6:[28,28,30],17:K,18:[44,44,48],19:[140,20,24],20:K,21:K,22:[44,46,50],23:K,33:[140,20,24],24:[90,70,36],29:K}];
+      const NKP=[
+        {2:[54,58,64],3:[18,18,20],4:[0,140,160],9:[0,140,160],17:[20,20,22],18:[20,20,22],19:[72,74,78],20:[20,20,22],21:[32,28,24],22:[20,20,22],23:[20,20,22],33:[58,60,64],24:[20,22,26],29:[46,62,94],30:[30,32,36]},
+        {2:[146,18,22],3:K,4:K,9:K,17:[62,64,62],18:[62,64,62],19:[20,20,22],20:[20,20,22],21:[20,20,22],22:W,23:[20,20,22],33:[146,18,22],24:[18,20,24],29:[28,30,34],30:[20,20,22]},
+        {2:K,3:K,4:[160,132,58],9:[160,132,58],6:[160,132,58],17:[92,72,48],18:[92,72,48],19:[40,32,24],20:[40,32,24],21:[56,40,28],22:[196,192,180],23:[92,72,48],33:[196,192,180],24:[26,24,22],29:[36,48,74],30:[60,50,36]},
+        {2:W,3:[20,20,22],4:[206,92,20],9:[20,20,22],17:[20,20,22],18:[20,20,22],19:[206,92,20],20:[20,20,22],21:[20,20,22],22:[206,92,20],23:[20,20,22],33:W,24:[22,24,28],29:[20,20,22],30:[206,92,20]},
+        {2:[24,52,118],3:[186,190,194],4:K,9:K,17:[30,32,36],18:[206,212,58],19:[206,212,58],20:[20,20,22],21:[20,20,22],22:[24,52,118],23:W,33:K,24:[20,22,26],29:[50,68,100],30:[30,32,36]}];
+      const L=kind===0?SSP:NKP,p=L[((i%L.length)+L.length)%L.length],o={};for(const k in base)o[k]=base[k];for(const k in p)o[k]=p[k];return o;
+    }
+    /* モブバイクを置く：車体・前輪・後輪・ライダー・ヘルメットの 5 つ＋灯火とナンバー。配色ごとに頂点の色を作る（形は種類と細かさごとに 1 回だけ作って使い回す） */
+    const MBG={},MBL=x=>{x.layers.set(1);return x;},mbPlT=[0,1,2].map(k=>cvC(128,72,(q,w,h)=>{q.fillStyle='rgb(238,240,236)';q.fillRect(0,0,w,h);q.strokeStyle='rgb(30,110,62)';q.lineWidth=4;q.strokeRect(3,3,w-6,h-6);q.fillStyle='rgb(22,92,52)';q.textAlign='center';q.textBaseline='middle';
+        q.font='700 15px sans-serif';q.fillText('1 浜風 C',w/2,17);q.font='700 34px sans-serif';q.fillText(['・8 26','37-14','・・52'][k],w/2+8,46);q.font='700 13px sans-serif';q.fillText(['わ','ね','る'][k],15,46);}));
+    MT.mbPl=mbPlT.map(t=>PM({map:t,roughness:0.5,metalness:0,nbk:0.25}));MT.mbHead=new T.MeshBasicMaterial({color:0xffffff});MT.mbBrk=new T.MeshBasicMaterial({color:0xffffff});
+    /* 1 台ぶんの形（細かさ q）を組む */
+    function mbBuild(c,o,q,PL){const kd=c.t.kind,g3=MBG[kd+'|'+q]||(MBG[kd+'|'+q]=mobBikeGeo(kd,q)),D=g3.D,U=o.userData,LC2={},inn=new T.Group(),X={inn:inn,g3:g3,tk:-1};o.add(inn);
+      const cl=s=>LC2[s]||(LC2[s]=lin(PL[s]||[255,0,255])),
+        mk=(p,dyn)=>{const ge=new T.BufferGeometry(),n=p.S.length,ca=new Float32Array(n*4);ge.setAttribute('position',new T.BufferAttribute(dyn?new Float32Array(p.P):p.P,3));ge.setAttribute('normal',new T.BufferAttribute(dyn?new Float32Array(p.N):p.N,3));
+          for(let i=0;i<n;i++){const q2=cl(p.S[i]);ca[i*4]=q2.r;ca[i*4+1]=q2.g;ca[i*4+2]=q2.b;}ge.setAttribute('ca',new T.BufferAttribute(ca,4));ge.setAttribute('cb',new T.BufferAttribute(p.M,4));U.own.push(ge);return ge;},
+        add=(ge,m,ns)=>{const x=mesh(ge,m,ns?{ns:1}:undefined);x.matrixAutoUpdate=true;inn.add(x);return x;};
+      add(mk(g3.body),U.paint);X.wf=add(mk(g3.wf),U.paint);X.wf.position.set(0,D.FA[1],-D.FA[0]);X.wr=add(mk(g3.wr),U.paint);X.wr.position.set(0,D.RA[1],-D.RA[0]);
+      X.rd=add(mk(g3.rider,true),U.paint);X.hd=add(mk(g3.head),U.paint);
+      {const pl=mk(g3.plate);pl.setAttribute('uv',new T.BufferAttribute(g3.plateUV,2));add(pl,MT.mbPl[c.pal%3],1);}
+      X.tl=add(mk(g3.tail),MT.tail,1);add(mk(g3.hl),MT.mbHead,1);
+      for(const q2 of ['il','ir']){const x=add(mk(q2==='il'?g3.bl:g3.br),MT.blink,1);x.visible=false;X[q2]=x;}
+      return X;}
+    /* 遠いあいだ（前 58m より先・後ろ 40m より後ろ）は粗い形で描き、近づいたら細かい形に替える（どちらも 1 度作ったら持っておく） */
+    function bikeOf(c){let o=carObj.get(c);const kd=c.t.kind,key='b'+kd+'|'+c.pal+'|'+QL;
+      if(!o||o.userData.key!==key){if(o){scn.remove(o);o.userData.paint.dispose();for(const x of o.userData.own)x.dispose();}
+        o=new T.Group();o.matrixAutoUpdate=false;const U=o.userData;U.own=[];U.key=key;U.PL=mobBikePal(kd,c.pal);U.lv=[null,null];U.cur=-1;
+        U.paint=PM({color:0xffffff,roughness:1,metalness:1,clearcoat:1,clearcoatRoughness:1,nbk:0.25},'car');
+        {const w=c.t.w,Ln=c.t.L,sg=new T.PlaneGeometry(w+0.5,Ln+0.6);sg.rotateX(-Math.PI/2);sg.translate(0,0.02,-Ln/2);const x=MBL(new T.Mesh(G('blobB'+kd,()=>sg),MT.blob));x.frustumCulled=false;x.renderOrder=1;o.add(x);}
+        {const D=(MBG[kd+'|0']||(MBG[kd+'|0']=mobBikeGeo(kd,0))).D,t=D.tail,h=D.head,Ln=c.t.L;U.gR=[spr(o,GLS.R,0,t[1],-t[0]+0.08,0.62,0.62)];U.gW=[spr(o,GLS.W,0,h[1],-h[0]-0.06,1.9,1.9)];spr(o,GLS.S,0,0.45,1.2,1.5,1.1);spr(o,GLS.S,0,0.7,3.4,2.4,1.6);
+          const FLg=G('flat',()=>new T.PlaneGeometry(1,1).rotateX(-1.5708)),pv=[new T.Object3D(),new T.Object3D()],fl=(m,k,z,sx,sz)=>{const q=MBL(new T.Mesh(FLg,m));q.position.set(0,0.035,z);q.scale.set(sx,1,sz);q.frustumCulled=false;q.renderOrder=4;pv[k].add(q);return q;};pv[0].position.z=0.06;pv[1].position.z=-Ln;o.add(pv[0],pv[1]);U.pv=pv;
+          U.gR.push(fl(GLF.D,0,1.6,0.7,4.5),fl(GLF.R,0,4.2,0.5,8));U.gW.push(fl(GLF.D,1,-1.6,0.7,4.5),fl(GLF.W,1,-9,0.6,-18));}
+        scn.add(o);carObj.set(c,o);}
+      const U=o.userData,want=QL<1?0:(c.z>58||c.z<-40)?0:(c.z<48&&c.z>-32)?1:Math.max(0,U.cur);
+      if(want!==U.cur){if(!U.lv[want])U.lv[want]=mbBuild(c,o,want?QL:0,U.PL);for(let i=0;i<2;i++)if(U.lv[i])U.lv[i].inn.visible=i===want;U.cur=want;const X=U.lv[want];U.X=X;U.il=X.il;U.ir=X.ir;}
+      return o;}
+    /* モブバイクの動き：車体の傾き、車輪の回転、ライダーの伏せ（ふだんの姿勢と伏せた姿勢の間を補間）、首の向き（車体が傾いても頭は水平に近く）、制動灯 */
+    function mbAnim(c,ob,dt){const X=ob.userData.X,g3=X.g3,D=g3.D,tk=Math.max(0,Math.min(1,c.tk||0));X.inn.rotation.z=-(c.rl||0);X.inn.rotation.x=Math.max(-0.028,Math.min(0.03,(c.ac||0)*0.005));      /* 加速で後ろが沈み、減速で前が沈む */
+      X.wf.rotation.x-=c.v*dt/D.FR;X.wr.rotation.x-=c.v*dt/D.RR;
+      if(Math.abs(tk-X.tk)>0.012){X.tk=tk;const ge=X.rd.geometry,P=ge.attributes.position,N=ge.attributes.normal,a=g3.rider.P,b=g3.rider1,na=g3.rider.N,nb=g3.rider1N,p=P.array,n=N.array;for(let i=0;i<p.length;i++){p[i]=a[i]+(b[i]-a[i])*tk;n[i]=na[i]+(nb[i]-na[i])*tk;}P.needsUpdate=true;N.needsUpdate=true;
+        const n0=g3.neck[0],n1=g3.neck[1];X.hd.position.set(0,n0[1]+(n1[1]-n0[1])*tk,-(n0[0]+(n1[0]-n0[0])*tk));}
+      X.hd.rotation.set(-((c.t.kind===0?0.12:0.02)+0.2*tk),-(c.hd||0),(c.rl||0)*0.55,'YXZ');
+      X.tl.material=c.brk?MT.mbBrk:MT.tail;}
     /* 車種ごとの「まとめた形」：部品の形をつなぎ、部品ごとの値を頂点に書く */
     const CAG=[],carAllG=ti=>{if(CAG[ti])return CAG[ti];const g=CG[ti],tk=TYPES[ti].truck,P=[],N=[],A=[],Bq=[],cl=m=>[m.color.r,m.color.g,m.color.b,m.userData.pm.nbk===1?2:0],pv=m=>[m.roughness,m.metalness,m.clearcoat||0,m.clearcoatRoughness||0],
         pt=tk?[1,1,1,1]:[1,1,1,1],pp=tk?[0.5,0.2,0.3,0.08]:[0.42,0.55,1,0.08],put=(ge,a,b)=>{if(!ge||!ge.attributes.position.count)return;const q=ge.index?ge.toNonIndexed():ge,p=q.attributes.position.array,n=q.attributes.normal.array;
@@ -5491,11 +5963,11 @@ const scene=(function(){
           const d=LMB.d,W=LMB.N*4;for(const f of vis){const e=f.m.matrix.elements,U=f.m.material.uniforms,k=f.li*4;d[k]=e[0];d[k+1]=e[5];d[k+2]=e[10];d[k+3]=e[12];d[W+k]=e[13];d[W+k+1]=e[14];d[W+k+2]=U.uHz.value;d[W+k+3]=U.uOp.value;d[2*W+k]=U.uEm.value.x;d[2*W+k+1]=U.uEm.value.y;d[2*W+k+2]=U.uEm.value.z;}
           LMB.x.visible=vis.length>0;if(vis.length){const U=vis[0].m.material.uniforms,M=LMB.m.uniforms;M.uSun.value.copy(U.uSun.value);M.uDay.value=U.uDay.value;M.uHor.value.copy(U.uHor.value);LMB.tex.needsUpdate=true;}}}
       /* 他車 */
-      if(BN.cf){let i=0;for(const c of cars)if(!c.off&&c.lane!==-9){c.z=BN.cf+i*14;i++;}}
-      for(const c of cars){if(c.off||c.z>[450,580,640,640][QL]||c.z<(mrOn?-175:-40)||c.lane===-9){const ob=carObj.get(c);if(ob)ob.visible=false;continue;}const ob=carOf(c);ob.visible=c.z>-12;ob.userData.zr=c.z;
+      if(BN.cf){let i=0;for(const c of cars)if(!c.off&&c.lane!==-9&&!c.dbg){c.z=BN.cf+i*14;i++;}}
+      for(const c of cars){if(c.off||c.z>[450,580,640,640][QL]||c.z<(mrOn?-175:-40)||c.lane===-9){const ob=carObj.get(c);if(ob)ob.visible=false;continue;}const ob=c.t.bike?bikeOf(c):carOf(c);ob.visible=c.z>-12;ob.userData.zr=c.z;
         const z=c.z,x0=bx(z),y0=by(z),dx=(bx(z+4)-x0)/4,dy=(by(z+4)-y0)/4;ob.matrix.set(1,0,-dx,fanX(c.x,pos+z)+x0, 0,1,-dy,y0, dx,0,1,-z, 0,0,0,1);ob.matrixWorldNeedsUpdate=true;if(z>-70&&z<170)CLs.push([z>-6?z:10-z*1.5,fanX(c.x,pos+z),z+c.t.L,1]);
         for(const q of ob.userData.gW)q.visible=c.z<-1;for(const q of ob.userData.gR)q.visible=c.z>-3;{const e=ob.matrix.elements,th=e[14]<-3?Math.max(-0.5,Math.min(0.5,Math.atan2(CAMX-e[12],-e[14]))):0;ob.userData.pv[0].rotation.y=th;ob.userData.pv[1].rotation.y=th;}
-        {const bon=!!c.blk&&Math.sin(tt*9)>0;ob.userData.il.visible=bon&&c.blk<0;ob.userData.ir.visible=bon&&c.blk>0;}}      /* ウインカー（標準と同じ条件・同じ点滅） */
+        {const bon=!!c.blk&&Math.sin(tt*9)>0;ob.userData.il.visible=bon&&c.blk<0;ob.userData.ir.visible=bon&&c.blk>0;}if(c.t.bike)mbAnim(c,ob,o.dt);}      /* ウインカー（標準と同じ条件・同じ点滅） */
       {const NO=[4,6,8,8][QL],D=1500,far=[450,580,640,640][QL];while(OPC.length<NO){const i=OPC.length,r=hash(i*7.13+0.31),ln=i%3,ty=ln===2?(r<0.6?4:5):ln===1?(r<0.3?5:r<0.6?0:r<0.8?1:2):(r<0.5?0:r<0.8?3:1),OB=[[232,234,236],[26,28,32],[150,154,160],[224,227,230],[58,62,70],[30,52,96]],OT=[[176,182,188],[206,208,204],[92,118,150]];
           OPC.push({t:TYPES[ty],col:TYPES[ty].truck?OT[i%3]:OB[i%6],x:[12.0,15.5,19.0][ln],v:[33,28.5,24.5][ln]+3*hash(i*3.7),ph:hash(i*1.93)*D+i*D/NO});}
         for(let i=0;i<OPC.length;i++){const c=OPC[i],z=D-((((pos+c.v*tt+c.ph)%D)+D)%D)-260;if(i>=NO||z>far||z<(mrOn?-170:-30)||o.tn>0.5){const ob=carObj.get(c);if(ob)ob.visible=false;continue;}
@@ -5532,7 +6004,7 @@ const scene=(function(){
       {const nk=Math.max(NL,inT,0.45*wet);GLS.R.opacity=0.85*nk;GLS.R.visible=nk>0.03;GLS.W.opacity=Math.min(1,1.15*nk);GLS.W.visible=nk>0.03;GLS.L.opacity=0.9*Math.min(1,lampLv*1.4);GLS.L.visible=lampLv>0.02;
         GLS.S.opacity=Math.min(0.75,(0.3+0.6*rain)*wet);GLS.S.visible=wet>0.08;GLS.S.color.copy(GU.uSkyH.value).multiplyScalar(1.3).addScalar(0.02);
         const wv=wet>0.08&&inT<0.5;GLF.R.opacity=0.62*wet*nk*nk;GLF.W.opacity=0.7*wet*nk*nk;GLF.D.opacity=0.4*wet;GLF.R.visible=GLF.W.visible=GLF.D.visible=wv;}
-      MT.tail.color.setRGB(1,0.04,0.025).multiplyScalar(0.5+2.4*Math.max(NL,inT,0.45*wet));{const k=0.75+2.6*Math.max(NL,inT);MT.tailT.color.setRGB(k,k*0.9,k*0.9);MT.tailV.color.copy(MT.tailT.color);MT.blob.opacity=0.62-0.25*Math.max(NL,inT);}
+      MT.tail.color.setRGB(1,0.04,0.025).multiplyScalar(0.5+2.4*Math.max(NL,inT,0.45*wet));MT.mbBrk.color.setRGB(1,0.07,0.04).multiplyScalar(2.6+2.2*Math.max(NL,inT));MT.mbHead.color.setRGB(1,0.98,0.94).multiplyScalar(1.5+2*Math.max(NL,inT));{const k=0.75+2.6*Math.max(NL,inT);MT.tailT.color.setRGB(k,k*0.9,k*0.9);MT.tailV.color.copy(MT.tailT.color);MT.blob.opacity=0.62-0.25*Math.max(NL,inT);}
       meS.position.set(CAMX,0.75,0.3);meS.updateMatrixWorld();
       scn.updateMatrixWorld();scn.autoUpdate=false;qbFill(1);      /* 物の位置の計算は 1 コマに 1 回だけ（本編とミラーで 2 回やり直さない） */
       if(BN.sc3!==0){R.setRenderTarget(RTs);R.render(scn,cam);}
@@ -5574,7 +6046,7 @@ U.uHl.value=o.ign?NL:0;U.uNl.value=NL;
     gfxApply();return gfxWant;
   }
   function setFast(on){fastOn=!!on;if(!fastOn)for(const c of cars)if(c.fast&&!c.off&&(c.fs<3||c.fs===5)){c.off=true;c.z=1e6;c.lane=-9;c.blk=0;}}
-  return {route:RTAPI,draw:draw,sync:()=>{if(G3)G3.sync();},g3info:()=>G3?G3.info():null,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setLvl:n=>{QL=n<0?0:n>3?3:n|0;eco=QL<3;lite=QL<1;W=H=2;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead,crashN:LC.crashN,crashV:LC.crashV}),lane:lcReq,steer:lcSteer,lcSet:lcSet,lcInfo:()=>({on:LC.on,lane:LC.tgt,x:LC.x,moving:Math.abs(LC.vx)>0.05,inv:LC.inv,fl:LC.fl,lim:LC.lim,vx:LC.vx}),lcCars:()=>cars.filter(c=>!c.off&&c.lane!==-9).map(c=>[+c.z.toFixed(2),+c.x.toFixed(2),+c.v.toFixed(2),c.t.L])};
+  return {route:RTAPI,draw:draw,sync:()=>{if(G3)G3.sync();},g3info:()=>G3?G3.info():null,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setLvl:n=>{QL=n<0?0:n>3?3:n|0;eco=QL<3;lite=QL<1;W=H=2;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead,crashN:LC.crashN,crashV:LC.crashV}),lane:lcReq,steer:lcSteer,lcSet:lcSet,lcInfo:()=>({on:LC.on,lane:LC.tgt,x:LC.x,moving:Math.abs(LC.vx)>0.05,inv:LC.inv,fl:LC.fl,lim:LC.lim,vx:LC.vx}),lcCars:()=>cars.filter(c=>!c.off&&c.lane!==-9).map(c=>[+c.z.toFixed(2),+c.x.toFixed(2),+c.v.toFixed(2),c.t.L]),mbInfo:()=>({n:mbN,t:mbT,list:cars.filter(c=>!c.off&&(c.lane!==-9||c.rp)).map(c=>({b:c.t.bike?1:0,k:c.t.bike?c.t.kind:c.t.truck?9:8,z:+c.z.toFixed(2),x:+c.x.toFixed(2),v:+c.v.toFixed(2),vc:+c.vc.toFixed(2),L:c.t.L,w:c.t.w,ln:c.lane,lcm:c.lcm||0,bt:c.bt||0,tk:+(c.tk||0).toFixed(2),rl:+(c.rl||0).toFixed(3),rp:c.rp?1:0,fs:c.fast?c.fs:-1,agg:+(c.agg||0).toFixed(2)}))}),mbNear:()=>{let b=null,bd=135;for(const c of cars)if(c.t.bike&&!c.off&&c.lane!==-9){const d=Math.abs(c.z+c.t.L*0.4);if(d<bd){bd=d;b=c;}}return b?{z:b.z+b.t.L*0.4,x:b.x-LC.x,v:b.v,a:b.ac||0,k:b.t.kind,p:b.pal,bt:b.bt?1:0}:null;},mbCtl:o=>{if(o.on!==undefined)mbOn=!!o.on;if(o.t!==undefined)mbT=o.t;if(o.spawn){const fr=cars.filter(c=>c.t.bike&&c.off);if(fr.length){const r=mbSpawn(fr[0],o.spawn<0,null);if(r&&o.set)Object.assign(fr[0],o.set);return r;}return false;}}};
 })();
 
 /* ---------- 描画 ---------- */
@@ -5784,6 +6256,7 @@ function frame(now){
   if(tutTick)tutTick();
   scene.draw(dt,S,bike.redline);
   sendAudio();
+  mbAudio(dt);
   mapDraw(now);
   if(perfOn)perfTick(now,pT0);
   else if(ACC.on&&now-hudT>1000){hudT=now;hudPos();}      /* 画面の並びが変わっても右下に付いていくよう、1秒に1回だけ位置を合わせる */
