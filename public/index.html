@@ -4749,12 +4749,12 @@ const scene=(function(){
         for(let i=0;i<ni;i++){VN.push([]);for(let j=0;j<nj;j++){let n=[0,0,0];for(const di of [-1,0])for(const dj of [-1,0]){const ii=i+di;let jj=j+dj;if(ii<0||ii>=ni-1)continue;if(jj<0){if(!wrap)continue;jj=nq-1;}if(jj>=nq)continue;n=add(n,FN[ii][jj]);}VN[i].push(nrm(n));}}
         for(let i=0;i<ni-1;i++)for(let j=0;j<nq;j++){const j1=(j+1)%nj,a=G[i][j],b=G[i+1][j],c=G[i+1][j1],d=G[i][j1],f=FN[i][j],sm=o.sm?o.sm(i,j,nj,[(a[0]+b[0]+c[0]+d[0])/4,(a[1]+b[1]+c[1]+d[1])/4,-(a[2]+b[2]+c[2]+d[2])/4]):null,
             na=o.flat?f:VN[i][j],nb=o.flat?f:VN[i+1][j],nc=o.flat?f:VN[i+1][j1],nd=o.flat?f:VN[i][j1];this.tri(a,b,c,na,nb,nc,sm);this.tri(a,c,d,na,nc,nd,sm);}
-        const cap=(R,dir,sm)=>{let c=[0,0,0];for(const p of R)c=add(c,p);c=mul(c,1/R.length);let n=[0,0,0];for(let j=0;j<R.length;j++)n=add(n,crs(sub(R[j],c),sub(R[(j+1)%R.length],c)));n=nrm(n);const fl=dot(n,dir)<0;if(fl)n=mul(n,-1);
-          for(let j=0;j<R.length;j++){const a=R[j],b=R[(j+1)%R.length];if(fl)this.tri(c,b,a,n,n,n,sm);else this.tri(c,a,b,n,n,n,sm);}};
-        const ctr=R=>{let c=[0,0,0];for(const p of R)c=add(c,p);return c;};
-        if(o.capA)cap(G[0],sub(ctr(G[0]),ctr(G[1])),o.capA===true?null:o.capA);
-        if(o.capB)cap(G[ni-1],sub(ctr(G[ni-1]),ctr(G[ni-2])),o.capB===true?null:o.capB);
+        if(o.capA)this.cap(G[0],G[1],o.capA===true?null:o.capA);
+        if(o.capB)this.cap(G[ni-1],G[ni-2],o.capB===true?null:o.capB);
         return this;};
+      /* 輪 R を平らにふさぐ（R2＝ひとつ内側の輪。ふたの向きを決めるため） */
+      pp.cap=function(R,R2,sm){const ctr=Q=>{let c=[0,0,0];for(const p of Q)c=add(c,p);return c;},dir=sub(ctr(R),ctr(R2));let c=mul(ctr(R),1/R.length),n=[0,0,0];for(let j=0;j<R.length;j++)n=add(n,crs(sub(R[j],c),sub(R[(j+1)%R.length],c)));n=nrm(n);const fl=dot(n,dir)<0;if(fl)n=mul(n,-1);
+        for(let j=0;j<R.length;j++){const a=R[j],b=R[(j+1)%R.length];if(fl)this.tri(c,b,a,n,n,n,sm);else this.tri(c,a,b,n,n,n,sm);}return this;};
       /* 折れ線に沿って管を通す。rad：半径（数、または点ごとの並び。要素は数か [横,縦]）。o.up：輪の「横」の向きの目安（既定は車体の左右方向）。o.k：道すじと半径をなめらかに補間して k 倍に増やす。
          輪の向きは前の輪から順に引き継ぐ（ねじれない）。o.sm(t,j,n)：t＝道のりの割合 0〜1 */
       pp.tube=function(path,rad,n,o){o=o||{};let P=path.map((p,i)=>{const r=typeof rad==='number'?rad:rad[i],rx=typeof r==='number'?r:r[0],ry=typeof r==='number'?r:r[1];return [p[0],p[1],p[2],rx,ry];});
@@ -4775,7 +4775,14 @@ const scene=(function(){
       pp.loft=function(ST,o){const G=[],bq=[];for(let b=0;b<o.subs.length;b++)for(let k=0;k<o.subs[b];k++)bq.push(b);const nh=bq.length;
         for(const s of ST){const ks=o.keys(s),A=[];for(let b=0;b<o.subs.length;b++)for(let k=0;k<o.subs[b];k++)A.push(mix(ks[b],ks[b+1],k/o.subs[b]));A.push(ks[ks.length-1]);
           const R=[];for(const a of A)R.push(o.pt(s,a*DG));for(let k=nh-1;k>=1;k--)R.push(o.pt(s,(180-A[k])*DG));G.push(R);}
-        return this.grid(G,true,{capA:o.capA,capB:o.capB,sm:o.col?(i,j,nj)=>o.col(j<nh?bq[j]:bq[nj-1-j],ST[i],i,ST.length):null});};
+        const n=G[0].length,bcol=j=>j<nh?bq[j]:bq[n-1-j];
+        if(!o.cr||!o.cr.length)return this.grid(G,true,{capA:o.capA,capB:o.capB,sm:o.col?(i,j)=>o.col(bcol(j),ST[i],i,ST.length):null});
+        /* 折り目つき：境目の列で面を切り分け、切り口では面の向きをならさない（パネルの稜線になる） */
+        const S=[];for(const b of o.cr){let jb=0;for(let k=0;k<b;k++)jb+=o.subs[k];S.push(jb);S.push(n-jb);}S.sort((a,b)=>a-b);
+        for(let k=0;k<S.length;k++){const j0=S[k],j1=k+1<S.length?S[k+1]:S[0]+n;if(j1<=j0)continue;const Gs=G.map(Rr=>{const o2=[];for(let j=j0;j<=j1;j++)o2.push(Rr[j%n]);return o2;});
+          this.grid(Gs,false,{sm:o.col?(i,jl)=>o.col(bcol((j0+jl)%n),ST[i],i,ST.length):null});}
+        if(o.capA)this.cap(G[0],G[1],o.capA===true?null:o.capA);if(o.capB)this.cap(G[G.length-1],G[G.length-2],o.capB===true?null:o.capB);
+        return this;};
       const cs=(j,n)=>[Math.cos(2*PI*(j+0.5)/n),Math.sin(2*PI*(j+0.5)/n)];      /* 升目の向き（輪の「横」＝cos、「縦」＝sin） */
       /* 質感の組 [粗さ, 金属らしさ, クリア層, クリア層の粗さ]：塗装・つやのある樹脂・つや消しの樹脂・ゴム・金属・革・布・帽体・風防 */
       const PAINT=[0.36,0.45,1,0.07],GLOSS=[0.3,0.1,1,0.1],MATTE=[0.62,0.05,0,0.1],RUB=[0.86,0,0,0.1],ALU=[0.42,0.85,0.2,0.25],CHR=[0.2,0.95,0,0.1],STL=[0.34,0.9,0,0.1],TI=[0.33,0.88,0.2,0.2],CLOTH=[0.82,0,0,0.1],LEATHER=[0.7,0.03,0.06,0.5],SHELL=[0.25,0.15,1,0.06],GLASS=[0.06,0.3,1,0.03],ARM=[0.5,0.1,0.25,0.3],DMET=[0.45,0.7,0,0.1],SEAT=[0.72,0,0,0.1];
@@ -4815,7 +4822,7 @@ const scene=(function(){
           B.tube([V(0,b[1]-0.03,b[0]-0.05),V(0,a[1]+0.03,a[0]-0.05-0.02)],0.024,8,{capB:true});}
         D.tc=at(top);
         /* フロントフェンダー：タイヤに沿う弧。フォークの横まで下がる側面つき */
-        {const G=[],na=NS+6,nb=9;for(let i=0;i<=na;i++){const ph=(-80+i*(132/na))*DG,R=[];for(let j=0;j<nb;j++){const b=-1+2*j/(nb-1),e=Math.abs(b),sk=Math.max(0,1-Math.abs(ph+0.25)/0.5),tp=sst(-80*DG,-60*DG,ph)*sst(52*DG,34*DG,ph),r=FR+0.024-0.02*e*e-(e>0.74?0.05*sk*(e-0.74)/0.26:0),x=(0.074+0.006*sk)*pw(b,0.8)*(0.55+0.45*tp);R.push(V(x,FA[1]+r*Math.cos(ph),FA[0]+r*Math.sin(ph)));}G.push(R);}
+        {const G=[],na=NS+6,nb=9;for(let i=0;i<=na;i++){const ph=(-80+i*(132/na))*DG,R=[];for(let j=0;j<nb;j++){const b=-1+2*j/(nb-1),e=Math.abs(b),sk=Math.max(0,1-Math.abs(ph+0.25)/0.5),tp=sst(-80*DG,-60*DG,ph)*sst(52*DG,34*DG,ph),r=FR+0.022-0.018*e*e-(e>0.74?0.045*sk*(e-0.74)/0.26:0),x=(0.068+0.004*sk)*pw(b,0.8)*(0.5+0.5*tp);R.push(V(x,FA[1]+r*Math.cos(ph),FA[0]+r*Math.sin(ph)));}G.push(R);}
           B.mat(C.p1,PAINT).grid(G,false);}
       }
       /* ---- エンジン（見える所だけ）とカバー ---- */
@@ -4858,12 +4865,12 @@ const scene=(function(){
       if(SS){
         /* 下のカウル（ベリーパンまでつながる）。前後の縁は斜め。塗り分け：下は黒、境目に細い差し色、上は車体色。横に排気の抜き穴 */
         {const ST=rsm([[0.8,0.165,0.42,0.16],[0.9,0.137,0.56,0.208],[1.03,0.13,0.69,0.24],[1.18,0.13,0.725,0.252],[1.3,0.14,0.73,0.243],[1.38,0.16,0.715,0.212],[1.42,0.19,0.695,0.172]],KS);
-          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.5,0.62,0.04,0.42,0.3),keys:s=>{const b=mix(-46,-22,sst(0.8,1.42,s[0]));return [-90,b,b+7,24,46,72,90];},subs:[3,1,3,2,2,2],capA:[C.dark,MATTE],capB:[C.dark,MATTE],
+          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.5,0.62,0.04,0.42,0.3),keys:s=>{const b=mix(-46,-22,sst(0.8,1.42,s[0]));return [-90,b,b+7,24,46,72,90];},subs:[3,1,3,2,2,2],cr:[1,5],capA:[C.dark,MATTE],capB:[C.dark,MATTE],
             col:(b,s)=>b===0?[C.p2,PAINT]:b===1?[C.p3,PAINT]:b===5?[C.dark,MATTE]:b===3&&s[0]>1.2&&s[0]<1.34?[C.dark,MATTE]:null});}
         /* 上のカウル（ノーズ）。前面に細いライト（つり上がった帯）と、先端の吸気口。ライトの帯は後ろへ差し色の線として続く */
         {const ST=rsm([[1.34,0.68,0.93,0.2],[1.44,0.668,0.962,0.242],[1.56,0.665,0.968,0.256],[1.68,0.675,0.948,0.24],[1.78,0.7,0.912,0.2],[1.86,0.725,0.872,0.146],[1.915,0.752,0.842,0.092],[1.937,0.772,0.826,0.058]],KS);
-          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.62,0.7),keys:s=>{const f=sst(1.74,1.93,s[0]);return [-90,-58,mix(-8,-34,f),mix(-1,-6,f),60,90];},subs:[2,2,2,4,2],capA:[C.dark,MATTE],capB:[C.dark,[0.7,0.1,0,0.1]],
-            col:(b,s)=>b===2&&s[0]>1.775?[C.lamp,GLASS]:b===0?[C.p2,PAINT]:b===1&&s[0]>1.8?[C.p2,PAINT]:b===4&&s[0]<1.74?[C.dark,MATTE]:null});}
+          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.62,0.7),keys:s=>{const f=sst(1.7,1.93,s[0]);return [-90,-60,mix(-14,-38,f),mix(-4,-20,f),60,90];},subs:[2,2,1,4,2],cr:[3],capA:[C.dark,MATTE],capB:[C.dark,[0.7,0.1,0,0.1]],
+            col:(b,s)=>b===2&&s[0]>1.74?[C.screen,GLASS]:b===0?[C.p2,PAINT]:b===1&&s[0]>1.84?[C.p2,PAINT]:b===4&&s[0]<1.74?[C.dark,MATTE]:null});}
         /* スクリーン（スモーク）：ノーズの上面から立ち上がる曲面 */
         {const G=[],nt=[5,6,8,9][q],nsx=[8,10,12,14][q];for(let i=0;i<=nt;i++){const t=i/nt,R=[];for(let j=0;j<=nsx;j++){const s=-1+2*j/nsx,sc=Math.sin(s*PI/2),k=1-Math.cos(s*PI/2),w=0.205-0.1*t;
               R.push(V(sc*w,0.872+0.262*t-(0.04+0.05*(1-t))*k+0.014*Math.sin(PI*t),1.868-0.262*t+0.034*Math.sin(PI*t)-(0.27-0.1*t)*k));}G.push(R);}
@@ -4874,18 +4881,18 @@ const scene=(function(){
           B.mat(C.p1,PAINT).grid(G,true,{capA:true,capB:true,sm:(i,j,n)=>{const c=cs(j,n);return c[0]<-0.5?[C.mirror,[0.05,1,0,0.1]]:null;}});B.mirror(m0);}
         /* タンク（ひざの当たる後ろ側はくびれる）。上面の中央に帯、下面は黒 */
         {const ST=rsm([[1.0,0.775,0.862,0.095],[1.06,0.75,0.915,0.13],[1.15,0.735,0.965,0.19],[1.27,0.73,0.992,0.228],[1.38,0.74,0.975,0.214],[1.45,0.77,0.93,0.16],[1.485,0.8,0.895,0.1]],KS);
-          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.72,0.8,0.14),keys:()=>[-90,-42,40,74,90],subs:[2,4,3,1],capA:true,capB:true,col:(b,s)=>b===0?[C.dark,MATTE]:b===3&&s[0]>1.07&&s[0]<1.45?[C.p2,PAINT]:null});
+          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.72,0.8,0.14),keys:()=>[-90,-42,40,74,90],subs:[2,4,3,1],cr:[1],capA:true,capB:true,col:(b,s)=>b===0?[C.dark,MATTE]:b===3&&s[0]>1.07&&s[0]<1.45?[C.p2,PAINT]:null});
           B.mat(C.dark,[0.35,0.7,0,0.1]).tube([V(0,0.984,1.33),V(0,0.997,1.33)],0.034,10,{capB:true});}
         /* シートとテール：短く高いテール。後端に尾灯。座面は黒、下面は黒、後ろ半分は差し色 */
         {const ST=rsm([[0.2,0.935,0.985,0.05],[0.235,0.905,1.0,0.088],[0.33,0.87,1.002,0.118],[0.46,0.84,0.975,0.137],[0.6,0.81,0.93,0.15],[0.72,0.785,0.885,0.155],[0.8,0.775,0.86,0.15]],KS);
-          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.55,0.6),keys:s=>[-90,-36,mix(10,40,sst(0.26,0.5,s[0])),58,90],subs:[2,3,2,3],capA:[C.dark,MATTE],capB:[C.dark,MATTE],col:(b,s)=>b===0?[C.dark,MATTE]:b===3&&s[0]>0.37&&s[0]<0.66?[C.seat,SEAT]:b===1&&s[0]<0.6?[C.p2,PAINT]:null});
+          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.55,0.6),keys:s=>[-90,-36,mix(10,40,sst(0.26,0.5,s[0])),58,90],subs:[2,3,2,3],cr:[1,3],capA:[C.dark,MATTE],capB:[C.dark,MATTE],col:(b,s)=>b===0?[C.dark,MATTE]:b===3&&s[0]>0.37&&s[0]<0.66?[C.seat,SEAT]:b===1&&s[0]<0.6?[C.p2,PAINT]:null});
           B.mat(C.seat,SEAT).loft([[0.7,0.8,0.846,0.15],[0.8,0.79,0.833,0.146],[0.92,0.79,0.838,0.125],[1.03,0.79,0.858,0.1]],{pt:(s,a)=>rpt(s,a,0.5,0.55),keys:()=>[-90,90],subs:[NS],capA:true,capB:true});
           /* シート下の側板（サブフレームのカバー） */
           B.mat(C.dark,MATTE).loft([[0.7,0.6,0.8,0.125],[0.86,0.56,0.8,0.14],[1.04,0.6,0.79,0.12]],{pt:(s,a)=>rpt(s,a,0.4,0.5),keys:()=>[-90,90],subs:[5],capA:true,capB:true});}
       }else{
         /* ネイキッド：タンク、シュラウド、ライト、メーター、シートとテール、ラジエーター */
         {const ST=rsm([[0.99,0.77,0.845,0.105],[1.05,0.75,0.9,0.15],[1.14,0.735,0.965,0.2],[1.26,0.73,1.0,0.235],[1.38,0.74,0.995,0.225],[1.46,0.77,0.955,0.17],[1.5,0.8,0.915,0.105]],KS);
-          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.7,0.78,0.18),keys:()=>[-90,-42,40,74,90],subs:[2,4,3,1],capA:true,capB:true,col:(b,s)=>b===0?[C.dark,MATTE]:b===3&&s[0]>1.06&&s[0]<1.46?[C.p2,PAINT]:null});
+          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.7,0.78,0.18),keys:()=>[-90,-42,40,74,90],subs:[2,4,3,1],cr:[1],capA:true,capB:true,col:(b,s)=>b===0?[C.dark,MATTE]:b===3&&s[0]>1.06&&s[0]<1.46?[C.p2,PAINT]:null});
           B.mat(C.dark,[0.35,0.7,0,0.1]).tube([V(0,0.992,1.33),V(0,1.006,1.33)],0.034,10,{capB:true});}
         /* シュラウド（タンクの前下からラジエーターの横へ） */
         {const s0=B.cnt(),G=[];for(let i=0;i<=6;i++){const t=i/6,R=[];for(let j=0;j<=5;j++){const s=j/5,u=1.26+0.3*t-0.1*s*(1-t*0.4),y=0.9-0.3*s-0.08*t*(1-s),x=0.232-0.035*t+0.02*Math.sin(PI*s)-0.03*s;R.push(V(x,y,u));}G.push(R);}
@@ -4898,7 +4905,7 @@ const scene=(function(){
           B.mat(C.dark,MATTE).box(-0.07,0.07,0.955,1.03,1.52,1.55);B.mat(C.screen,GLASS).grid([[V(0.066,0.962,1.519),V(0.066,1.023,1.519),V(-0.066,1.023,1.519),V(-0.066,0.962,1.519)],[V(0.066,0.962,1.517),V(0.066,1.023,1.517),V(-0.066,1.023,1.517),V(-0.066,0.962,1.517)]],true,{flat:true,capB:true});}
         /* シートとテール（段つき） */
         {const ST=rsm([[0.2,0.895,0.925,0.03],[0.25,0.87,0.94,0.065],[0.38,0.84,0.945,0.105],[0.52,0.81,0.925,0.13],[0.66,0.79,0.885,0.145],[0.76,0.775,0.85,0.15]],KS);
-          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.55,0.6),keys:()=>[-90,-36,30,54,90],subs:[2,3,1,3],capA:[C.dark,MATTE],capB:[C.dark,MATTE],col:(b,s)=>b===0?[C.dark,MATTE]:b===3&&s[0]>0.27?[C.seat,SEAT]:b===2?[C.p2,PAINT]:null});
+          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.55,0.6),keys:()=>[-90,-36,30,54,90],subs:[2,3,1,3],cr:[1,3],capA:[C.dark,MATTE],capB:[C.dark,MATTE],col:(b,s)=>b===0?[C.dark,MATTE]:b===3&&s[0]>0.27?[C.seat,SEAT]:b===2?[C.p2,PAINT]:null});
           B.mat(C.seat,SEAT).loft([[0.7,0.77,0.822,0.152],[0.82,0.765,0.806,0.15],[0.94,0.765,0.812,0.13],[1.04,0.77,0.84,0.1]],{pt:(s,a)=>rpt(s,a,0.5,0.55),keys:()=>[-90,90],subs:[NS],capA:true,capB:true});
           B.mat(C.dark,MATTE).loft([[0.7,0.6,0.78,0.12],[0.86,0.56,0.78,0.135],[1.04,0.6,0.77,0.115]],{pt:(s,a)=>rpt(s,a,0.4,0.5),keys:()=>[-90,90],subs:[5],capA:true,capB:true});}
         /* ベリーのアンダーカウル（小） */
@@ -4956,7 +4963,7 @@ const scene=(function(){
         /* 脚：股関節 → ひざ → 足首。ひざに当て、すねから下はブーツ */
         const pg=D.peg,HP=V(0.105,hip[1]-0.02,hip[0]),AN=V(SS?0.238:0.252,pg[1]+0.105,pg[0]-0.07),KN=ik(HP,AN,0.44,0.44,SS?[0.36,0.3,-1]:[0.42,0.45,-1]);
         Rp.mat(C.pants,LEATHER).tube([HP,lerp(HP,KN,0.45),lerp(HP,KN,0.86),lerp(KN,lerp(lerp(HP,KN,0.86),lerp(KN,AN,0.14),0.5),0.5),lerp(KN,AN,0.14),lerp(KN,AN,0.42),lerp(KN,AN,0.75),AN],[[0.104,0.11],[0.096,0.1],[0.084,0.086],[0.086,0.088],[0.08,0.082],[0.072,0.075],[0.064,0.066],[0.058,0.062]],NS,{capA:true,k:3,
-          sm:(tt,j,n)=>{const c=cs(j,n);if(tt>0.7)return SS&&tt>0.74&&tt<0.92&&c[1]<-0.55?[C.sC,ARM]:[C.boot,[0.45,0.05,0.4,0.25]];if(tt>0.4&&tt<0.54&&c[1]<0.2)return [C.puck,ARM];if(tt<0.36&&c[0]>0.8&&SS)return [C.sB,LEATHER];return null;}});
+          sm:(tt,j,n)=>{const c=cs(j,n);if(tt>0.7)return SS&&tt>0.76&&tt<0.9&&c[1]<-0.7?[C.puck,ARM]:[C.boot,[0.45,0.05,0.4,0.25]];if(tt>0.4&&tt<0.54&&c[1]<0.2)return [C.puck,ARM];if(tt<0.36&&c[0]>0.8&&SS)return [C.sB,LEATHER];return null;}});
         /* ブーツ：かかと → 土踏まず → つま先 */
         {const hl=V(AN[0],pg[1]+0.008,pg[0]-0.13),md=V(AN[0]+0.004,pg[1]+0.028,pg[0]),toe=V(AN[0]+0.014,pg[1]-0.012,pg[0]+0.15);
           Rp.mat(C.boot,[0.45,0.05,0.4,0.25]).tube([hl,lerp(hl,md,0.5),md,lerp(md,toe,0.6),toe],[[0.044,0.052],[0.05,0.066],[0.054,0.052],[0.052,0.04],[0.04,0.026]],NS,{capA:true,capB:true,k:2,sm:(tt,j,n)=>{const c=cs(j,n);return c[1]<-0.55?[C.dark,RUB]:null;}});}
@@ -4982,7 +4989,7 @@ const scene=(function(){
       const TLp=new Part();{const t=D.tail;quad(TLp,V(-t[2],t[1]-t[3],t[0]-0.004),V(t[2],t[1]-t[3],t[0]-0.004),V(t[2],t[1]+t[3],t[0]-0.007),V(-t[2],t[1]+t[3],t[0]-0.007));
         quad(TLp,V(t[2],t[1]-t[3],t[0]-0.004),V(t[2]+0.018,t[1]-t[3]+0.004,t[0]+0.03),V(t[2]+0.018,t[1]+t[3],t[0]+0.03),V(t[2],t[1]+t[3],t[0]-0.007));quad(TLp,V(-t[2]-0.018,t[1]-t[3]+0.004,t[0]+0.03),V(-t[2],t[1]-t[3],t[0]-0.004),V(-t[2],t[1]+t[3],t[0]-0.007),V(-t[2]-0.018,t[1]+t[3],t[0]+0.03));}
       const blk=sx=>{const p=new Part();for(const b of D.blR)p.lathe([[b[0]-0.034,0.0],[b[0]-0.03,0.021],[b[0],0.024],[b[0]+0.026,0.016],[b[0]+0.032,0]],b[1],b[2],8);if(sx<0){const n=p.cnt();p.mirror(0);p.P.splice(0,n*3);p.N.splice(0,n*3);p.S.splice(0,n);p.M.splice(0,n*4);}return p;};
-      const HLp=new Part();{const h=D.head;if(SS){for(const sx of [-1,1])quad(HLp,V(sx*0.05,h[1]+0.005,h[0]-0.012),V(sx*0.125,h[1]+0.03,h[0]-0.07),V(sx*0.125,h[1]+0.045,h[0]-0.073),V(sx*0.05,h[1]+0.02,h[0]-0.014));}else quad(HLp,V(-0.03,h[1]-0.024,h[0]+0.004),V(0.03,h[1]-0.024,h[0]+0.004),V(0.03,h[1]+0.024,h[0]+0.003),V(-0.03,h[1]+0.024,h[0]+0.003));}
+      const HLp=new Part();{const h=D.head;if(SS){for(const sx of [-1,1])quad(HLp,V(sx*0.055,h[1]-0.004,h[0]-0.014),V(sx*0.105,h[1]+0.006,h[0]-0.05),V(sx*0.105,h[1]+0.02,h[0]-0.053),V(sx*0.055,h[1]+0.01,h[0]-0.016));}else quad(HLp,V(-0.03,h[1]-0.024,h[0]+0.004),V(0.03,h[1]-0.024,h[0]+0.004),V(0.03,h[1]+0.024,h[0]+0.003),V(-0.03,h[1]+0.024,h[0]+0.003));}
       const PLp=new Part(),PLuv=[];{const p=D.plate,cs2=Math.cos(p[4]),sn2=Math.sin(p[4]),P=(sx,sy)=>V(sx*p[2],p[1]+sy*p[3]*cs2,p[0]+sy*p[3]*sn2-0.006);quad(PLp,P(1,-1),P(-1,-1),P(-1,1),P(1,1));PLuv.push(1,0,0,0,0,1,1,0,0,1,1,1);}
       const out=p=>({P:new Float32Array(p.P),N:new Float32Array(p.N),S:new Uint8Array(p.S),M:new Float32Array(p.M)});
       return {D:D,C:C,body:out(B),wf:out(WF),wr:out(WR),rider:out(R0),rider1:new Float32Array(R1.P),rider1N:new Float32Array(R1.N),neck:[R0.neck,R1.neck],head:out(H),tail:out(TLp),bl:out(blk(-1)),br:out(blk(1)),hl:out(HLp),plate:out(PLp),plateUV:new Float32Array(PLuv)};
