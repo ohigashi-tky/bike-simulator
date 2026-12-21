@@ -288,7 +288,8 @@ button,select{font-family:inherit;color:inherit}
 .ops:not(.xc) #padX,.ops:not(.xc) .lane-main{display:none}
 .ops.xc #padBrk,.ops.xc #padThr,.ops.xc .shift-cl{display:none}
 .ops.xc{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
-.lane-main .key svg{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.lane-main .key{touch-action:none;-webkit-touch-callout:none}
+.lane-main .key svg{width:52px;height:52px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .lane-main .key.edge{opacity:.36}
 .lane-main .key.deny{border-color:var(--red);color:var(--red);animation:lnDeny .28s ease-out}
 @keyframes lnDeny{25%{transform:translateX(-4px)}55%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
@@ -373,8 +374,8 @@ td{font-variant-numeric:tabular-nums}
         <button class="key" id="btnUp" type="button"><b>+</b>UP</button>
       </div>
       <div class="shift-main lane-main">
-        <button class="key" id="btnLL" type="button" aria-label="左の車線へ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5M11 6l-6 6 6 6"/></svg>LANE</button>
-        <button class="key" id="btnLR" type="button" aria-label="右の車線へ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13.5M13 6l6 6-6 6"/></svg>LANE</button>
+        <button class="key" id="btnLL" type="button" aria-label="左へ寄る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5M11 6l-6 6 6 6"/></svg></button>
+        <button class="key" id="btnLR" type="button" aria-label="右へ寄る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13.5M13 6l6 6-6 6"/></svg></button>
       </div>
     </div>
     <div class="pad" id="padBrk">
@@ -1465,12 +1466,18 @@ function bindPad(id,key,invert){
   track.addEventListener('contextmenu',e=>e.preventDefault());
 }
 bindPad('padThr','padThr',true);bindPad('padBrk','padBrk',true);
-/* 試験の操作：車線変更。移れなかったとき（端・停止中・料金所・車がいる）はボタンを赤く揺らす */
-function laneGo(dir){const el=$(dir<0?'btnLL':'btnLR'),r=scene.lane(dir);
-  if(r<0){el.classList.remove('deny');void el.offsetWidth;el.classList.add('deny');clearTimeout(el._dt);el._dt=setTimeout(()=>el.classList.remove('deny'),300);
-    if(r===-3)try{if(navigator.vibrate)navigator.vibrate(25);}catch(e){}}
-  return r;}
-press($('btnLL'),()=>laneGo(-1));press($('btnLR'),()=>laneGo(1));
+/* 左右の移動：押しているあいだ、その向きへ動く（画面のボタンは指を離すまで。キーは離すまで）。左右を同時に押したら動かない。
+   指やキーを離したことを取りこぼしても動き続けないよう、画面が隠れた・ウィンドウが外れた・指が取り消されたときは、すべて離した扱いにする */
+const STR={l:0,r:0,kl:0,kr:0};
+function strUp(){const L=STR.l||STR.kl,Rr=STR.r||STR.kr;$('btnLL').classList.toggle('down',!!L);$('btnLR').classList.toggle('down',!!Rr);scene.steer((Rr?1:0)-(L?1:0));}
+function strDrop(){STR.l=STR.r=STR.kl=STR.kr=0;strUp();}
+function hold(el,key){let pid=null;
+  el.addEventListener('pointerdown',e=>{e.preventDefault();pid=e.pointerId;try{el.setPointerCapture(pid);}catch(_){}STR[key]=1;strUp();});
+  const up=e=>{if(pid===null||e.pointerId!==pid)return;pid=null;STR[key]=0;strUp();};
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,up);
+  el.addEventListener('contextmenu',e=>e.preventDefault());}
+hold($('btnLL'),'l');hold($('btnLR'),'r');
+addEventListener('blur',strDrop);addEventListener('pagehide',strDrop);document.addEventListener('visibilitychange',()=>{if(document.hidden)strDrop();});
 /* 試験の操作：まとめた操作面。
    上下：面の中央が 0。初期は下へ行くほどアクセル・上へ行くほどブレーキ（設定「アクセルの向き」で逆にできる）（中央の ±9% は遊び、端の少し手前で 100%）。指を離すと 0 に戻る。
    左右：最初に触れた位置（真ん中の帯の中）を基準に、指を横へ振ると変速（左＝ダウン、右＝アップ）。振り幅の半分ほど戻すと次の変速ができる（戻りきらなくてよい）。
@@ -1606,8 +1613,8 @@ addEventListener('keydown',e=>{
   if(k==='ArrowUp'||k==='w'){IN.keyThr=true;e.preventDefault();}
   else if(k==='ArrowDown'||k==='s'||k===' '){IN.keyBrk=true;e.preventDefault();}
   else if(k==='c'||k==='Shift'){IN.keyClutch=true;}
+  else if(XC&&(k==='ArrowRight'||k==='ArrowLeft'||k==='a'||k==='d'||k==='A'||k==='D')){STR[(k==='ArrowLeft'||k==='a'||k==='A')?'kl':'kr']=1;strUp();e.preventDefault();}
   else if(e.repeat)return;
-  else if(XC&&(k==='ArrowRight'||k==='ArrowLeft'||k==='a'||k==='d')){const d=(k==='ArrowLeft'||k==='a')?-1:1;laneGo(d);$(d<0?'btnLL':'btnLR').flash();e.preventDefault();}
   else if(k==='ArrowRight'||k==='e'){sim.shift(1);if(!XC)$('btnUp').flash();e.preventDefault();}
   else if(k==='ArrowLeft'||k==='q'){sim.shift(-1);if(!XC)$('btnDown').flash();e.preventDefault();}
   else if(k==='n'){sim.neutral();}
@@ -1618,6 +1625,8 @@ addEventListener('keyup',e=>{
   if(k==='ArrowUp'||k==='w')IN.keyThr=false;
   else if(k==='ArrowDown'||k==='s'||k===' ')IN.keyBrk=false;
   else if(k==='c'||k==='Shift')IN.keyClutch=false;
+  else if(k==='ArrowLeft'||k==='a'||k==='A'){STR.kl=0;strUp();}
+  else if(k==='ArrowRight'||k==='d'||k==='D'){STR.kr=0;strUp();}
 });
 addEventListener('blur',()=>{IN.keyThr=IN.keyBrk=IN.keyClutch=false;});
 document.addEventListener('visibilitychange',()=>{
@@ -1734,7 +1743,7 @@ const scene=(function(){
   }
   function offAt(z){const i=z/DZ;if(i>=NZ-1)return off[NZ-1];if(i<=0)return 0;const k=i|0,fr=i-k;return off[k]+(off[k+1]-off[k])*fr;}
   let CAMX=3.5;                                          /* 自車の横位置。従来の操作では一番右の追越車線（3.5）のまま */
-  const LC={on:false,x:3.5,vx:0,ax:0,tgt:1,tau:0,T:0,c:null,v:0,inv:0,crashN:0,crashV:0,fl:0,rl:0,yaw:0,jr:0,jw:0,blk:0};
+  const LC={on:false,x:3.5,vx:0,ax:0,in:0,lim:0,vk:0,tgt:1,tau:0,T:0,c:null,v:0,inv:0,crashN:0,crashV:0,fl:0,rl:0,yaw:0,jr:0,jw:0,blk:0};
   function lcPlan(){LC.c=1;}
   /* 移る先の車線へ移れないのは「このまま移ると当たる」ときだけ：自車が相手の車幅に重なり始めるころ（押してから約0.28秒）〜移り終わるころ（約0.85秒）に、
      前後が当たり判定（自車の前 0.85m〜後ろ 1.25m）に少しの余裕（0.25m）を足した範囲で重なる車がいるとき。
@@ -1744,26 +1753,32 @@ const scene=(function(){
       if(c.z+c.t.L<-1.5)continue;const rel=c.v-v;
       for(let i=0;i<6;i++){const rear=c.z+rel*(t0+i*0.114/k);if(rear+c.t.L>-1.5&&rear<1.1)return true;}}
     return false;}
-  /* 車線変更の頼み：1＝始めた、-1＝端の車線、-2＝いまはできない（止まっている・料金所・事故の直後）、-3＝車がいて移れない、0＝試験の操作ではない */
-  function lcReq(dir){if(!LC.on)return 0;const nt=LC.tgt+(dir<0?-1:1);if(nt<-1||nt>1)return -1;
-    if(LC.v<2.2||LC.inv>2.2)return -2;{const td=tollD(pos);if(td!==null&&td>-230&&td<300)return -2;}
-    if(lcBusy(nt)){LC.blk=0.5;return -3;}
-    LC.tgt=nt;lcPlan();return 1;}
-  function lcSet(on){LC.on=!!on;if(!LC.on){LC.x=3.5;LC.tgt=1;LC.c=null;LC.vx=LC.ax=LC.rl=LC.yaw=LC.jr=LC.jw=0;LC.inv=0;LC.fl=0;CAMX=3.5;}}
-  function lcStep(dt,v){LC.v=v;
-    /* 目標の車線へ、行き過ぎないばね（臨界減衰、ω=6.5）で寄せる：押してすぐ動き出し、約0.6秒で9割、1秒ほどで終わる。遅いときはゆっくり、止まっていれば動かない。
-       傾きと向きは下でまとめて付ける */
-    if(LC.c){const k=clamp(v/16,0,1),h=dt*k,w=6.5,X=LC.tgt*3.5,d=LC.x-X,e=Math.exp(-w*h),q=(LC.vx+w*d)*h;
-      LC.x=X+(d+q)*e;LC.vx=(LC.vx-w*q)*e;if(Math.abs(LC.x-X)<0.03&&Math.abs(LC.vx)<0.3){LC.x=X;LC.vx=0;LC.c=null;}
-      LC.vk=LC.vx*k;}else LC.vk=0;
-    /* 車体の傾きと向き：横へ動く速さに合わせて、移る向きへ倒し（最大 11°）、視点もわずかにそちらへ向ける（最大 2.3°）。
+  /* 横へ自由に動く（2026-12-22〜）：ボタンを押しているあいだ、その向きへ動く（steer(-1/0/1)）。離すと止まり、その位置を保つ。
+     動ける範囲は 3 車線の中（外側の白線の内側。LC.x が ±4.55m）。速さは最大 4.2m/s（車線 1 本ぶんを約 0.9 秒）、遅いときはゆっくり、止まっていれば動かない。
+     横に並んでいる車には、すき間 8cm を残して寄せられる所まで（横から押し込んでの事故は起きない。車と車の間は通れる）。前の車に追突したら事故。
+     料金所の前後（230m 手前〜300m 先）は、車線が料金所のレーンへ広がるので、近い車線の中央へ自動で寄せ、横の操作は受け付けない */
+  const LXM=4.55;
+  function lcLim(dir){let lim=dir>0?LXM:-LXM;for(const c of cars){if(c.off||c.lane===-9||c.z+c.t.L<-1.45||c.z>1.05)continue;const m=c.t.w/2+0.5;
+      if(dir>0&&c.x>LC.x)lim=Math.min(lim,c.x-m);else if(dir<0&&c.x<LC.x)lim=Math.max(lim,c.x+m);}return lim;}
+  function lcSteer(d){LC.in=d<0?-1:d>0?1:0;return LC.on?1:0;}
+  function lcReq(dir){return 0;}      /* 以前の「タップで隣の車線へ」。いまは使わない */
+  function lcSet(on){LC.on=!!on;if(!LC.on){LC.x=3.5;LC.tgt=1;LC.c=null;LC.in=0;LC.vx=LC.ax=LC.rl=LC.yaw=LC.jr=LC.jw=0;LC.inv=0;LC.fl=0;CAMX=3.5;}}
+  function lcStep(dt,v){LC.v=v;const td=tollD(pos),toll=td!==null&&td>-230&&td<300,k=clamp(v/16,0,1);
+    if(toll){const h=dt*k,w=4.5,X=LC.tgt*3.5,d=LC.x-X,e=Math.exp(-w*h),q=(LC.vx+w*d)*h;let nx=X+(d+q)*e;LC.vx=(LC.vx-w*q)*e;LC.lim=0;if(nx>LC.x){const lm=lcLim(1);if(nx>lm){nx=Math.max(LC.x,lm);LC.vx=0;}}else if(nx<LC.x){const lm=lcLim(-1);if(nx<lm){nx=Math.min(LC.x,lm);LC.vx=0;}}LC.x=nx;LC.c=null;}
+    else{const on=LC.inv>2.2?0:(LC.in||0),vt=on*4.2*k,tau=(on&&vt*LC.vx>=0&&Math.abs(vt)>Math.abs(LC.vx))?0.16:0.09;LC.vx+=(vt-LC.vx)*(1-Math.exp(-dt/tau));if(!on&&Math.abs(LC.vx)<0.02)LC.vx=0;
+      let nx=LC.x+LC.vx*dt;LC.lim=0;
+      if(LC.vx>0){const lm=lcLim(1);if(nx>lm){nx=Math.max(LC.x,Math.min(nx,lm));LC.vx=0;LC.lim=lm>=LXM?1:2;}}
+      else if(LC.vx<0){const lm=lcLim(-1);if(nx<lm){nx=Math.min(LC.x,Math.max(nx,lm));LC.vx=0;LC.lim=lm<=-LXM?-1:-2;}}
+      LC.x=nx;LC.tgt=clamp(Math.round(LC.x/3.5),-1,1);LC.c=null;}
+    LC.vk=LC.vx;
+    /* 車体の傾きと向き：横へ動く速さに合わせて、動く向きへ倒し（4.2m/s で約 8.5°、最大 11°）、視点もわずかにそちらへ向ける（最大 2.3°）。
        倒し込みは速く（0.06秒）、起き上がりはゆっくり（0.17秒）＝移り終わってから少し遅れてまっすぐに戻る。反対側へは倒れない */
-    {const tr=-clamp(LC.vk*0.023,-0.19,0.19),ty=clamp(Math.atan2(LC.vk,Math.max(v,12))*0.3,-0.04,0.04),ka=1-Math.exp(-dt/(tr*LC.rl<0||Math.abs(tr)>Math.abs(LC.rl)?0.06:0.17));
+    {const tr=-clamp(LC.vk*0.036,-0.19,0.19),ty=clamp(Math.atan2(LC.vk,Math.max(v,12))*0.3,-0.04,0.04),ka=1-Math.exp(-dt/(tr*LC.rl<0||Math.abs(tr)>Math.abs(LC.rl)?0.06:0.17));
       LC.rl+=(tr-LC.rl)*ka;LC.yaw+=(ty-LC.yaw)*ka;if(Math.abs(LC.yaw)<1e-4&&!ty)LC.yaw=0;}
     LC.jw+=(-140*LC.jr-9*LC.jw)*dt;LC.jr+=LC.jw*dt;
     if(LC.inv>0)LC.inv-=dt;if(LC.fl>0)LC.fl=Math.max(0,LC.fl-dt/1.3);if(LC.blk>0)LC.blk-=dt;}
   /* 事故：その場で止まる合図（本体側が速度を0にする）。車線の途中なら近い車線へ寄せる。画面は一瞬白く飛び、車体が大きく揺れる */
-  function lcCrash(c,v){LC.crashN++;LC.crashV=Math.max(3,Math.abs(v-c.v));LC.inv=3.2;LC.fl=1;LC.tgt=clamp(Math.round(LC.x/3.5),-1,1);LC.x=LC.tgt*3.5;LC.c=null;LC.vx=LC.ax=0;
+  function lcCrash(c,v){LC.crashN++;LC.crashV=Math.max(3,Math.abs(v-c.v));LC.inv=3.2;LC.fl=1;LC.tgt=clamp(Math.round(LC.x/3.5),-1,1);LC.c=null;LC.vx=LC.ax=0;
     LC.jw=(c.x<LC.x?1:-1)*2.2;pV-=40;bV-=H*0.5;}
   function lcOverlay(){const f=(window.__bn&&window.__bn.fl)||LC.fl;if(f<=0)return;const w=Math.max(0,(f-0.86)/0.14);ctx.save();ctx.setTransform(1,0,0,1,0,0);
     if(w>0){ctx.fillStyle='rgba(255,255,255,'+(0.8*w).toFixed(3)+')';ctx.fillRect(0,0,W,H);}
@@ -3939,7 +3954,7 @@ const scene=(function(){
       /* 自車の進路をふさぐ前の車：このまま行けば追突する距離まで詰まったら、追突しない上限速度を渡す（緊急制御） */
       if(LC.on&&LC.inv<=0&&Math.abs(c.x-LC.x)<c.t.w/2+0.42&&c.z+c.t.L>-1.25){
         /* 同じ車線の前の車に、ほぼ同じ速さでそっと触れる程度（速度差 2m/s 未満）なら、事故にせず前の車の速さに抑える */
-        if(c.z<1.6&&c.z>0.3&&!LC.c&&v-c.v<2){if(c.v<vCap){vCap=c.v;vLead=c.v;}}else if(c.z<0.85)lcCrash(c,v);}
+        if(c.z<1.6&&c.z>0.3&&Math.abs(LC.vx)<0.5&&v-c.v<2){if(c.v<vCap){vCap=c.v;vLead=c.v;}}else if(c.z<0.85)lcCrash(c,v);}
       if(!LC.on&&Math.abs(c.x-CAMX)<1.5&&c.z>-0.5&&c.z<140){const vc2=c.v+Math.sqrt(44*Math.max(c.z-3.5,0));if(vc2<vCap){vCap=vc2;vLead=c.v;}}
       /* 横を抜ける少し手前で、すれ違いの風切り音を鳴らす合図を出す */
       const rel=c.v*kf-v,tc=Math.abs(rel)>3?-c.z/rel:-1;
@@ -5559,7 +5574,7 @@ U.uHl.value=o.ign?NL:0;U.uNl.value=NL;
     gfxApply();return gfxWant;
   }
   function setFast(on){fastOn=!!on;if(!fastOn)for(const c of cars)if(c.fast&&!c.off&&(c.fs<3||c.fs===5)){c.off=true;c.z=1e6;c.lane=-9;c.blk=0;}}
-  return {route:RTAPI,draw:draw,sync:()=>{if(G3)G3.sync();},g3info:()=>G3?G3.info():null,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setLvl:n=>{QL=n<0?0:n>3?3:n|0;eco=QL<3;lite=QL<1;W=H=2;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead,crashN:LC.crashN,crashV:LC.crashV}),lane:lcReq,lcSet:lcSet,lcInfo:()=>({on:LC.on,lane:LC.tgt,x:LC.x,moving:!!LC.c,inv:LC.inv,fl:LC.fl}),lcCars:()=>cars.filter(c=>!c.off&&c.lane!==-9).map(c=>[+c.z.toFixed(2),+c.x.toFixed(2),+c.v.toFixed(2),c.t.L])};
+  return {route:RTAPI,draw:draw,sync:()=>{if(G3)G3.sync();},g3info:()=>G3?G3.info():null,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setLvl:n=>{QL=n<0?0:n>3?3:n|0;eco=QL<3;lite=QL<1;W=H=2;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead,crashN:LC.crashN,crashV:LC.crashV}),lane:lcReq,steer:lcSteer,lcSet:lcSet,lcInfo:()=>({on:LC.on,lane:LC.tgt,x:LC.x,moving:Math.abs(LC.vx)>0.05,inv:LC.inv,fl:LC.fl,lim:LC.lim,vx:LC.vx}),lcCars:()=>cars.filter(c=>!c.off&&c.lane!==-9).map(c=>[+c.z.toFixed(2),+c.x.toFixed(2),+c.v.toFixed(2),c.t.L])};
 })();
 
 /* ---------- 描画 ---------- */
@@ -5623,7 +5638,7 @@ function render(dt){
   const tp=Math.round(S.thrDisp*100),bp=Math.round(S.brake*100);      /* クラッチを切って変速する車種は、変速の一瞬アクセル表示も0%に戻る */
   put('tp',tp,v=>{E.fillThr.style.height=v+'%';E.trThr.setAttribute('aria-valuenow',v);E.xThr.style.height=(v/2)+'%';});
   put('bp',bp,v=>{E.fillBrk.style.height=v+'%';E.trBrk.setAttribute('aria-valuenow',v);E.xBrk.style.height=(v/2)+'%';});
-  if(XC)put('ln',scene.lcInfo().lane,v=>{$('btnLL').classList.toggle('edge',v<=-1);$('btnLR').classList.toggle('edge',v>=1);});      /* 端の車線では、それ以上行けない側のボタンを薄くする */
+  if(XC)put('ln',(x=>x>4.5?1:x<-4.5?-1:0)(scene.lcInfo().x),v=>{$('btnLL').classList.toggle('edge',v<0);$('btnLR').classList.toggle('edge',v>0);});      /* 端（外側の白線）まで行ったら、それ以上行けない側のボタンを薄くする */
 }
 /* 加速タイム：止まった状態から走り出して 100／200／300km/h に届くまでの秒数。届いた瞬間は前のコマとの間を補って出す。
    走り出すたびに測り直す。届かない速度は「—」のまま。表示は走行画面の右下（設定の「加速タイム」で消せる） */
