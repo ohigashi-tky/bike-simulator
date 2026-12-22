@@ -1834,7 +1834,7 @@ const scene=(function(){
   function mbLead(c,xq){let b=null,bg=1e9;const fr=c.z+c.t.L;mbEach(o=>{if(o===c)return;if(o.z+o.t.L<c.z+c.t.L*0.5)return;const m=(o.t.w+c.t.w)/2+(c.t.bike||o.t.bike||o.me?0.3:0.45);
       if(Math.abs(o.x-xq)>m&&!(o.lcm&&o.xt!==undefined&&Math.abs(o.xt-xq)<m))return;const g=o.z-fr;if(o.me&&g<-0.3)return;if(g<bg){bg=g;b=o;}});return b?{o:b,g:bg}:null;}
   /* 横位置 xt へ移れるか：そこにいる（向かっている）車との前後のすき間と速度差。ag＝攻める度合い 0〜1（大きいほど狭いすき間で入る）。自車に対しては広めに取る */
-  function mbFree(c,xt,ag){let ok=true;const fr=c.z+c.t.L;mbEach(o=>{if(!ok||o===c)return;const m=(o.t.w+c.t.w)/2+0.5;if(Math.abs(o.x-xt)>m&&!(o.lcm&&o.xt!==undefined&&Math.abs(o.xt-xt)<m))return;
+  function mbFree(c,xt,ag,mm){let ok=true;const fr=c.z+c.t.L;mbEach(o=>{if(!ok||o===c)return;const m=(o.t.w+c.t.w)/2+(mm===undefined?0.5:mm);if(Math.abs(o.x-xt)>m&&!(o.lcm&&o.xt!==undefined&&Math.abs(o.xt-xt)<m))return;
       if(o.z>fr){const dv=c.v-o.v;if(o.z-fr<2.5+(dv>0?dv*(1.6-0.9*ag):0))ok=false;}
       else if(o.z+o.t.L<c.z){const dv=o.v-c.v,g=c.z-(o.z+o.t.L);if(g<(o.me?6:3)*(1-0.5*ag)+(dv>0?dv*(o.me?5:2.2)*(1-0.4*ag):0)+(o.me?0.45*o.v*(1-0.6*ag):0.12*o.v*(1-0.5*ag)))ok=false;}
       else ok=false;});return ok;}
@@ -1845,9 +1845,9 @@ const scene=(function(){
      画面側が各車の諸元から計算して渡す（duel.rv）。下はその控え。POOL＝いま出てくる車種（s＝自車と同じ格、u＝ひとつ上の格。画面側が自車の車種に合わせて渡す） */
   const RVT={'ninja400':{k:0,vm:52.27,a:[3.85,5.92,8.08,8.16,8.16,8.08,7.64,6.92,6.26,4.39,3.82,4.56,4.07,2.96,2.67,3.08,2.68,1.98,1.77,1.86,1.33,1.11,1.1,0.78,0.48,0.24,0.07,0]},'cbr400r':{k:0,vm:51.55,a:[3.6,5.72,7.92,7.92,7.77,7.69,7.24,6.21,3.75,1.8,1.75,1.75,1.74,1.72,1.68,1.64,1.59,1.52,1.43,1.33,1.21,1.05,0.88,0.68,0.44,0.16,0]},'yzf-r3':{k:0,vm:50.13,a:[3.45,5.57,7.77,7.77,7.77,7.37,6.62,5.95,3.93,2.22,2.13,2.12,2.12,2.12,2.07,2.02,1.94,1.85,1.71,1.5,1.27,0.99,0.64,0.44,0.26,0.05,0]},'mt07':{k:1,vm:56.57,a:[4.49,5.7,6.96,6.96,6.84,7.39,8.35,8.7,8.6,8.18,5.57,4.88,6.21,5.58,3.9,3.5,4.22,3.77,2.69,2.35,2.68,2.34,1.93,1.3,0.97,0.93,0.67,0.37,0.11,0]},'z900':{k:1,vm:64.16,a:[4.94,6.24,7.48,7.41,7.41,7.41,7.48,8.12,8.7,8.7,8.6,8.51,6.2,6.02,7.86,7.41,5.29,4.12,4.91,4.71,4.47,4.28,3.97,3.57,2.41,1.72,1.85,1.62,1.35,1.06,0.74,0.36,0.08,0]},'cb750-hornet':{k:1,vm:58.41,a:[4.55,5.72,6.96,6.96,6.9,7.22,8.22,8.7,8.6,8.6,7.96,7.34,7.15,6.79,5.84,5.1,4.94,4.71,4.12,3.5,3.22,2.98,2.68,2.13,1.69,1.47,1.18,0.8,0.36,0.08,0]},'gsx-8s':{k:1,vm:56.92,a:[4.65,5.9,7.14,7.14,7.08,7.35,8.19,8.7,8.7,8.43,7.72,6.76,6.2,5.78,5.17,4.62,4.28,4.01,3.54,3.03,2.72,2.5,2.09,1.7,1.42,1.12,0.76,0.46,0.16,0]},'gsx-s1000':{k:1,vm:67.63,a:[5.06,6.45,7.84,7.84,7.84,7.77,7.69,7.62,7.62,8.01,8.42,8.51,8.51,8.42,8.33,8.17,8,7.12,6.46,6.46,6.07,5.14,4.55,4.53,4.15,3.42,2.92,2.79,2.23,1.8,1.55,1.07,0.66,0.26,0]},'cbr1000rr-r':{k:0,vm:82.97,a:[4.76,6.38,8,7.92,7.92,7.92,7.84,7.84,7.84,7.77,7.93,8.63,8.99,8.79,8.79,8.7,8.6,8.51,8.42,8.34,7.93,7.85,7.92,7.77,7.69,7.07,6.35,6.16,5.97,5.72,5,4.44,4.31,4.03,3.39,2.85,2.68,2.43,1.88,1.38,1.17,0.52,0]},'s1000rr':{k:0,vm:83.28,a:[4.94,6.39,7.84,7.84,7.84,7.84,7.84,7.77,7.69,7.62,8.32,9.09,8.99,8.89,8.79,8.7,8.6,8.51,8.51,8.18,8,8.08,8,7.92,7.2,6.67,6.56,6.3,6.02,5.68,4.91,4.37,4.33,4.01,3.37,2.94,2.82,2.31,1.93,1.72,1.34,0.56,0]},'speed-triple-rs':{k:1,vm:63.81,a:[5.06,6.38,7.69,7.69,7.69,7.69,7.62,7.55,7.7,8.27,8.7,8.7,8.6,8.42,8.33,7.87,7.7,7.92,7.25,7.11,7.48,7.28,6.35,5.68,5.64,5.24,4.37,3.85,3.45,2.97,2.82,1.47,0.15,0]},'ninja-h2':{k:0,vm:82.72,a:[5,6.5,8.08,8.08,8.08,8.08,8,8,7.92,7.84,8.18,8.8,8.99,8.89,8.89,8.79,8.7,8.7,8.19,8.1,8.34,8.25,8.17,7.85,7.24,7.03,6.97,6.36,5.77,5.15,4.94,4.78,4.29,3.68,3.33,3.21,2.8,2.28,1.98,1.75,1.36,0.59,0]},'ninja-h2r':{k:0,vm:105.92,a:[5.13,6.73,8.25,8.25,8.33,8.33,8.25,8.16,8.25,8.17,8.08,8.16,8.25,8.82,9.2,9.09,9.09,8.99,8.89,8.89,8.61,8.51,8.6,8.51,8.51,8.03,7.86,8.16,8.08,7.92,7.2,6.61,6.67,6.67,6.61,6.56,6.45,6.25,5.49,4.88,4.79,4.65,3.95,3.31,3.26,3.08,2.91,2.73,2.51,2.24,2,1.16,0.36,0.14,0]}},POOL={s:['cbr1000rr-r','s1000rr','speed-triple-rs'],u:'ninja-h2'};
   const rvOf=c=>RVT[c.rm]||RVT[POOL.u],mbPick=()=>Math.random()<0.22?POOL.u:POOL.s[(Math.random()*POOL.s.length)|0];
-  function rvA(c,v){const R=rvOf(c);if(v>=R.vm)return 0;const i=v/2,k=Math.max(0,Math.min(R.a.length-2,i|0));return Math.max(0,R.a[k]+(R.a[k+1]-R.a[k])*clamp(i-k,0,1));}
-  /* 乗り手の腕前（c.rk）：0 AMA／1 SEMI-PRO／2 PRO。上ほど、最高速まで引っ張り・加速を使い切り・車の間を速いまま抜け・先を読んで早く動く */
-  const DKV=[0.92,0.965,1],DKA=[0.86,0.94,1],DKD=[42,50,58],DKH=[8,8,8],DKR=[4,5.5,7],DKP=[1.0,0.78,0.6],DKS=[[0.26,0.2],[0.15,0.12],[0.08,0.07]],DKG=[0.66,0.84,1],DKB=[6,7.5,9],DKT=[0.5,0.4,0.3];
+  function rvA(c,v){const R=rvOf(c);v/=Math.max(1,DKV[clamp(c.rk|0,0,2)]);if(v>=R.vm)return 0;const i=v/2,k=Math.max(0,Math.min(R.a.length-2,i|0));return Math.max(0,R.a[k]+(R.a[k+1]-R.a[k])*clamp(i-k,0,1));}
+  /* 乗り手の腕前（c.rk）：0 AMA／1 SEMI-PRO／2 PRO。上ほど、最高速まで引っ張り・加速を使い切り・車の間を速いまま抜け・先を読んで早く動く。PRO は車の性能を少し超える（最高速 +4%、加速 +10%） */
+  const DKV=[0.97,1,1.04],DKA=[0.95,1.02,1.1],DKD=[52,66,120],DKH=[8,8,8],DKR=[2,1.5,1.2],DKW=[1.6,1.2,0.9],DKP=[0.85,0.72,0.62],DKS=[[0.15,0.12],[0.08,0.07],[0.05,0.04]],DKG=[0.84,1,1.15],DKB=[7.5,9,10.5],DKT=[0.4,0.3,0.24],DKQ=[9,2,1.2];      /* DKQ：まだブレーキが要らなくても、これだけ（秒ぶん）得なら先に動く（AMA は動かない） */
   /* 一騎打ちの相手の横の動き：走る位置は 5 つ（s＝−2…2。偶数＝3 車線の中央、奇数＝車線の境目）。半車線ずつ、なめらかな S 字で移る */
   function duMove(c,s,pT){const x=s*1.75;c.ps=[c.lane,c.spl||0];c.lcd=x>c.x?1:-1;c.px0=c.x;c.pt=0;c.pT=pT*clamp(Math.abs(x-c.x)/1.75,0.6,1.6);c.xt=x;c.lcm=2;c.hs=1;c.stk=0;c.sgN=0;c.blk=0;c.hold=0;
     if(s&1){c.lane=(s-1)/2;c.spl=1.75;}else{c.lane=s/2;c.spl=0;}}
@@ -1863,14 +1863,14 @@ const scene=(function(){
   /* ph：0 位置合わせ（並んで 100km/h にそろえる）／1 カウントダウン（3 秒）／2 勝負。tg：GO の時刻 */
   const DU={c:null,st:0,hp:[100,100],t:0,gap:0,rt:0,cd:0,lv:0,k:0,p:0,ph:0,tg:1e9,al:0,hn:0,hd:0,hk:0,hc:0,m:'',rk:0},DUV0=27.78,DUG0=6.3;      /* DUG0：始めるときの差（相手が前。車体 3 台ぶん） */
   function duCand(){if(DU.st===1||DU.cd>0||!LC.on||LC.v<16)return null;const td=tollD(pos);if(td!==null&&td>-300&&td<900)return null;
-    let b=null,bd=50;for(const c of cars)if(c.t.bike&&!c.off&&c.lane!==-9&&!c.rp&&!c.dbg){const d=Math.abs(c.z+c.t.L/2+0.2);if(d<bd){bd=d;b=c;}}return b;}
+    let b=null,bd=100;for(const c of cars)if(c.t.bike&&!c.off&&c.lane!==-9&&!c.rp&&!c.dbg){const d=Math.abs(c.z+c.t.L/2+0.2);if(d<bd){bd=d;b=c;}}return b;}
   function duStart(){const c=duCand();if(!c)return false;DU.c=c;DU.st=1;DU.hp=[100,100];DU.hn=0;DU.hc=0;DU.t=0;DU.rt=0;DU.ph=0;DU.tg=1e9;DU.al=0;DU.lv=c.lv||3;DU.m=c.rm;DU.rk=c.rk|0;DU.k=c.t.kind;DU.p=c.pal;DU.gap=c.z+c.t.L/2+0.2;c.bt=2;c.btT=0;c.spl=0;c.ovt=0;c.tgT=0;return true;}
-  function duEnd(st){const c=DU.c;DU.st=st;DU.rt=3.6;DU.cd=7;DU.c=null;if(c){c.bt=0;c.spl=0;c.hs=0;c.cool=40;c.prv=0;c.md=0;c.mt=10;c.vd0=st===2?clamp(c.vd0,27.5,32):clamp(c.vd0+3,30,38);}}
+  function duEnd(st){const c=DU.c;DU.st=st;DU.rt=3.6;DU.cd=7;DU.c=null;if(c){c.bt=0;c.spl=0;c.hs=0;c.esc=null;c.cool=40;c.prv=0;c.md=0;c.mt=10;c.vd0=st===2?clamp(c.vd0,27.5,32):clamp(c.vd0+3,30,38);}}
   function duStep(dt){if(DU.cd>0)DU.cd-=dt;if(DU.hc>0)DU.hc-=dt;if(DU.st>1){DU.rt-=dt;if(DU.rt<=0)DU.st=0;return;}if(DU.st!==1)return;const c=DU.c;
     if(!c||c.off||c.lane===-9||c.bt!==2){duEnd(4);return;}
     DU.t+=dt;const g=c.z+c.t.L/2+0.2,a=Math.abs(g);DU.gap=g;
     /* 公平に始める：まず横に並んで 100km/h にそろうのを待つ（そろわなくても 10 秒で打ち切り）→ 3 秒のカウントダウン → GO。体力が減るのは GO から */
-    if(DU.ph===0){const ok=Math.abs(LC.v-DUV0)<1.7&&Math.abs(c.v-LC.v)<1.7&&Math.abs(g-DUG0)<1.3&&Math.abs(c.x-LC.x)>2.3&&!c.lcm;DU.al=ok?DU.al+dt:0;if(DU.al>0.45||DU.t>10){DU.ph=1;DU.tg=DU.t+3;}}
+    if(DU.ph===0){const ok=Math.abs(LC.v-DUV0)<1.7&&Math.abs(c.v-LC.v)<1.7&&Math.abs(g-DUG0)<1.3&&!c.lcm&&(!c.ld||c.ld.g>50||c.ld.o.v>=27);DU.al=ok?DU.al+dt:0;if(DU.al>0.45||DU.t>14){DU.ph=1;DU.tg=DU.t+3;}}
     else if(DU.ph===1&&DU.t>=DU.tg)DU.ph=2;
     if(DU.ph===2&&(g>DUG0+4||g<-4)){const d=(0.6+0.03*Math.min(g>0?g-DUG0:a,100))*dt;if(g>0)DU.hp[0]=Math.max(0,DU.hp[0]-d);else DU.hp[1]=Math.max(0,DU.hp[1]-d);}
     if(DU.hp[0]<=0)duEnd(3);else if(DU.hp[1]<=0)duEnd(2);else if(DU.t-DU.tg>240)duEnd(DU.hp[0]>DU.hp[1]?2:DU.hp[0]<DU.hp[1]?3:4);
@@ -1899,33 +1899,48 @@ const scene=(function(){
   function mbDrive(c,dt){const v=LC.v,bike=!!c.t.bike,bt=bike&&c.bt>0,du=bike&&c.bt===2,fm=du&&DU.c===c&&DU.ph<2,rk=clamp(c.rk|0,0,2),lv=[2,4,5][rk],dr=du&&!fm,ag=du?DKG[rk]:bt?0.55+0.4*c.agg:bike?0.3:0,sC=pos+c.z;
     /* 車間 */
     {let ld=mbLead(c,c.x);if(dr&&c.lcm===2&&c.hs&&ld){const lt=mbLead(c,c.xt);if(!lt||lt.o!==ld.o){const cl=c.v-ld.o.v;if(cl<=0||ld.g/cl>(1-c.pt)*c.pT+0.2)ld=lt;}}
+      if(c.esc){c.escT-=dt;const e=c.esc;if(!dr||c.escT<=0||e.off||e.z>c.z+c.t.L+2.4||e.z+e.t.L<c.z-3)c.esc=null;else c.v=Math.min(c.v,Math.max(6,e.v-4.5));}
       if(ld){const o=ld.o,T=dr?DKT[rk]:bt?0.38:bike?0.85:(c.hw||1.3),g0=(bike?2.4:3.5)+T*c.v,b=dr?DKB[rk]:bt?6.5:bike?3.6:c.t.truck?1.6:2.3,g=ld.g;
         /* 取りたい車間より広ければ、そこまでに無理なく落とせる速さ。狭ければ、前の車より少しだけ遅くして、ゆっくり間を空ける（割り込まれても急ブレーキは踏まない）。
            ただし、ぶつからないための最小の間（2m＋0.25 秒ぶん）を割りそうなら強く落とす */
         const gm=2+0.25*c.v,vs=g>gm?Math.sqrt(o.v*o.v+14*(g-gm)):Math.max(0,o.v-Math.min(5,2.5*(gm-g))),vf=Math.min(vs,g>=g0?Math.sqrt(o.v*o.v+2*b*(g-g0)):Math.max(0,o.v-(bike?0.22:0.12)*(g0-g)));if(vf<c.v)c.v=vf;c.ld=ld;}else c.ld=null;}
     if(c.xv===undefined){c.xv=0;c.lcm=0;c.imp=0;c.hold=0;c.lcw=Math.random();}
     const plain=mbPlain(c),td=tollD(sC),nt=td!==null&&td>-260&&td<430;
-    if(dr&&plain&&!nt){c.lcw-=dt;
+    if(dr&&plain&&!nt){c.lcw-=dt;if(c.dw>0)c.dw-=dt;
       if(c.lcw<=0&&(c.lcm!==2||c.pt>=1)){c.lcw=DKS[rk][0]+DKS[rk][1]*Math.random();
         const cur=c.lane*2+(c.spl>0?1:c.spl<0?-1:0),vw=Math.max(c.vc,c.v),Th=DKH[rk],pT=DKP[rk],
           ev=s=>{const l=mbLead(c,s*1.75);if(!l)return [99,vw];if(l.g<=0)return [0,l.o.v];const cl=vw-l.o.v;return [cl>0.5?l.g/cl:99,l.o.v];},
-          /* その位置の良さ＝この先 Th 秒で進める距離（前の車に追いつくまでは出したい速さ、そのあとは前の車の速さ）を、秒に直したもの。車線の中央を少しだけ優先 */
-          sc=s=>{const e=ev(s),t=Math.min(Th,e[0]);return t+Math.min(1,e[1]/vw)*(Th-t)+(s&1?0:0.15);},
-          ok=s=>s>=-2&&s<=2&&!(s===-2&&icAt(sC))&&mbFree(c,s*1.75,ag),l0=mbLead(c,cur*1.75),s0=sc(cur);
+          /* その位置の良さ＝この先 Th 秒で進める距離（前の車に追いつくまでは出したい速さ、そのあとは前の車の速さ）を、秒に直したもの */
+          sc=s=>{const e=ev(s),t=Math.min(Th,e[0]);return t+Math.min(1,e[1]/vw)*(Th-t)-(s===-2?1.2:0);},      /* いちばん左の車線は、トラックが多く逃げ道が片側しかないので低く見る */
+          ok=s=>s>=-2&&s<=2&&!(s===-2&&icAt(sC))&&mbFree(c,s*1.75,ag,s&1?0.3:0.5),      /* 境目へは、横の車と体が重ならなければ入れる */
+          /* その位置にいると、移る時間＋0.6＋x 秒のうちにブレーキが要るか */
+          nd=(s,x)=>{const l=mbLead(c,s*1.75);return !!l&&vw-l.o.v>0.5&&l.g<2.4+DKT[rk]*c.v+Math.max(0,vw*vw-l.o.v*l.o.v)/(2*DKB[rk])+vw*(pT*1.6+0.6+x);},
+          l0=mbLead(c,cur*1.75),s0=sc(cur);let best=cur,bs=-1;
+        /* 動く先を選ぶ：車線の中央にいるなら、まず隣の車線へひと息で（途中の境目も通れること）。だめなら境目へ出て車の間を抜ける。境目にいるなら、どちらかの車線へ */
+        const pick=(thr,lanes)=>{bs=s0+thr;for(const d of(Math.random()<0.5?[1,-1]:[-1,1])){const b=cur+d,t=cur+2*d;if(b<-2||b>2)continue;if(lanes&&(t<-2||t>2||nd(t,1)))continue;
+            if(cur&1){const q=sc(b);if(q>bs&&ok(b)){bs=q;best=b;}continue;}
+            if(t>=-2&&t<=2){const q=sc(t)+0.3;if(q>bs&&ok(b)&&ok(t)){bs=q;best=t;continue;}}
+            if(!lanes){const q=sc(b);if(q>bs&&ok(b)){bs=q;best=b;}}}};
         /* いまの位置のままだと、移る時間＋0.6 秒のうちにブレーキが要る → 動く */
-        const need=l0&&vw-l0.o.v>0.5&&l0.g<2.4+DKT[rk]*c.v+Math.max(0,vw*vw-l0.o.v*l0.o.v)/(2*DKB[rk])+vw*(pT+0.6);let best=cur,bs=-1;
-        if(need){bs=s0+0.4;for(const d of(Math.random()<0.5?[1,-1]:[-1,1])){const t=cur+d;if(t<-2||t>2)continue;let q=sc(t);
-            if(t&1){const f=cur+2*d;q+=0.1*(f>=-2&&f<=2?Math.min(Th,ev(f)[0]):0);}      /* 境目へ出るなら、その先の車線が空いている側 */
-            if(q>bs&&ok(t)){bs=q;best=t;}}}
-        else if(cur&1){/* 境目を走っている：どちらかの車線の先が空いたら、そこへ戻る */for(const d of(Math.random()<0.5?[1,-1]:[-1,1])){const t=cur+d,q=ev(t)[0];if(q>=DKR[rk]&&q>bs&&ok(t)){bs=q;best=t;}}}
-        if(best!==cur)duMove(c,best,pT);}}
+        const need=nd(cur,0);
+        if(need)pick(0.4,false);
+        else if(!(c.dw>0)){
+          if(cur&1){/* 境目を走っている：どちらかの車線の先がしばらく空いたら、そこへ戻る */for(const d of(Math.random()<0.5?[1,-1]:[-1,1])){const t=cur+d,q=ev(t)[0];if(!nd(t,DKR[rk])&&q>bs&&ok(t)){bs=q;best=t;}}}
+          else if(l0&&vw-l0.o.v>0.5)pick(DKQ[rk],true);}      /* まだ余裕がある：隣の車線のほうがはっきり得なら、先に移っておく（AMA はしない） */
+        if(best!==cur){duMove(c,best,pT);c.dw=DKW[rk];c.stT=0;}
+        else if(need&&c.v<vw-5){c.stT=(c.stT||0)+c.lcw;
+          if(c.stT>0.7&&!c.esc){/* 空いている側があるのに、真横の車（自車を含む）がじゃまで出られない：その車の後ろへ下がる */
+            const S2=cur&1?[cur+1,cur-1]:[cur+1,cur-1,cur+2,cur-2];for(const q of S2){if(q<-2||q>2||c.esc||sc(q)<s0+0.4)continue;
+              mbEach(o=>{if(c.esc||o===c)return;if(Math.abs(o.x-q*1.75)<=(o.t.w+c.t.w)/2+0.5&&o.z<c.z+c.t.L+2.5&&o.z+o.t.L>c.z-3){c.esc=o;c.escT=2.6;}});}}}
+        else c.stT=0;}}
     if(plain&&!c.lcm&&!nt&&!c.spl&&!dr){c.lcw-=dt;c.hold+=dt;
       if(c.lcw<=0){const step=du?0.16+0.2*Math.random():0.35+0.4*Math.random();c.lcw=step;const ld=c.ld,vw=c.vc,slow=ld&&ld.o.v<vw-(bt?0.8:1.5)&&ld.g<(du?Math.max(0,c.v*c.v-ld.o.v*ld.o.v)/13+(0.9+0.15*lv)*c.v+25:(bt?1.3:2.3)*c.v+(bt?10:14));let go=0;
         const lead2=ln=>mbLead(c,ln*3.5+(bike?c.ofs:0)),clear=(ln,k)=>{const l=lead2(ln);return !l||l.o.v>=vw-0.8||l.g>k*c.v+12+Math.max(0,c.v*c.v-l.o.v*l.o.v)/5;},rearOK=ln=>{if(bike||ln!==1||c.lane===1)return true;for(const o of cars)if(o!==c&&!o.off&&o.lane===1&&o.z+o.t.L<c.z){const dv=o.v-c.v;if(dv>1&&c.z-(o.z+o.t.L)<10+dv*4.5)return false;}return true;},can=ln=>ln>=-1&&ln<=1&&!(ln===-1&&icAt(sC))&&!(ln===1&&c.t.truck)&&mbFree(c,ln*3.5+(bike?c.ofs:0),ag)&&rearOK(ln);
         const press=c.lane===1&&!c.fast&&LC.on&&Math.abs(LC.x-c.x)<1.4&&c.z>0&&c.z<70&&v>c.v+1;
         if(bt){/* バトル中のバイク：前がいちばん空いている車線へ */
           const sc=ln=>{const l=lead2(ln);return !l?400:du?Math.min(400,l.g+(l.o.v-c.v)*4):Math.min(400,l.g+l.o.v*3);},s0=sc(c.lane);let best=0,bs=s0+(du?14:30);for(const d of [1,-1]){const ln=c.lane+d;if(ln<-1||ln>1)continue;const s=sc(ln);if(s>bs&&can(ln)){bs=s;best=d;}}
-          if(fm){/* 位置合わせ：自車と同じ車線にいたら、隣の空いた車線へ出る */if(Math.abs(c.lane*3.5-LC.x)<2.3)for(const d of(c.lane*3.5>LC.x?[1,-1]:[-1,1])){const ln=c.lane+d;if(ln>=-1&&ln<=1&&can(ln)){go=d;break;}}}
+          if(fm){/* 位置合わせ：車線はそのまま。前がふさがっている（自車の後ろにいる／120m 以内に 100km/h より遅い車／35m 以内に車）ときだけ、前が空いている隣の車線へ出る */
+            const blk=ln=>{const l=lead2(ln);return !!l&&(!!l.o.me||(l.g<120&&l.o.v<27.5)||l.g<35);};if(blk(c.lane))for(const d of(Math.random()<0.5?[1,-1]:[-1,1])){const ln=c.lane+d;if(ln>=-1&&ln<=1&&!blk(ln)&&can(ln)){go=d;break;}}}
           else if(best&&slow)go=best;
           else if(du&&slow&&lv>=2){/* 空いた車線がない：車と車のあいだ（車線の境目）を抜ける。トラックの横は幅が足りないので行かない */
             for(const d of [1,-1]){const ln=c.lane+d;if(ln<-1||ln>1)continue;const xb=(c.lane+0.5*d)*3.5,l=mbLead(c,xb);if((!l||l.g>ld.g+70+c.v*0.6)&&mbFree(c,xb,ag)){c.spl=d*1.75;c.splT=0;break;}}}}
@@ -1964,10 +1979,10 @@ const scene=(function(){
   }
   /* モブバイクを出す：前方（ゆっくりめ。自車が追いつく）か、後方（速め。自車を抜いていく）。ときどき 2 台連れ */
   function mbSpawn(c,back,ldr){const v=LC.v,rm=mbPick(),kd=RVT[rm].k;c.rm=rm;c.rk=(Math.random()*3)|0;c.t=BT[kd];c.pal=(Math.random()*5)|0;if(ldr&&c.pal===ldr.pal&&kd===ldr.t.kind)c.pal=(c.pal+1+((Math.random()*3)|0))%5;c.col=MBCOL[kd][c.pal];
-    c.lv=[2,4,5][c.rk];c.hs=0;c.spl=0;c.splT=0;c.off=false;c.rp=null;c.fast=false;c.spare=false;c.wantEx=false;c.yl=0;c.blk=0;c.bt=0;c.prv=0;c.cool=ldr?6:0;c.agg=Math.random();c.sk=0.8+0.2*Math.random();c.tk=0;c.rl=0;c.hd=0;c.hdT=0;c.brk=0;c.la=0;c.xv=0;c.lcm=0;c.imp=0;c.hold=0;c.lcw=Math.random();c.stk=0;
+    c.lv=[2,4,5][c.rk];c.hs=0;c.esc=null;c.stT=0;c.dw=0;c.spl=0;c.splT=0;c.off=false;c.rp=null;c.fast=false;c.spare=false;c.wantEx=false;c.yl=0;c.blk=0;c.bt=0;c.prv=0;c.cool=ldr?6:0;c.agg=Math.random();c.sk=0.8+0.2*Math.random();c.tk=0;c.rl=0;c.hd=0;c.hdT=0;c.brk=0;c.la=0;c.xv=0;c.lcm=0;c.imp=0;c.hold=0;c.lcw=Math.random();c.stk=0;
     c.pat=1.5+Math.random()*3;c.kl=Math.random()<0.6?3+Math.random()*6:1e9;c.ofs=(Math.random()*2-1)*0.5;c.oT=5+Math.random()*10;c.md=0;c.mt=8+Math.random()*20;c.va=undefined;
     if(ldr){c.vd0=ldr.vd0+Math.random()*0.8-0.2;c.lane=ldr.lane;c.z=ldr.z-(26+Math.random()*16);c.agg=Math.min(c.agg,ldr.agg+0.25);}
-    else if(back){c.vd0=clamp(Math.max(v+4+Math.random()*6,29+Math.random()*6),28,41);c.z=-166;const my=clamp(Math.round(LC.x/3.5),-1,1);c.lane=my<1?my+1:(Math.random()<0.5?1:0);}
+    else if(back){c.vd0=clamp(Math.max(v+4+Math.random()*6,29+Math.random()*6),28,50);c.z=-166;const my=clamp(Math.round(LC.x/3.5),-1,1);c.lane=my<1?my+1:(Math.random()<0.5?1:0);}
     else{c.vd0=27.5+Math.random()*6.5;c.z=432;c.lane=c.vd0>32.2?1:c.vd0>29?0:Math.random()<0.5?0:-1;}
     for(let k=0;k<3;k++){if(!cars.some(o=>o!==c&&!o.off&&o.lane===c.lane&&Math.abs(o.z-c.z)<34))break;c.lane=c.lane>=1?-1:c.lane+1;}
     if(cars.some(o=>o!==c&&!o.off&&o.lane===c.lane&&Math.abs(o.z-c.z)<34)){c.off=true;c.lane=-9;c.z=1e6;return false;}
@@ -3522,7 +3537,7 @@ const scene=(function(){
     /* 夜空、星、街の明かり、遠景 */
     /* 時刻と天候：1時間=30秒（1日12分）。晴れ→曇り→雨→回復を16分周期で移り変わる */
     simT+=dt;emaDt+=(dt-emaDt)*0.04;if(emaDt>slowT&&q>1.01&&simT>4){q-=0.25;emaDt=slowT*0.53;}
-    const hour=(12+simT/30)%24;envHour=hour;
+    const hour=(7+simT/30)%24;envHour=hour;
     /* 天候：晴天・少し曇り・曇り・小雨・雨・大雨。となり合う天気へランダムに移り変わる（1つの天気は45〜110秒、切り替わりは20秒ほどかけてなめらかに）。雨が強いほど風も強い */
     {wxT-=dt;if(wxT<=0){const p=Math.random(),n=wxI;wxI=n===0?(p<0.35?1:0):n===5?4:(p<[0,0.5185,0.7222,0.625,0.6][n]?n-1:n+1);wxT=45+65*Math.random();}
       const tg=WXS[wxI],kw=1-Math.exp(-dt/8);cloud+=(tg[0]-cloud)*kw;rain+=(tg[1]-rain)*kw;wind+=(tg[2]-wind)*kw;if(tg[1]===0&&rain<0.01)rain=0;windT+=dt*(0.4+3.2*wind);}
@@ -4204,8 +4219,8 @@ const scene=(function(){
         fastT=10+Math.random()*25;}}
     ME.x=LC.x;ME.v=v;ME.lane=LC.tgt;
     duStep(dt);
-    if(mbOn&&!BNS.mb){mbT-=dt;if(mbT<=0){const fr=cars.filter(o=>o.t.bike&&o.off),td=tollD(pos),far=td===null||td>900||td<-350;mbT=4;
-        if(fr.length&&far&&v>16&&LC.on){const back=v<27||Math.random()<0.5;if(mbSpawn(fr[0],back,null)){mbT=10+Math.random()*20;if(fr.length>1&&Math.random()<0.35)mbSpawn(fr[1],back,fr[0]);}}}}
+    if(mbOn&&!BNS.mb){mbT-=dt;if(mbT<=0){const fr=cars.filter(o=>o.t.bike&&o.off),td=tollD(pos),far=td===null||td>900||td<-350;mbT=cars.some(o=>o.t.bike&&!o.off)?4:1.5;
+        if(fr.length&&far&&v>16&&LC.on){const back=v<27||Math.random()<0.5;if(mbSpawn(fr[0],back,null)){mbT=4+Math.random()*8;if(fr.length>1&&Math.random()<0.35)mbSpawn(fr[1],back,fr[0]);}}}}
     vCap=999;
     for(let cb=Math.floor((pos-200)/CYC)*CYC;cb<=pos+460;cb+=CYC)for(const I of ICS){
       const zx=cb+I.ex-pos,ze=cb+I.enN-RL2+6-pos;
@@ -6271,7 +6286,7 @@ U.uHl.value=o.ign?NL:0;U.uNl.value=NL;
     gfxApply();return gfxWant;
   }
   function setFast(on){fastOn=!!on;if(!fastOn)for(const c of cars)if(c.fast&&!c.off&&(c.fs<3||c.fs===5)){c.off=true;c.z=1e6;c.lane=-9;c.blk=0;}}
-  return {route:RTAPI,draw:draw,sync:()=>{if(G3)G3.sync();},g3info:()=>G3?G3.info():null,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setLvl:n=>{QL=n<0?0:n>3?3:n|0;eco=QL<3;lite=QL<1;W=H=2;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead,crashN:LC.crashN,crashV:LC.crashV,bumpN:BMP.n,bumpV:BMP.v,bumpDv:BMP.dv,bumpK:BMP.k}),lane:lcReq,steer:lcSteer,lcSet:lcSet,lcInfo:()=>({on:LC.on,lane:LC.tgt,x:LC.x,moving:Math.abs(LC.vx)>0.05,inv:LC.inv,fl:LC.fl,lim:LC.lim,vx:LC.vx}),lcCars:()=>cars.filter(c=>!c.off&&c.lane!==-9).map(c=>[+c.z.toFixed(2),+c.x.toFixed(2),+c.v.toFixed(2),c.t.L]),mbInfo:()=>({n:mbN,t:mbT,list:cars.filter(c=>!c.off&&(c.lane!==-9||c.rp)).map(c=>({b:c.t.bike?1:0,k:c.t.bike?c.t.kind:c.t.truck?9:8,z:+c.z.toFixed(2),x:+c.x.toFixed(2),v:+c.v.toFixed(2),vc:+c.vc.toFixed(2),L:c.t.L,w:c.t.w,ln:c.lane,lcm:c.lcm||0,bt:c.bt||0,tk:+(c.tk||0).toFixed(2),rl:+(c.rl||0).toFixed(3),rp:c.rp?1:0,fs:c.fast?c.fs:-1,agg:+(c.agg||0).toFixed(2)}))}),duel:{cand:()=>{const c=duCand();return c?{z:c.z+c.t.L/2+0.2,k:c.t.kind,p:c.pal,lv:c.lv||3,m:c.rm,rk:c.rk|0}:null;},start:duStart,stop:()=>{if(DU.st===1)duEnd(4);},prof:o=>{if(o&&o.vm>20){PF.vm=o.vm;PF.a0=clamp(o.a0||8,3,14);}return {vm:PF.vm,a0:PF.a0};},rv:(id,o)=>{if(o&&o.vm>20&&o.a&&o.a.length>6)RVT[id]={k:o.k!==undefined?o.k:RVT[id]?RVT[id].k:0,vm:o.vm,a:o.a};return RVT[id];},pool:o=>{if(o&&o.s&&o.s.length&&o.s.every(i=>RVT[i])&&RVT[o.u]&&(o.u!==POOL.u||o.s.join()!==POOL.s.join())){POOL.s=o.s.slice();POOL.u=o.u;if(DU.st===1)duEnd(4);for(const c of cars)if(c.t.bike&&!c.off){c.off=true;c.z=1e6;c.lane=-9;c.rp=null;c.bt=0;c.spl=0;}}return POOL;},info:()=>({st:DU.st,hp:DU.hp,m:DU.m,rk:DU.rk,hn:DU.hn,hd:DU.hd,hk:DU.hk,gap:DU.gap,t:DU.t,ph:DU.ph,cd:DU.ph===1?DU.tg-DU.t:0,tr:DU.ph===2?DU.t-DU.tg:0,v0:DUV0,lv:DU.lv,k:DU.k,p:DU.p,v:DU.c?DU.c.v:0,ln:DU.c?DU.c.lane:0,spl:DU.c?(DU.c.spl||0):0,vc:DU.c?DU.c.vc:0,lg:DU.c&&DU.c.ld?DU.c.ld.g:-1,lv2:DU.c&&DU.c.ld?DU.c.ld.o.v:-1,lcm:DU.c?DU.c.lcm:0})},mbNear:()=>{let b=null,bd=135;for(const c of cars)if(c.t.bike&&!c.off&&c.lane!==-9){const d=Math.abs(c.z+c.t.L*0.4);if(d<bd){bd=d;b=c;}}return b?{z:b.z+b.t.L*0.4,x:b.x-LC.x,v:b.v,a:b.ac||0,k:b.t.kind,p:b.pal,bt:b.bt?1:0}:null;},mbCtl:o=>{if(o.on!==undefined)mbOn=!!o.on;if(o.t!==undefined)mbT=o.t;if(o.spawn){const fr=cars.filter(c=>c.t.bike&&c.off);if(fr.length){const r=mbSpawn(fr[0],o.spawn<0,null);if(r&&o.set){Object.assign(fr[0],o.set);if(o.set.rm&&RVT[o.set.rm]){fr[0].t=BT[RVT[o.set.rm].k];fr[0].col=MBCOL[fr[0].t.kind][fr[0].pal];}if(o.set.rk!==undefined)fr[0].lv=[2,4,5][o.set.rk];}return r;}return false;}}};
+  return {route:RTAPI,draw:draw,sync:()=>{if(G3)G3.sync();},g3info:()=>G3?G3.info():null,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setLvl:n=>{QL=n<0?0:n>3?3:n|0;eco=QL<3;lite=QL<1;W=H=2;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead,crashN:LC.crashN,crashV:LC.crashV,bumpN:BMP.n,bumpV:BMP.v,bumpDv:BMP.dv,bumpK:BMP.k}),lane:lcReq,steer:lcSteer,lcSet:lcSet,lcInfo:()=>({on:LC.on,lane:LC.tgt,x:LC.x,moving:Math.abs(LC.vx)>0.05,inv:LC.inv,fl:LC.fl,lim:LC.lim,vx:LC.vx}),lcCars:()=>cars.filter(c=>!c.off&&c.lane!==-9).map(c=>[+c.z.toFixed(2),+c.x.toFixed(2),+c.v.toFixed(2),c.t.L]),mbInfo:()=>({n:mbN,t:mbT,list:cars.filter(c=>!c.off&&(c.lane!==-9||c.rp)).map(c=>({b:c.t.bike?1:0,k:c.t.bike?c.t.kind:c.t.truck?9:8,z:+c.z.toFixed(2),x:+c.x.toFixed(2),v:+c.v.toFixed(2),vc:+c.vc.toFixed(2),L:c.t.L,w:c.t.w,ln:c.lane,lcm:c.lcm||0,bt:c.bt||0,tk:+(c.tk||0).toFixed(2),rl:+(c.rl||0).toFixed(3),rp:c.rp?1:0,fs:c.fast?c.fs:-1,agg:+(c.agg||0).toFixed(2)}))}),duel:{cand:()=>{const c=duCand();return c?{z:c.z+c.t.L/2+0.2,k:c.t.kind,p:c.pal,lv:c.lv||3,m:c.rm,rk:c.rk|0}:null;},start:duStart,stop:()=>{if(DU.st===1)duEnd(4);},prof:o=>{if(o&&o.vm>20){PF.vm=o.vm;PF.a0=clamp(o.a0||8,3,14);}return {vm:PF.vm,a0:PF.a0};},rv:(id,o)=>{if(o&&o.vm>20&&o.a&&o.a.length>6)RVT[id]={k:o.k!==undefined?o.k:RVT[id]?RVT[id].k:0,vm:o.vm,a:o.a};return RVT[id];},pool:o=>{if(o&&o.s&&o.s.length&&o.s.every(i=>RVT[i])&&RVT[o.u]&&(o.u!==POOL.u||o.s.join()!==POOL.s.join())){POOL.s=o.s.slice();POOL.u=o.u;if(DU.st===1)duEnd(4);for(const c of cars)if(c.t.bike&&!c.off){c.off=true;c.z=1e6;c.lane=-9;c.rp=null;c.bt=0;c.spl=0;}}return POOL;},info:()=>({st:DU.st,hp:DU.hp,m:DU.m,rk:DU.rk,hn:DU.hn,hd:DU.hd,hk:DU.hk,gap:DU.gap,t:DU.t,ph:DU.ph,cd:DU.ph===1?DU.tg-DU.t:0,tr:DU.ph===2?DU.t-DU.tg:0,v0:DUV0,lv:DU.lv,k:DU.k,p:DU.p,v:DU.c?DU.c.v:0,ln:DU.c?DU.c.lane:0,spl:DU.c?(DU.c.spl||0):0,vc:DU.c?DU.c.vc:0,lg:DU.c&&DU.c.ld?DU.c.ld.g:-1,lv2:DU.c&&DU.c.ld?DU.c.ld.o.v:-1,lcm:DU.c?DU.c.lcm:0,x:DU.c?DU.c.x:0,lx:DU.c&&DU.c.ld?DU.c.ld.o.x:0,lme:DU.c&&DU.c.ld&&DU.c.ld.o.me?1:0,lb:DU.c&&DU.c.ld&&DU.c.ld.o.t.bike?1:0,esc:DU.c&&DU.c.esc?1:0})},mbNear:()=>{let b=null,bd=135;for(const c of cars)if(c.t.bike&&!c.off&&c.lane!==-9){const d=Math.abs(c.z+c.t.L*0.4);if(d<bd){bd=d;b=c;}}return b?{z:b.z+b.t.L*0.4,x:b.x-LC.x,v:b.v,a:b.ac||0,k:b.t.kind,p:b.pal,bt:b.bt?1:0}:null;},mbCtl:o=>{if(o.on!==undefined)mbOn=!!o.on;if(o.t!==undefined)mbT=o.t;if(o.spawn){const fr=cars.filter(c=>c.t.bike&&c.off);if(fr.length){const r=mbSpawn(fr[0],o.spawn<0,null);if(r&&o.set){Object.assign(fr[0],o.set);if(o.set.rm&&RVT[o.set.rm]){fr[0].t=BT[RVT[o.set.rm].k];fr[0].col=MBCOL[fr[0].t.kind][fr[0].pal];}if(o.set.rk!==undefined)fr[0].lv=[2,4,5][o.set.rk];}return r;}return false;}}};
 })();
 
 /* ---------- 描画 ---------- */
