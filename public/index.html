@@ -399,10 +399,6 @@ td{font-variant-numeric:tabular-nums}
 
   <section class="setup">
     <label class="pick"><span>車種</span><select id="bikeSel" aria-label="車種"></select></label>
-    <div class="seg" role="group" aria-label="マフラー">
-      <button type="button" id="exStock" data-ex="stock" aria-pressed="true">ノーマル</button>
-      <button type="button" id="exRace" data-ex="race" aria-pressed="false">社外マフラー</button>
-    </div>
     <div class="under">
       <button type="button" class="tog" id="btnSet" aria-label="設定" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.07 9.81 L21.86 10.31 L21.86 13.69 L19.07 14.19 L18.55 15.45 L20.17 17.77 L17.77 20.17 L15.45 18.55 L14.19 19.07 L13.69 21.86 L10.31 21.86 L9.81 19.07 L8.55 18.55 L6.23 20.17 L3.83 17.77 L5.45 15.45 L4.93 14.19 L2.14 13.69 L2.14 10.31 L4.93 9.81 L5.45 8.55 L3.83 6.23 L6.23 3.83 L8.55 5.45 L9.81 4.93 L10.31 2.14 L13.69 2.14 L14.19 4.93 L15.45 5.45 L17.77 3.83 L20.17 6.23 L18.55 8.55 Z" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.1"/></svg></button></div>
   </section>
@@ -419,10 +415,6 @@ td{font-variant-numeric:tabular-nums}
     <p class="set-src">道路と沿道のデータ：© OpenStreetMap contributors／出典：国土地理院（地理院タイルを加工して作成）／国土数値情報（高速道路時系列）をもとにした HighwayOrderedDS（CC BY-SA）</p>
   </div></dialog>
 
-  <details>
-    <summary>スペック</summary>
-    <table id="specTable"></table>
-  </details>
   </div>
 </main>
 
@@ -1461,10 +1453,6 @@ function loadBike(i){
   $('digi').hidden=!dg;$('dials').hidden=dg;revbar.hidden=true;$('cluster').classList.toggle('is-digi',dg);UI.lastGear=0;
   digi=dg?buildDigi($('digi'),bike):null;
   gearEl=dg?digi.gear:$('gear');
-  let rows=bike.rows.map(r=>'<tr><th>'+r[0]+'</th><td>'+r[1]+'</td></tr>').join('');
-  const top=bike.gears.map((g,k)=>(k+1)+'速 '+Math.round(bike.redline/sim.ratioOf(k+1)*2*Math.PI*bike.wheelR*0.06)+'km/h').join(' ／ ');
-  rows+='<tr><th>'+bike.redline.toLocaleString()+'rpm時の速度</th><td>'+top+'</td></tr>';
-  $('specTable').innerHTML=rows;
   accShow(-1);
   if(post)post({P:exP(),redline:bike.redline});
 }
@@ -1635,12 +1623,6 @@ function toggleIgn(){
 document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
 ['contextmenu','selectstart','dblclick'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
 $('ign').addEventListener('click',toggleIgn);
-[$('exStock'),$('exRace')].forEach(btn=>btn.addEventListener('click',()=>{
-  UI.exhaust=btn.dataset.ex;
-  $('exStock').setAttribute('aria-pressed',UI.exhaust==='stock');
-  $('exRace').setAttribute('aria-pressed',UI.exhaust==='race');
-  if(post)post({P:exP()});
-}));
 addEventListener('keydown',e=>{
   if(e.target&&e.target.tagName==='SELECT')return;
   const k=e.key;
