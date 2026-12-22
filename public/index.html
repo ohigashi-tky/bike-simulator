@@ -70,7 +70,10 @@ button,select{font-family:inherit;color:inherit}
 .road{display:block;width:100%;height:min(64vw,400px);background:var(--face)}
 .cockpit .cluster{border:0;border-radius:0;border-top:1px solid var(--line)}
 .cluster.is-digi{padding:0;gap:0}
-.setup{display:flex;flex-direction:column;gap:8px}
+.setup{display:flex;flex-direction:row;align-items:stretch;gap:8px}
+.setup .pick{flex:1}
+.setup .under{flex:none;padding:0;gap:0}
+.setup #btnSet{margin:0;min-height:0;height:100%;border-radius:10px}
 .revbar{display:grid;grid-template-columns:repeat(16,1fr);gap:3px}
 .revbar i{height:7px;border-radius:2px;background:var(--line)}
 .revbar i.on{background:var(--amber);box-shadow:0 0 6px var(--amber)}
