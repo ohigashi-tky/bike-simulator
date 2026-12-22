@@ -67,7 +67,7 @@ button,select{font-family:inherit;color:inherit}
 .cluster{background:linear-gradient(180deg,var(--panel-hi),var(--panel) 30%);border:1px solid var(--line);border-radius:18px;
   padding:12px 10px 10px;display:flex;flex-direction:column;gap:10px}
 .cockpit{overflow:hidden;background:var(--panel);max-width:620px;margin:0 auto}
-.road{display:block;width:100%;height:min(64vw,400px);background:var(--face)}
+.road{display:block;width:100%;height:min(64vw + 50px,450px);background:var(--face)}
 .cockpit .cluster{border:0;border-radius:0;border-top:1px solid var(--line)}
 .cluster.is-digi{padding:0;gap:0}
 .setup{display:flex;flex-direction:row;align-items:stretch;gap:8px}
@@ -305,13 +305,18 @@ button,select{font-family:inherit;color:inherit}
 .ops:not(.xc) #padX,.ops:not(.xc) .lane-main{display:none}
 .ops.xc #padBrk,.ops.xc #padThr,.ops.xc .shift-cl{display:none}
 .ops.xc{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+.lane-main .key{min-height:0}
+.xp-lab{position:absolute;left:0;right:0;z-index:1;text-align:center;font-size:11px;line-height:1;letter-spacing:.08em;color:var(--ink);text-shadow:0 1px 2px #000,0 0 5px #000;pointer-events:none}
+.xp-lab.t{top:8px}
+.xp-lab.b{bottom:8px}
+.lane-main{touch-action:none;-webkit-user-select:none;user-select:none}
 .lane-main .key{touch-action:none;-webkit-touch-callout:none}
 .lane-main .key svg{width:52px;height:52px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .lane-main .key.edge{opacity:.36}
 .lane-main .key.deny{border-color:var(--red);color:var(--red);animation:lnDeny .28s ease-out}
 @keyframes lnDeny{25%{transform:translateX(-4px)}55%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
 @media (prefers-reduced-motion:reduce){.lane-main .key.deny{animation:none}}
-.xp-track{position:relative;flex:1;min-height:204px;display:grid;grid-template-columns:1fr 1.3fr 1fr;border-radius:14px;border:1px solid var(--line);overflow:hidden;
+.xp-track{position:relative;flex:1;min-height:200px;display:grid;grid-template-columns:1fr 1.3fr 1fr;border-radius:14px;border:1px solid var(--line);overflow:hidden;
   cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;background:var(--panel)}
 .xp-zone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:600 13px var(--f-display);letter-spacing:.14em;color:var(--ink);
   background:linear-gradient(180deg,var(--panel-hi),var(--panel));pointer-events:none}
@@ -391,8 +396,8 @@ td{font-variant-numeric:tabular-nums}
         <button class="key" id="btnN" type="button" aria-label="ニュートラル"><b>N</b></button>
       </div>
       <div class="shift-main shift-cl">
-        <button class="key" id="btnDown" type="button"><b>−</b>DOWN</button>
-        <button class="key" id="btnUp" type="button"><b>+</b>UP</button>
+        <button class="key" id="btnDown" type="button" aria-label="シフトダウン"><b>−</b></button>
+        <button class="key" id="btnUp" type="button" aria-label="シフトアップ"><b>+</b></button>
       </div>
       <div class="shift-main lane-main">
         <button class="key" id="btnLL" type="button" aria-label="左へ寄る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5M11 6l-6 6 6 6"/></svg></button>
@@ -408,13 +413,11 @@ td{font-variant-numeric:tabular-nums}
       <div class="pad-track" role="slider" aria-label="アクセル" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="pad-fill"></div></div>
     </div>
     <div class="pad" id="padX">
-      <div class="pad-label" id="xpLabT">ブレーキ</div>
       <div class="xp-track" id="xpTrack" role="group" aria-label="アクセル・ブレーキ・シフト">
-        <div class="xp-zone" id="xpDn"><b>−</b>DOWN</div>
-        <div class="xp-bar" id="xpBar"><div class="xp-fill xp-thr" id="xpThr"></div><div class="xp-fill xp-brk" id="xpBrk"></div><i class="xp-mid"></i></div>
-        <div class="xp-zone" id="xpUp"><b>+</b>UP</div>
+        <div class="xp-zone" id="xpDn"><b>−</b></div>
+        <div class="xp-bar" id="xpBar"><div class="xp-fill xp-thr" id="xpThr"></div><div class="xp-fill xp-brk" id="xpBrk"></div><i class="xp-mid"></i><span class="xp-lab t" id="xpLabT">ブレーキ</span><span class="xp-lab b" id="xpLabB">アクセル</span></div>
+        <div class="xp-zone" id="xpUp"><b>+</b></div>
       </div>
-      <div class="pad-label" id="xpLabB">アクセル</div>
     </div>
   </section>
 
@@ -1511,15 +1514,19 @@ function bindPad(id,key,invert){
 bindPad('padThr','padThr',true);bindPad('padBrk','padBrk',true);
 /* 左右の移動：押しているあいだ、その向きへ動く（画面のボタンは指を離すまで。キーは離すまで）。左右を同時に押したら動かない。
    指やキーを離したことを取りこぼしても動き続けないよう、画面が隠れた・ウィンドウが外れた・指が取り消されたときは、すべて離した扱いにする */
-const STR={l:0,r:0,kl:0,kr:0};
+const STR={l:0,r:0,kl:0,kr:0},STRP=new Map();
 function strUp(){const L=STR.l||STR.kl,Rr=STR.r||STR.kr;$('btnLL').classList.toggle('down',!!L);$('btnLR').classList.toggle('down',!!Rr);scene.steer((Rr?1:0)-(L?1:0));}
-function strDrop(){STR.l=STR.r=STR.kl=STR.kr=0;strUp();}
-function hold(el,key){let pid=null;
-  el.addEventListener('pointerdown',e=>{e.preventDefault();pid=e.pointerId;try{el.setPointerCapture(pid);}catch(_){}STR[key]=1;strUp();});
-  const up=e=>{if(pid===null||e.pointerId!==pid)return;pid=null;STR[key]=0;strUp();};
-  for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,up);
-  el.addEventListener('contextmenu',e=>e.preventDefault());}
-hold($('btnLL'),'l');hold($('btnLR'),'r');
+function strDrop(){STR.l=STR.r=STR.kl=STR.kr=0;STRP.clear();strUp();}
+/* 左右のボタン：2 つをひとまとまりで受ける。押したまま指を隣のボタンへ滑らせたら、そのまま向きが切り替わる（離して押し直さなくていい）。
+   指ごとに、いまどちら側にいるかを追う。境目の近くでばたつかないよう、切り替えは境目を少し越えてから */
+{const box=document.querySelector('.lane-main'),bL=$('btnLL'),bR=$('btnLR');
+  const side=(e,cur)=>{const a=bL.getBoundingClientRect(),b=bR.getBoundingClientRect(),m=(a.right+b.left)/2,x=e.clientX;return cur==='l'?(x>m+7?'r':'l'):cur==='r'?(x<m-7?'l':'r'):(x<m?'l':'r');};
+  const sync=()=>{let l=0,r=0;for(const v of STRP.values()){if(v==='l')l=1;else r=1;}STR.l=l;STR.r=r;strUp();};
+  box.addEventListener('pointerdown',e=>{e.preventDefault();try{box.setPointerCapture(e.pointerId);}catch(_){}const t=e.target&&e.target.closest?e.target.closest('.key'):null;STRP.set(e.pointerId,t===bL?'l':t===bR?'r':side(e,''));sync();});
+  box.addEventListener('pointermove',e=>{const c=STRP.get(e.pointerId);if(!c)return;const s2=side(e,c);if(s2!==c){STRP.set(e.pointerId,s2);sync();}});
+  const up=e=>{if(STRP.delete(e.pointerId))sync();};
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])box.addEventListener(ev,up);
+  box.addEventListener('contextmenu',e=>e.preventDefault());}
 addEventListener('blur',strDrop);addEventListener('pagehide',strDrop);document.addEventListener('visibilitychange',()=>{if(document.hidden)strDrop();});
 /* 試験の操作：まとめた操作面。
    上下：面の中央が 0。初期は下へ行くほどアクセル・上へ行くほどブレーキ（設定「アクセルの向き」で逆にできる）（中央の ±9% は遊び、端の少し手前で 100%）。指を離すと 0 に戻る。
