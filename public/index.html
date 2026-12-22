@@ -151,8 +151,8 @@ button,select{font-family:inherit;color:inherit}
 .st-pick{display:grid;grid-template-columns:1fr 1.25fr;gap:8px}
 .st-pick select{min-width:0;min-height:44px;appearance:none;-webkit-appearance:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:inherit;font:inherit;font-size:14px;padding:0 10px}
 .set-src{margin:0;padding:0 18px 14px;font-size:10px;line-height:1.5;color:var(--dim);opacity:.8}
-.mmap{position:fixed;z-index:5;margin:0;padding:5px 5px 4px;border-radius:6px;background:rgba(0,0,0,.5);pointer-events:none;display:grid;gap:3px}
-.mmap canvas{display:block;border-radius:3px}
+.mmap{position:fixed;z-index:5;margin:0;pointer-events:none}
+.mmap canvas{display:block}
 .mmap p{margin:0;font:600 11px/1.2 system-ui,-apple-system,'Hiragino Sans',sans-serif;color:rgba(240,243,247,.95);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 初回だけの操作案内：押す場所を囲む枠と、ひとことの吹き出し。操作のじゃまをしないよう、触っても反応しない */
 .tut-box,.tut-sub,.tut-msg{position:fixed;z-index:50;pointer-events:none}
@@ -2180,7 +2180,12 @@ const scene=(function(){
   const relXZ=(s,x,out)=>{const P=rtXY(s),Q=rtXY(pos),h=rtHead(s),h0=rtHead(pos),ex=P[0]+x*Math.cos(h)-Q[0],ny=P[1]-x*Math.sin(h)-Q[1];out[0]=ex*Math.cos(h0)-ny*Math.sin(h0);out[1]=ex*Math.sin(h0)+ny*Math.cos(h0);return out;};
   const RTAPI={X:RTX,Y:RTY,len:RTE.L,places:FAC.map(f=>({n:f[0]+(f[5]||(f[4]&&!f[3]?'JCT':f[3]?'IC':'スマートIC')),s:f[0],r:f[1],k:f[5]?2:f[4]&&!f[3]?1:f[3]?0:3})),
     jump:(r,d)=>{pos=l2(Math.max(R0+60,Math.min(R1-60,r-d*500)),d>0?1:-1);},
-    where:()=>{const l=cyc(pos),d=rtD(l);return {name:rtPlace(pos),r:rtR(l),d:d,head:rtHead(pos)};}};
+    where:()=>{const l=cyc(pos),d=rtD(l);return {name:rtPlace(pos),r:rtR(l),d:d,head:rtHead(pos)};},
+    /* 地図用：川（位置・幅・名前）、またぐ道と線路（位置・種類）、トンネルの区間、両側の水辺までの距離と土地のようす（250mごと）。位置は道のり m */
+    feat:()=>{if(RTAPI._f)return RTAPI._f;const N=Math.floor(LEN/250)+1,wl=new Float32Array(N),wr=new Float32Array(N),zn=new Uint8Array(N),tn=[];
+      for(let i=0;i<N;i++){const l=Math.min(LEN-1,i*250);wl[i]=watD(l,-1);wr[i]=watD(l,1);zn[i]=zone(l)+(urb(l)>0.5?4:0);}
+      let b=false,t0=0;for(let l=0;l<LEN;l+=20){const t=sec(Math.floor(l/4));if(t&&!b)t0=l;if(!t&&b)tn.push([R0+t0,R0+l]);b=t;}
+      return RTAPI._f={rv:RTE.rv.map(v=>({r:(v[0]+v[1])/2,w:Math.abs(v[1]-v[0]),n:v[4]||''})),ov:RTE.ov.filter(o=>o[0]>R0+400&&o[0]<R1-400).map(o=>({r:o[0],k:o[1]})),tn:tn,wl:wl,wr:wr,zn:zn,st:250,r0:R0};}};
   const kindAt=j=>{if(river(j*4)||watAt(-1,j*4)||fldS(j*4,-1)||opAt(j*4)||lmNear(j*4)||saAt(j*4))return 1;const zn=zone(j*4),sub=((Math.floor(j/60)%4)+4)%4;return zn===0?(sub<3?0:2):zn===1?(sub<2?2:1):1;};
   /* 山間部の道路脇の山の高さ(m)：谷あいでは開け、トンネルの前後では山が立ち上がる */
   function hill(sd,s){
@@ -6181,30 +6186,112 @@ function accSet(on){ACC.on=!!on;if(on&&!ACC.el){const e=ACC.el=document.createEl
     e.innerHTML=[100,200,300].map(k=>'<span>0-'+k+' <b>—</b></span>').join('');document.body.appendChild(e);accDraw();}
   if(ACC.el)ACC.el.hidden=!on;hudPos();}
 addEventListener('resize',hudPos);addEventListener('scroll',hudPos,{passive:true});
-/* ミニマップ（設定で入れたときだけ）：走行画面の左上。上の細い帯＝全線（西宮〜東京）と現在地。下＝周辺（進行方向が上、前方 約9km）の道の形と IC・JCT・SA・PA。いちばん下＝現在地の名前 */
-const MAP={on:false,el:null,t:0,w:0};
-function mapPos(){if(!MAP.on||!MAP.el)return;const c=document.querySelector('canvas.road:not([hidden])');if(!c)return;const r=c.getBoundingClientRect();MAP.el.style.left=(r.left+6)+'px';MAP.el.style.top=(Math.max(r.top,0)+6)+'px';}
-function mapSet(on){MAP.on=!!on;if(on&&!MAP.el){const e=MAP.el=document.createElement('div');e.className='mmap';e.setAttribute('aria-hidden','true');e.innerHTML='<canvas></canvas><p></p>';document.body.appendChild(e);addEventListener('scroll',mapPos,{passive:true});addEventListener('resize',()=>{MAP.w=0;mapPos();});}
+/* ナビ（設定で入れたときだけ）：走行画面の左上に、ハンドルに付けたスマホの形で出す。画面の中身は進行方向が上の地図（少し奥へ倒した見え方）、
+   次の施設までの距離、その先の施設、速度、目的地までの距離と時間。地図は道の本当の形（100mごと）と、道のりのデータにある川・水辺・またぐ道と線路・
+   トンネル・IC／JCT／SA／PA から描く。昼は明るい配色、夜とトンネルの中は暗い配色。スマホと画面の作りは特定の製品やアプリを写したものではない */
+const MAP={on:false,el:null,t:0,w:0,d:1,f:null,zm:0,zu:0};
+function mapPos(){if(!MAP.on||!MAP.el)return;const c=document.querySelector('canvas.road:not([hidden])');if(!c)return;const r=c.getBoundingClientRect();MAP.el.style.left=(r.left+3)+'px';MAP.el.style.top=(Math.max(r.top,0)+3)+'px';}
+function mapSet(on){MAP.on=!!on;if(on&&!MAP.el){const e=MAP.el=document.createElement('div');e.className='mmap';e.setAttribute('aria-hidden','true');e.innerHTML='<canvas></canvas>';document.body.appendChild(e);addEventListener('scroll',mapPos,{passive:true});addEventListener('resize',()=>{MAP.w=0;mapPos();});}
   if(MAP.el)MAP.el.hidden=!on;MAP.t=0;mapPos();}
-function mapDraw(now){if(!MAP.on||!MAP.el||now-MAP.t<200)return;MAP.t=now;const R=scene.route,cv=MAP.el.firstChild,c=document.querySelector('canvas.road:not([hidden])');if(!c)return;
-  const cw=c.getBoundingClientRect().width,w=Math.round(Math.max(104,Math.min(176,cw*0.2))),h1=Math.round(w*0.28),h2=Math.round(w*(cw<520?0.58:0.72)),hh=h1+h2+3,dpr=Math.min(2,window.devicePixelRatio||1);
-  if(MAP.w!==w){MAP.w=w;cv.width=w*dpr;cv.height=hh*dpr;cv.style.width=w+'px';cv.style.height=hh+'px';MAP.el.lastChild.style.maxWidth=w+'px';mapPos();}
-  const g=cv.getContext('2d'),W=R.where(),X=R.X,Y=R.Y,n=X.length,ri=Math.max(0,Math.min(n-1,W.r/100)),i0=Math.floor(ri),i1=Math.min(n-1,i0+1),f=ri-i0,px=X[i0]+(X[i1]-X[i0])*f,py=Y[i0]+(Y[i1]-Y[i0])*f;
-  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,hh);g.lineJoin=g.lineCap='round';
-  /* 全線 */
-  {const x0=X[0],x1=X[n-1],sc=(w-8)/(x1-x0),tx=x=>4+(x-x0)*sc;
-    if(!MAP.yc){let a=1e9,b=-1e9;for(let i=0;i<n;i+=20){a=Math.min(a,Y[i]);b=Math.max(b,Y[i]);}MAP.yc=(a+b)/2;}const tyy=y=>h1/2-(y-MAP.yc)*sc;
-    g.strokeStyle='rgba(240,243,247,.55)';g.lineWidth=1.4;g.beginPath();for(let i=0;i<n;i+=20){const x=tx(X[i]),y=tyy(Y[i]);if(i)g.lineTo(x,y);else g.moveTo(x,y);}g.stroke();
-    g.fillStyle='#f2c230';g.beginPath();g.arc(tx(px),tyy(py),2.6,0,6.2832);g.fill();}
-  /* 周辺：進行方向を上に */
-  {const top=h1+3,cx=w/2,cy=top+h2*0.78,sc=(h2*0.74)/9000,hd=W.head,cs=Math.cos(hd),sn=Math.sin(hd),P=(x,y)=>{const dx=x-px,dy=y-py;return [cx+(dx*cs-dy*sn)*sc,cy-(dx*sn+dy*cs)*sc];};
-    g.save();g.beginPath();g.rect(0,top,w,h2);g.clip();g.fillStyle='rgba(255,255,255,.06)';g.fillRect(0,top,w,h2);
-    const a=Math.max(0,i0-140),b=Math.min(n-1,i0+140);g.strokeStyle='rgba(240,243,247,.9)';g.lineWidth=2.2;g.beginPath();for(let i=a;i<=b;i+=2){const q=P(X[i],Y[i]);if(i===a)g.moveTo(q[0],q[1]);else g.lineTo(q[0],q[1]);}g.stroke();
-    g.font='600 9.5px system-ui,-apple-system,"Hiragino Sans",sans-serif';g.textBaseline='middle';
-    const used=[];for(const p of R.places){if(Math.abs(p.r-W.r)>13000||p.k===3)continue;const j=Math.max(0,Math.min(n-1,Math.round(p.r/100))),q=P(X[j],Y[j]);if(q[1]<top+5||q[1]>top+h2-4)continue;
-      g.fillStyle=p.k===2?'#7fd08a':p.k===1?'#8fb8ff':'#f0f3f7';g.beginPath();g.arc(q[0],q[1],2.4,0,6.2832);g.fill();const lx=q[0]<cx?q[0]+5:q[0]-5;if(used.some(u=>Math.abs(u-q[1])<10))continue;used.push(q[1]);g.textAlign=q[0]<cx?'left':'right';g.fillStyle='rgba(240,243,247,.92)';g.fillText(p.k===2?p.n:p.s,lx,q[1]);}
-    g.fillStyle='#f2c230';g.beginPath();g.moveTo(cx,cy-6);g.lineTo(cx+4.2,cy+4.5);g.lineTo(cx,cy+2);g.lineTo(cx-4.2,cy+4.5);g.closePath();g.fill();g.restore();}
-  const nm=W.name;if(MAP.nm!==nm){MAP.nm=nm;MAP.el.lastChild.textContent=nm;}}
+function mapDraw(now){if(!MAP.on||!MAP.el||now-MAP.t<110)return;MAP.t=now;const cv=MAP.el.firstChild,c=document.querySelector('canvas.road:not([hidden])');if(!c)return;
+  const cr=c.getBoundingClientRect(),PW=Math.round(Math.max(84,Math.min(178,cr.width*0.15,cr.height*0.7/2.08))),u=PW/160,PH=Math.round(PW*2.08),mg=Math.ceil(5*u),ft=Math.ceil(26*u),cw=PW+mg*2,ch=PH+mg+ft,dpr=Math.min(2,window.devicePixelRatio||1);
+  if(MAP.w!==PW){MAP.w=PW;cv.width=cw*dpr;cv.height=ch*dpr;cv.style.width=cw+'px';cv.style.height=ch+'px';mapPos();}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cw,ch);g.lineJoin=g.lineCap='round';g.setLineDash([]);navPhone(g,mg,mg,PW,PH,u);}
+const NAVC=[{land:[238,240,232],landM:[224,236,214],landU:[236,234,229],park:'#cbe3bb',water:'#a9cff1',st:'rgba(255,255,255,.95)',road:'#ffffff',roadC:'#c4cad3',main:'#f8dd8f',mainC:'#d6b65a',rail:'#868d98',railD:'#ffffff',shin:'#6c8fc4',exp:'#8ea6dc',expC:'#ffffff',route:'#1668f5',routeC:'#ffffff',tun:'rgba(255,255,255,.62)',sapa:'#f1dfc0',label:'#353d49',halo:'rgba(255,255,255,.92)',wlabel:'#3f7fc4',sheet:'#ffffff',ink:'#14181d',sub:'#5a6472',ban0:'#0e8b50',ban1:'#0a7342',strip:'#075c35',btn:'#ffffff',btnInk:'#3b434f',mk:'#ffffff',mkS:'rgba(0,0,0,.28)'},
+  {land:[27,32,40],landM:[25,38,31],landU:[33,35,43],park:'#1f3226',water:'#0f2b49',st:'rgba(52,59,71,.9)',road:'#3c4451',roadC:'#20262f',main:'#74643a',mainC:'#39321e',rail:'#5d6470',railD:'#1b2028',shin:'#44608f',exp:'#40598f',expC:'#10151d',route:'#4aa0ff',routeC:'#091120',tun:'rgba(8,12,18,.55)',sapa:'#3b3426',label:'#cdd4de',halo:'rgba(12,16,22,.9)',wlabel:'#73acea',sheet:'#151a21',ink:'#f2f5f9',sub:'#a3adba',ban0:'#0c6c40',ban1:'#085632',strip:'#06452a',btn:'#242b35',btnInk:'#e1e6ed',mk:'#0b1220',mkS:'rgba(0,0,0,.5)'}];
+function navPhone(g,ox,oy,PW,PH,u){
+  const R=scene.route,E=scene.env(),W=R.where(),F=MAP.f||(MAP.f=R.feat()),X=R.X,Y=R.Y,n=X.length,PL=R.places;if(W.d)MAP.d=W.d;
+  const d=MAP.d,dark=E.hour<5.6||E.hour>=18.4||E.tunnel>0.5,small=PW<112,C=NAVC[dark?1:0],FF='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",system-ui,sans-serif';
+  const rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();},
+    hs=v=>{const s=Math.sin(v*127.1+311.7)*43758.5453;return s-Math.floor(s);},fnt=(wt,px)=>{g.font=wt+' '+Math.max(6.5,px).toFixed(1)+'px '+FF;},
+    kmS=m=>m<950?[String(Math.max(50,Math.round(m/50)*50)),'m']:m<9950?[(Math.round(m/100)/10).toFixed(1),'km']:[String(Math.round(m/1000)),'km'];
+  /* ---- 取り付け具の腕（スマホの後ろ） ---- */
+  {const ax=ox+PW/2,gy=g.createLinearGradient(0,oy+PH,0,oy+PH+26*u);gy.addColorStop(0,'#15161a');gy.addColorStop(0.7,'#15161a');gy.addColorStop(1,'rgba(21,22,26,0)');g.fillStyle=gy;rr(ax-9*u,oy+PH-4*u,18*u,30*u,3*u);g.fill();
+    g.fillStyle='rgba(255,255,255,.07)';g.fillRect(ax-9*u,oy+PH+4*u,2*u,16*u);}
+  /* ---- 本体：側面のボタン、金属の枠、黒い縁 ---- */
+  g.fillStyle='#2e3035';for(const b of [[-1.3,0.2,0.045],[-1.3,0.285,0.075],[-1.3,0.385,0.075],[PW/u-0.3,0.31,0.11]]){rr(ox+b[0]*u,oy+PH*b[1],1.6*u,PH*b[2],0.6*u);g.fill();}
+  g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=14*u;g.shadowOffsetY=4*u;const fg=g.createLinearGradient(ox,oy,ox+PW,oy+PH);fg.addColorStop(0,'#64676d');fg.addColorStop(0.22,'#2c2e32');fg.addColorStop(0.62,'#1a1b1e');fg.addColorStop(1,'#4a4d53');g.fillStyle=fg;rr(ox,oy,PW,PH,25*u);g.fill();g.restore();
+  g.lineWidth=0.7*u;g.strokeStyle='rgba(255,255,255,.3)';rr(ox+0.4*u,oy+0.4*u,PW-0.8*u,PH-0.8*u,24.6*u);g.stroke();
+  g.fillStyle='#050506';rr(ox+2.3*u,oy+2.3*u,PW-4.6*u,PH-4.6*u,22.8*u);g.fill();
+  const sx=ox+5*u,sy=oy+5*u,sw=PW-10*u,sh=PH-10*u;
+  g.save();rr(sx,sy,sw,sh,20.4*u);g.clip();
+  /* ================= 画面 ================= */
+  const stH=17*u,bnH=(small?40:44)*u,spH=small?0:16*u,top=sy+stH+bnH+spH,shH=(small?50:58)*u,bot=sy+sh-shH,mx=sx+sw/2,my=top+(bot-top)*0.74,k=sw/2/850,ZP=3200,TL=0.86;
+  const ri=Math.max(0,Math.min(n-1.001,W.r/100)),i0=Math.floor(ri),fr=ri-i0,px=X[i0]+(X[i0+1]-X[i0])*fr,py=Y[i0]+(Y[i0+1]-Y[i0])*fr,cs=Math.cos(W.head),sn=Math.sin(W.head);
+  const pj=(wx,wy)=>{const dx=wx-px,dy=wy-py,xr=dx*cs-dy*sn,zf=dx*sn+dy*cs,zc=Math.max(zf,-1400),p=ZP/(ZP+zc);return [mx+xr*k*p,my-zc*k*p*TL,p,zf];};
+  const rp=(r,lat,al)=>{const x=Math.max(0,Math.min(n-1.001,r/100)),i=Math.floor(x),f=x-i,hx=(X[i+1]-X[i])/100,hy=(Y[i+1]-Y[i])/100,a=al||0;return [X[i]+(X[i+1]-X[i])*f+hy*lat+hx*a,Y[i]+(Y[i+1]-Y[i])*f-hx*lat+hy*a];};
+  const ahead=r=>(r-W.r)*d,vis=r=>{const a=ahead(r);return a>-1900&&a<9000;};
+  const line=(pts,wd,col,dash)=>{g.beginPath();let on=false;for(const q of pts){const s=pj(q[0],q[1]);if(s[3]<-1700){on=false;continue;}if(on)g.lineTo(s[0],s[1]);else{g.moveTo(s[0],s[1]);on=true;}}g.lineWidth=wd;g.strokeStyle=col;g.setLineDash(dash||[]);g.stroke();g.setLineDash([]);};
+  const cross=(r,half,skew,wob)=>{const pts=[],tn=Math.tan(skew);for(let t=-half;t<=half+1;t+=half/6)pts.push(rp(r,t,t*tn+(wob?wob*Math.sin(t/1100+r*0.01):0)));return pts;};
+  /* 地面：いまいる所が山あいか街なかかで色を寄せる */
+  {const zi=Math.max(0,Math.min(F.zn.length-1,Math.round((W.r-F.r0)/F.st))),z=F.zn[zi];MAP.zm+=(((z&3)===2?1:0)-MAP.zm)*0.06;MAP.zu+=((((z&3)===0||z>=4)?1:0)-MAP.zu)*0.06;
+    const a=C.land,m=C.landM,c=C.landU,t=MAP.zm,s=MAP.zu*(1-t),mix=i=>Math.round(a[i]*(1-t-s)+m[i]*t+c[i]*s);g.fillStyle='rgb('+mix(0)+','+mix(1)+','+mix(2)+')';g.fillRect(sx,sy,sw,sh);}
+  /* 緑地：地面に固定した区画ごとに、あったりなかったり */
+  {const G=1400;g.fillStyle=C.park;g.globalAlpha=0.45+0.55*MAP.zm-0.2*MAP.zu;for(let gx=Math.floor((px-6500)/G);gx<=Math.floor((px+6500)/G);gx++)for(let gy=Math.floor((py-6500)/G);gy<=Math.floor((py+6500)/G);gy++){const h=hs(gx*12.9+gy*78.2);if(h>0.4)continue;
+      const cxw=(gx+0.3+0.4*hs(h*91))*G,cyw=(gy+0.3+0.4*hs(h*37))*G,c0=pj(cxw,cyw);if(c0[3]<-1500||c0[3]>8500||Math.abs(c0[0]-mx)>sw)continue;const rd=260+420*hs(h*53);g.beginPath();for(let v=0;v<8;v++){const an=v*0.7854,r1=rd*(0.65+0.6*hs(h*17+v*3.1)),q=pj(cxw+Math.cos(an)*r1,cyw+Math.sin(an)*r1);if(v)g.lineTo(q[0],q[1]);else g.moveTo(q[0],q[1]);}g.closePath();g.fill();}g.globalAlpha=1;}
+  /* 細い道：地面に固定した網目を、街なかほど密に（飾り。実際の道ではない） */
+  {const G=450,ca=0.956,sa=0.292,pr=Math.max(0.06,0.24+0.5*MAP.zu-0.2*MAP.zm),ux=px*ca+py*sa,uy=-px*sa+py*ca,vx=(i,j)=>{const a=(i+0.36*(hs(i*7.3+j*1.7)-0.5))*G,b=(j+0.36*(hs(i*3.1+j*9.2)-0.5))*G;return pj(a*ca-b*sa,a*sa+b*ca);};
+    g.beginPath();for(let i=Math.floor((ux-6800)/G);i<=Math.floor((ux+6800)/G);i++)for(let j=Math.floor((uy-6800)/G);j<=Math.floor((uy+6800)/G);j++){const h1=hs(i*5.17+j*13.3),h2=hs(i*11.9+j*2.71);if(h1>pr&&h2>pr)continue;const a=vx(i,j);if(a[3]<-1300||a[3]>7600||Math.abs(a[0]-mx)>sw*0.8)continue;
+      if(h1<=pr){const b=vx(i+1,j);if(b[3]>-1300){g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);}}if(h2<=pr){const b=vx(i,j+1);if(b[3]>-1300){g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);}}}
+    g.lineWidth=1.25*u;g.strokeStyle=C.st;g.stroke();}
+  /* 水辺（湖・海・並んで流れる川）：道からの距離のデータで、その側を塗る */
+  {const a=Math.floor((W.r-(d>0?2200:9200)-F.r0)/F.st),b=Math.ceil((W.r+(d>0?9200:2200)-F.r0)/F.st);g.fillStyle=C.water;for(const sd of [-1,1]){const A=sd<0?F.wl:F.wr;let run=null;for(let i=a;i<=b+1;i++){const ok=i>=0&&i<A.length&&i<=b&&A[i]<1150;if(ok){(run||(run=[])).push(i);}else if(run){
+        g.beginPath();const e0=rp(F.r0+(run[0]-1)*F.st,sd*1700),q0=pj(e0[0],e0[1]);g.moveTo(q0[0],q0[1]);for(const j of run){const e=rp(F.r0+j*F.st,sd*Math.max(60,A[j])),q=pj(e[0],e[1]);g.lineTo(q[0],q[1]);}
+        {const e=rp(F.r0+(run[run.length-1]+1)*F.st,sd*1700),q=pj(e[0],e[1]);g.lineTo(q[0],q[1]);}for(let v=run.length-1;v>=0;v--){const e=rp(F.r0+run[v]*F.st,sd*(Math.max(60,A[run[v]])+3200)),q=pj(e[0],e[1]);g.lineTo(q[0],q[1]);}g.closePath();g.fill();run=null;}}}}
+  /* 川：道を横切る帯。名前も出す */
+  const lab=[];
+  for(const v of F.rv){if(!vis(v.r))continue;const c0=rp(v.r,0),q=pj(c0[0],c0[1]),wd=Math.max(1.8*u,Math.min(46*u,v.w*k*q[2]*0.8));line(cross(v.r,5200,(hs(v.r)-0.5)*0.5,160),wd,C.water);if(v.n&&!small&&q[3]>250&&q[3]<6000){const e=rp(v.r,(hs(v.r*3)>0.5?1:-1)*(480+v.w*0.2)),s=pj(e[0],e[1]);lab.push([s[0],s[1],v.n,2]);}}
+  /* またぐ道と線路 */
+  for(const o of F.ov){if(!vis(o.r)||o.k==='w')continue;const h=hs(o.r*0.37),sk=(h-0.5)*0.75;
+    if(o.k==='R'){const p=cross(o.r,5200,sk,90);line(p,2.2*u,C.rail);line(p,1.1*u,C.railD,[2.6*u,2.6*u]);}
+    else if(o.k==='S'){const p=cross(o.r,6000,sk*0.5,0);line(p,2.6*u,C.shin);line(p,0.9*u,C.railD,[3.2*u,3.2*u]);}
+    else if(o.k==='P'){const p=cross(o.r,4600,sk,120);line(p,4.2*u,C.mainC);line(p,2.8*u,C.main);}
+    else{const p=cross(o.r,1100+1700*hs(o.r*0.11),sk,70);line(p,2.9*u,C.roadC);line(p,1.7*u,C.road);}}
+  /* IC の出入りの道・JCT で交わる高速・SA／PA の敷地 */
+  for(const p of PL){if(!vis(p.r))continue;const h=hs(p.r*0.053);
+    if(p.k===1){const q=cross(p.r,7000,(h-0.5)*1.1,260);line(q,7.4*u,C.expC);line(q,5*u,C.exp);}
+    else if(p.k===2){const sL=d>0?-1:1,pts=[rp(p.r-250,sL*45),rp(p.r-170,sL*175),rp(p.r+170,sL*175),rp(p.r+250,sL*45)];g.beginPath();pts.forEach((e,i)=>{const s=pj(e[0],e[1]);if(i)g.lineTo(s[0],s[1]);else g.moveTo(s[0],s[1]);});g.closePath();g.fillStyle=C.sapa;g.fill();g.lineWidth=0.8*u;g.strokeStyle=C.roadC;g.stroke();}
+    else{const sd=h>0.5?1:-1,q=cross(p.r+180*sd,3600,(h-0.5)*0.6,140);line(q,4.2*u,C.mainC);line(q,2.8*u,C.main);const lp=[];for(let a=0;a<=6.3;a+=0.45)lp.push(rp(p.r-40*sd,sd*(190+150*Math.cos(a)),150*Math.sin(a)));line(lp,3.4*u,C.expC);line(lp,2*u,C.exp);}}
+  /* 高速の本線：後ろ〜前。これから走る側は道案内の色。トンネルは破線を重ねる */
+  {const ia=Math.max(0,i0-(d>0?17:92)),ib=Math.min(n-1,i0+(d>0?92:17)),all=[];for(let i=ia;i<=ib;i++)all.push([X[i],Y[i]]);line(all,9.4*u,C.expC);line(all,6.6*u,C.exp);
+    const rt=[[px,py]];if(d>0)for(let i=i0+1;i<=ib;i++)rt.push([X[i],Y[i]]);else for(let i=i0;i>=ia;i--)rt.push([X[i],Y[i]]);line(rt,9.4*u,C.routeC);line(rt,6.2*u,C.route);
+    for(const t of F.tn){if(t[1]<ia*100||t[0]>ib*100)continue;const q=[];for(let r=Math.max(t[0],ia*100);r<=Math.min(t[1],ib*100);r+=100)q.push(rp(r,0));if(q.length>1)line(q,6.2*u,C.tun,[3.4*u,5.2*u]);}}
+  /* 施設の印と名前。次の施設は少し大きく */
+  let nx=null,nx2=null;for(const p of PL){if(p.k===3)continue;const a=ahead(p.r);if(a>40){if(!nx||a<ahead(nx.r)){nx2=nx;nx=p;}else if(!nx2||a<ahead(nx2.r))nx2=p;}}
+  const badge=(x,y,p,sc)=>{const t=p.k===2?(/SA$/.test(p.n)?'SA':'P'):p.k===1?'JCT':'IC',h=9.6*u*sc,w=(t.length>1?(t.length===3?18:13.5):9.6)*u*sc;g.fillStyle=p.k===2?'#1f5fd0':'#0b7a45';rr(x-w/2,y-h/2,w,h,2.2*u*sc);g.fill();g.lineWidth=0.9*u;g.strokeStyle='#ffffff';g.stroke();g.fillStyle='#ffffff';g.font='800 '+((t==='P'?7.6:6.2)*u*sc).toFixed(1)+'px '+FF;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y+0.4*u*sc);return w;};
+  for(const p of PL){const a=ahead(p.r);if(a<-200||a>7000)continue;const e=rp(p.r,0),q=pj(e[0],e[1]);if(q[1]<top+4*u||q[1]>bot-4*u||(q[0]>sx+sw-27*u&&q[1]<top+27*u))continue;const big=p===nx,sc=(p.k===3?0.72:big?1.12:Math.max(0.74,Math.min(1,q[2]*1.25)))*(small?1.3:1),w=badge(q[0],q[1],p,sc);if(!small||big)lab.push([q[0]+(q[0]>mx+22*u?-1:1)*(w/2+2.6*u),q[1],p.s,q[0]>mx+22*u?1:0,big]);}
+  {const used=[];lab.sort((a,b)=>(b[4]?1:0)-(a[4]?1:0)||b[1]-a[1]);g.textBaseline='middle';g.lineJoin='round';for(const l of lab){if(l[1]<top+7*u||l[1]>bot-6*u||used.some(v=>Math.abs(v-l[1])<9.5*u)||(l[1]<top+(small?27:52)*u&&l[0]>sx+sw-(l[3]===1?28:60)*u))continue;used.push(l[1]);const rv=l[3]===2;fnt(rv?'600':'700',(rv?7.6:l[4]?9.4:8.4)*u);g.textAlign=rv?'center':l[3]?'right':'left';g.lineWidth=2.6*u;g.strokeStyle=C.halo;g.strokeText(l[2],l[0],l[1]);g.fillStyle=rv?C.wlabel:C.label;g.fillText(l[2],l[0],l[1]);}}
+  /* 自車：向きの扇、丸、矢じり */
+  {const cg=g.createRadialGradient(mx,my,2*u,mx,my,40*u);cg.addColorStop(0,dark?'rgba(74,160,255,.34)':'rgba(22,104,245,.3)');cg.addColorStop(1,'rgba(22,104,245,0)');g.fillStyle=cg;g.beginPath();g.moveTo(mx,my);g.arc(mx,my,40*u,-Math.PI/2-0.5,-Math.PI/2+0.5);g.closePath();g.fill();
+    g.save();g.shadowColor=C.mkS;g.shadowBlur=5*u;g.shadowOffsetY=1.5*u;g.fillStyle=C.mk;g.beginPath();g.arc(mx,my,10.5*u,0,6.2832);g.fill();g.restore();if(dark){g.lineWidth=1.3*u;g.strokeStyle=C.route;g.beginPath();g.arc(mx,my,10.5*u,0,6.2832);g.stroke();}
+    g.fillStyle=C.route;g.beginPath();g.moveTo(mx,my-7.2*u);g.lineTo(mx+5.6*u,my+5.6*u);g.lineTo(mx,my+2.7*u);g.lineTo(mx-5.6*u,my+5.6*u);g.closePath();g.fill();}
+  /* 地図の上の小物：方位、音声、縮尺、道路名 */
+  const fbtn=(x,y,r)=>{g.save();g.shadowColor='rgba(0,0,0,.3)';g.shadowBlur=4*u;g.shadowOffsetY=1.2*u;g.fillStyle=C.btn;g.beginPath();g.arc(x,y,r,0,6.2832);g.fill();g.restore();};
+  {const bx=sx+sw-15*u,by=top+15*u,r=(small?8.4:9.6)*u;fbtn(bx,by,r);g.save();g.translate(bx,by);g.rotate(-W.head);g.fillStyle='#e5484d';g.beginPath();g.moveTo(0,-r*0.68);g.lineTo(r*0.3,0);g.lineTo(-r*0.3,0);g.closePath();g.fill();g.fillStyle=dark?'#7b8592':'#aab1bb';g.beginPath();g.moveTo(0,r*0.68);g.lineTo(r*0.3,0);g.lineTo(-r*0.3,0);g.closePath();g.fill();g.restore();
+    if(!small){const y2=by+25*u;fbtn(bx,y2,r);g.fillStyle=C.btnInk;g.beginPath();g.moveTo(bx-4.6*u,y2-1.8*u);g.lineTo(bx-2.2*u,y2-1.8*u);g.lineTo(bx+0.8*u,y2-4.4*u);g.lineTo(bx+0.8*u,y2+4.4*u);g.lineTo(bx-2.2*u,y2+1.8*u);g.lineTo(bx-4.6*u,y2+1.8*u);g.closePath();g.fill();g.lineWidth=1.1*u;g.strokeStyle=C.btnInk;g.beginPath();g.arc(bx+1*u,y2,3.2*u,-0.8,0.8);g.stroke();g.beginPath();g.arc(bx+1*u,y2,5.4*u,-0.8,0.8);g.stroke();
+      const lx=sx+8*u,ly=bot-9*u,ln=500*k;g.lineWidth=2.6*u;g.strokeStyle=C.halo;g.beginPath();g.moveTo(lx,ly-3*u);g.lineTo(lx,ly);g.lineTo(lx+ln,ly);g.lineTo(lx+ln,ly-3*u);g.stroke();g.lineWidth=1.1*u;g.strokeStyle=C.label;g.stroke();fnt('700',6.8*u);g.textAlign='left';g.textBaseline='alphabetic';g.lineWidth=2.2*u;g.strokeStyle=C.halo;g.strokeText('500m',lx+3*u,ly-3*u);g.fillStyle=C.label;g.fillText('500m',lx+3*u,ly-3*u);
+      const km=PL.find(p=>p.s==='小牧'&&p.k===0),nm=km&&W.r<km.r?'名神高速':'東名高速';fnt('700',7.6*u);const tw=g.measureText(nm).width,cwd=tw+25*u,cx0=sx+sw-7*u-cwd,cy0=bot-17*u;g.save();g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=3*u;g.shadowOffsetY=1*u;g.fillStyle=C.btn;rr(cx0,cy0,cwd,12.5*u,6.2*u);g.fill();g.restore();g.fillStyle='#0b7a45';rr(cx0+2*u,cy0+2*u,13.5*u,8.5*u,2*u);g.fill();g.fillStyle='#ffffff';fnt('800',6.4*u);g.textAlign='center';g.textBaseline='middle';g.fillText('E1',cx0+8.75*u,cy0+6.6*u);g.fillStyle=C.btnInk;fnt('700',7.6*u);g.textAlign='left';g.fillText(nm,cx0+18*u,cy0+6.6*u);}}
+  /* 上の案内：電波・電池、矢印、次の施設までの距離と名前、その先 */
+  {const bg=g.createLinearGradient(0,sy,0,sy+stH+bnH);bg.addColorStop(0,C.ban0);bg.addColorStop(1,C.ban1);g.save();g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=6*u;g.shadowOffsetY=1.5*u;g.fillStyle=spH?C.strip:bg;g.fillRect(sx,sy,sw,stH+bnH+spH);g.restore();g.fillStyle=bg;g.fillRect(sx,sy,sw,stH+bnH);
+    const hh=Math.floor(E.hour),mm=Math.floor((E.hour-hh)*60);g.fillStyle='#ffffff';fnt('700',8.8*u);g.textAlign='left';g.textBaseline='middle';g.fillText(hh+':'+(mm<10?'0':'')+mm,sx+13*u,sy+10*u);
+    for(let i=0;i<4;i++){g.globalAlpha=i<3?1:0.4;g.fillRect(sx+sw-41*u+i*3.1*u,sy+12.6*u-(2.2+i*1.5)*u,2.1*u,(2.2+i*1.5)*u);}g.globalAlpha=1;g.lineWidth=0.8*u;g.strokeStyle='rgba(255,255,255,.75)';rr(sx+sw-26*u,sy+6.6*u,13.5*u,6.6*u,1.8*u);g.stroke();g.fillRect(sx+sw-24.9*u,sy+7.7*u,8.4*u,4.4*u);g.fillRect(sx+sw-11.9*u,sy+8.6*u,1*u,2.6*u);
+    const y0=sy+stH,ac=small?12:14;g.fillStyle='rgba(255,255,255,.17)';g.beginPath();g.arc(sx+(ac+6)*u,y0+bnH/2-1*u,ac*u,0,6.2832);g.fill();g.lineWidth=3*u;g.strokeStyle='#ffffff';g.beginPath();{const ax=sx+(ac+6)*u,ay=y0+bnH/2-1*u,s=ac*u/14;g.moveTo(ax,ay+8*s);g.lineTo(ax,ay-7.5*s);g.moveTo(ax-6.5*s,ay-1.5*s);g.lineTo(ax,ay-8*s);g.lineTo(ax+6.5*s,ay-1.5*s);}g.stroke();
+    if(nx){const tx=sx+(ac*2+12)*u,ds=kmS(ahead(nx.r));g.fillStyle='#ffffff';g.textAlign='left';g.textBaseline='alphabetic';fnt('800',(small?19:21)*u);g.fillText(ds[0],tx,y0+(small?18:20)*u);const w0=g.measureText(ds[0]).width;fnt('700',(small?10.5:11.5)*u);g.fillText(ds[1],tx+w0+1.2*u,y0+(small?18:20)*u);
+      const bs=small?1.25:1,by=y0+(small?30.5:33.5)*u,bw=badge(tx+(nx.k===2&&!/SA$/.test(nx.n)?4.8:nx.k===1?9:6.8)*u*bs,by,nx,bs);let fs=(small?10.6:11.4)*u;fnt('700',fs);const mxw=sx+sw-5*u-(tx+bw+3*u);while(g.measureText(nx.s).width>mxw&&fs>6.6){fs-=0.4;fnt('700',fs);}g.fillStyle='#ffffff';g.textAlign='left';g.textBaseline='middle';g.fillText(nx.s,tx+bw+3*u,by+0.4*u);}
+    if(spH&&nx2){const yy=sy+stH+bnH+spH/2+0.3*u,ds=kmS(ahead(nx2.r));g.textBaseline='middle';g.textAlign='left';g.fillStyle='rgba(255,255,255,.78)';fnt('600',7.2*u);g.fillText('その先',sx+9*u,yy);g.fillStyle='#ffffff';fnt('700',8.6*u);g.fillText(nx2.n,sx+33*u,yy);g.textAlign='right';fnt('800',9*u);g.fillText(ds[0]+ds[1],sx+sw-8*u,yy);}}
+  /* 下の欄：速度、目的地までの距離と時間 */
+  {g.save();g.shadowColor='rgba(0,0,0,.3)';g.shadowBlur=7*u;g.shadowOffsetY=-1.5*u;g.fillStyle=C.sheet;rr(sx,bot,sw,shH+12*u,11*u);g.fill();g.restore();
+    const kmh=String(Math.round(S.v*3.6));g.fillStyle=C.ink;g.textAlign='left';g.textBaseline='alphabetic';fnt('800',(small?24:27)*u);g.fillText(kmh,sx+11*u,bot+(small?28:32)*u);const w0=g.measureText(kmh).width;g.fillStyle=C.sub;fnt('700',7.4*u);g.fillText('km/h',sx+12.5*u+w0,bot+(small?28:32)*u);
+    const ds=d>0?PL[PL.length-1]:PL[0],rem=Math.abs(ds.r-W.r),mn=Math.round(rem/1000/85*60),tm=(mn>=60?Math.floor(mn/60)+'時間':'')+(mn%60)+'分';g.textAlign='right';g.fillStyle=C.sub;fnt('600',7.2*u);g.fillText(ds.s+' まで',sx+sw-9*u,bot+(small?12:14)*u);g.fillStyle=C.ink;fnt('800',(small?12:13.5)*u);const dk=kmS(rem);g.fillText(dk[0]+dk[1],sx+sw-9*u,bot+(small?26:29)*u);if(!small){g.fillStyle=C.sub;fnt('600',7.6*u);g.fillText(tm,sx+sw-9*u,bot+40.5*u);}
+    g.fillStyle=dark?'rgba(255,255,255,.4)':'rgba(0,0,0,.32)';rr(mx-23*u,sy+sh-7.2*u,46*u,3*u,1.5*u);g.fill();}
+  /* ガラスの映り込み */
+  {const gl=g.createLinearGradient(sx,sy,sx+sw*0.7,sy+sh*0.45);gl.addColorStop(0,'rgba(255,255,255,'+(dark?0.06:0.14)+')');gl.addColorStop(0.55,'rgba(255,255,255,'+(dark?0.015:0.04)+')');gl.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gl;g.beginPath();g.moveTo(sx,sy);g.lineTo(sx+sw,sy);g.lineTo(sx+sw*0.35,sy+sh*0.62);g.lineTo(sx,sy+sh*0.78);g.closePath();g.fill();}
+  g.restore();
+  /* カメラの穴 */
+  g.fillStyle='#050506';g.beginPath();g.arc(ox+PW/2,sy+9.4*u,3.5*u,0,6.2832);g.fill();g.fillStyle='#16222f';g.beginPath();g.arc(ox+PW/2,sy+9.4*u,1.6*u,0,6.2832);g.fill();g.fillStyle='rgba(140,170,210,.55)';g.beginPath();g.arc(ox+PW/2-0.6*u,sy+8.8*u,0.5*u,0,6.2832);g.fill();
+  /* 取り付け具のつめ（上と下） */
+  for(const j of [[PW*0.3,-3.2*u,PW*0.4,7.4*u],[PW*0.22,PH-4.2*u,PW*0.56,8.6*u]]){const jg=g.createLinearGradient(0,oy+j[1],0,oy+j[1]+j[3]);jg.addColorStop(0,'#2b2d31');jg.addColorStop(1,'#101114');g.fillStyle=jg;rr(ox+j[0],oy+j[1],j[2],j[3],2.6*u);g.fill();g.lineWidth=0.5*u;g.strokeStyle='rgba(255,255,255,.14)';g.stroke();}
+}
 function timers(dt){
   const kmh=S.v*3.6,z=UI.z;
   if(kmh<0.5){z.armed=true;z.run=false;}
