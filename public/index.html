@@ -1768,7 +1768,8 @@ const scene=(function(){
     c.pat=Math.random()<0.2?1e9:c.t.truck?7+Math.random()*9:2+Math.random()*5;c.kl=Math.random()<0.75?3+Math.random()*7:1e9;c.hw=1.0+Math.random()*0.7;      /* 我慢の限度（秒）、左へ戻るまでの間（秒）、車間の取り方（秒） */
     return c;
   }
-  const cars=[newCar({z:70},-1),newCar({z:210},-1),newCar({z:345},-1),newCar({z:-70},0),newCar({z:150},0),newCar({z:300},0)];
+  const cars=[newCar({z:70},-1),newCar({z:210},-1),newCar({z:345},-1),newCar({z:-120},-1),newCar({z:-70},0),newCar({z:150},0),newCar({z:300},0),newCar({z:425},0)];
+  for(const z of [60,170,290,410]){const c=newCar({z:z},1);c.ol=true;cars.push(c);}      /* 追越車線をふつうに走る車 */
   /* インターチェンジ用の予備の車（出口へ出る車・入口から入る車として、近づいたときだけ走らせる） */
   for(let i=0;i<2;i++){const c=newCar({z:1e6},-1);c.spare=true;c.off=true;c.lane=-9;cars.push(c);}
   let icK=-1,enK=-1;
@@ -1776,7 +1777,7 @@ const scene=(function(){
   for(let i=0;i<2;i++){const c=newCar({z:1e6},1);c.fast=true;c.off=true;c.lane=-9;cars.push(c);}
   /* モブバイク：2 種（0＝スーパースポーツ、1＝ネイキッド）。最大 3 台まで。ふだんは隠れていて、ときどき前方か後方に現れる */
   const BT=[{w:0.74,h:1.62,L:2.065,bike:1,kind:0},{w:0.82,h:1.74,L:2.075,bike:1,kind:1}];
-  for(let i=0;i<3;i++)cars.push({t:BT[i&1],bi:i,pal:i,col:[20,20,22],z:1e6,x:0,lane:-9,lane0:0,off:true,v:30,vc:30,blk:0,rl:0,tk:0,hd:0,brk:0,wantEx:false,yl:0});
+  for(let i=0;i<4;i++)cars.push({t:BT[i&1],bi:i,pal:i,col:[20,20,22],z:1e6,x:0,lane:-9,lane0:0,off:true,v:30,vc:30,blk:0,rl:0,tk:0,hd:0,brk:0,wantEx:false,yl:0});
   let fastT=5+Math.random()*8,vCap=999,vLead=0,fastOn=true,mbT=6+Math.random()*10,mbOn=true,mbN=0;
   /* ---- 走り方（周りの車とモブバイク共通） ----
      ・気分：行きたい速さが 12〜40 秒ごとに少し変わる（車 ±1.3m/s、トラック ±0.8、バイク ±2.2）
@@ -1805,7 +1806,7 @@ const scene=(function(){
     mbEach(o=>{if(o===c||o.me)return;const dz=o.z-c.z;if(dz>-2&&dz<win&&Math.abs(o.x-c.x)<5.3)vt=Math.min(vt,o.v+dl);});return vt;}
   /* st：0 なし／1 対戦中／2 勝ち／3 負け／4 引き分け（中断）。hp：[自分, 相手]。gap：相手が前なら＋（m） */
   /* ph：0 位置合わせ（並んで 100km/h にそろえる）／1 カウントダウン（3 秒）／2 勝負。tg：GO の時刻 */
-  const DU={c:null,st:0,hp:[100,100],t:0,gap:0,rt:0,cd:0,lv:0,k:0,p:0,ph:0,tg:1e9,al:0},DUV0=27.78;
+  const DU={c:null,st:0,hp:[100,100],t:0,gap:0,rt:0,cd:0,lv:0,k:0,p:0,ph:0,tg:1e9,al:0},DUV0=27.78,DUG0=2.2;      /* DUG0：始めるときの差（相手が前。車体 1 台ぶん） */
   function duCand(){if(DU.st===1||DU.cd>0||!LC.on||LC.v<16)return null;const td=tollD(pos);if(td!==null&&td>-300&&td<900)return null;
     let b=null,bd=50;for(const c of cars)if(c.t.bike&&!c.off&&c.lane!==-9&&!c.rp&&!c.dbg){const d=Math.abs(c.z+c.t.L/2+0.2);if(d<bd){bd=d;b=c;}}return b;}
   function duStart(){const c=duCand();if(!c)return false;DU.c=c;DU.st=1;DU.hp=[100,100];DU.t=0;DU.rt=0;DU.ph=0;DU.tg=1e9;DU.al=0;DU.lv=c.lv||3;DU.k=c.t.kind;DU.p=c.pal;DU.gap=c.z+c.t.L/2+0.2;c.bt=2;c.btT=0;c.spl=0;c.ovt=0;c.tgT=0;return true;}
@@ -1814,7 +1815,7 @@ const scene=(function(){
     if(!c||c.off||c.lane===-9||c.bt!==2){duEnd(4);return;}
     DU.t+=dt;const g=c.z+c.t.L/2+0.2,a=Math.abs(g);DU.gap=g;
     /* 公平に始める：まず横に並んで 100km/h にそろうのを待つ（そろわなくても 10 秒で打ち切り）→ 3 秒のカウントダウン → GO。体力が減るのは GO から */
-    if(DU.ph===0){const ok=Math.abs(LC.v-DUV0)<1.7&&Math.abs(c.v-LC.v)<1.7&&a<2.6&&Math.abs(c.x-LC.x)>2.3&&!c.lcm;DU.al=ok?DU.al+dt:0;if(DU.al>0.45||DU.t>10){DU.ph=1;DU.tg=DU.t+3;}}
+    if(DU.ph===0){const ok=Math.abs(LC.v-DUV0)<1.7&&Math.abs(c.v-LC.v)<1.7&&Math.abs(g-DUG0)<1.1&&Math.abs(c.x-LC.x)>2.3&&!c.lcm;DU.al=ok?DU.al+dt:0;if(DU.al>0.45||DU.t>10){DU.ph=1;DU.tg=DU.t+3;}}
     else if(DU.ph===1&&DU.t>=DU.tg)DU.ph=2;
     if(DU.ph===2&&a>4){const d=(0.6+0.03*Math.min(a,100))*dt;if(g>0)DU.hp[0]=Math.max(0,DU.hp[0]-d);else DU.hp[1]=Math.max(0,DU.hp[1]-d);}
     if(DU.hp[0]<=0)duEnd(3);else if(DU.hp[1]<=0)duEnd(2);else if(DU.t-DU.tg>240)duEnd(DU.hp[0]>DU.hp[1]?2:DU.hp[0]<DU.hp[1]?3:4);
@@ -1829,7 +1830,7 @@ const scene=(function(){
         const vt=c.vd0+c.md+(c.ovt?c.ovb:0),d=vt-c.vc;c.vc+=clamp(d,-1.6*dt,(c.ovt?1.4:0.5)*dt);
       }else{
         /* バトル：後ろにいれば追いつこうとし、並べば前へ出ようとし、前に出たら少し先で待つ（離れすぎない） */
-        c.btT+=dt;const zr=c.z,ah=zr>3,fm=c.bt===2&&DU.c===c&&DU.ph<2,vt=fm?clamp(v-(c.z+c.t.L/2+0.2)*0.55,14,48):c.bt===2?duV(c,vmax,lv):clamp(zr+c.t.L<-2?v+5+6*c.agg:ah?(zr<55?v+1.5+2.5*c.agg:zr<95?v:v-2.5):v+2+3*c.agg,25,vmax);
+        c.btT+=dt;const zr=c.z,ah=zr>3,fm=c.bt===2&&DU.c===c&&DU.ph<2,vt=fm?clamp(v-(c.z+c.t.L/2+0.2-DUG0)*0.55,14,48):c.bt===2?duV(c,vmax,lv):clamp(zr+c.t.L<-2?v+5+6*c.agg:ah?(zr<55?v+1.5+2.5*c.agg:zr<95?v:v-2.5):v+2+3*c.agg,25,vmax);
         const acc=fm?7:PF.a0*DFA[lv-1]*Math.max(0.03,1-Math.pow(c.vc/(vmax+1.5),2)),d=vt-c.vc;c.vc+=clamp(d,-(fm?7:5.5)*dt,acc*dt);
         if(v<30.5)c.slowT+=dt;else c.slowT=Math.max(0,c.slowT-dt*0.5);
         if(c.bt===1&&(c.slowT>4||dz>270||dz<-850||c.btT>240)){c.bt=0;c.cool=18+Math.random()*20;c.prv=0;c.vd0=clamp(c.vd0,27.5,36);c.md=0;c.mt=10;}
@@ -1837,7 +1838,7 @@ const scene=(function(){
       /* 伏せ：速いときと、強く加速しているとき */
       {const tg=(c.v>44?1:0)*clamp((c.v-44)/8,0,1),ta=c.bt&&c.vc>c.v+0.5?0.6:0;c.tk+=(Math.max(tg,ta)-c.tk)*(1-Math.exp(-dt/0.45));}
     }else if(mbPlain(c)&&c.vd0!==undefined&&!c.fast){c.mt-=dt;if(c.mt<=0){c.md=(Math.random()*2-1)*(c.t.truck?0.8:1.3);c.mt=12+Math.random()*28;}
-      const vt=Math.min(c.vd0+c.md+(c.ovt?c.ovb:0),c.t.truck?25:99),d=vt-c.vc;c.vc+=clamp(d,-0.4*dt,(c.ovt?0.8:0.3)*dt);}
+      const o1=!c.t.truck&&(c.lane===1||(c.lcm===1&&c.lt===1)),vt=Math.min(Math.max(c.vd0+c.md+(c.ovt?c.ovb:0),o1?31.5:0),c.t.truck?25:99),d=vt-c.vc;c.vc+=clamp(d,-0.4*dt,(o1?1.5:c.ovt?0.8:0.3)*dt);}
   }
   /* 車間と車線（毎コマ、1 台ずつ） */
   function mbDrive(c,dt){const v=LC.v,bike=!!c.t.bike,bt=bike&&c.bt>0,du=bike&&c.bt===2,fm=du&&DU.c===c&&DU.ph<2,lv=clamp((c.lv||3)|0,1,5),ag=du?0.6+0.08*lv:bt?0.55+0.4*c.agg:bike?0.3:0,sC=pos+c.z;
@@ -1850,19 +1851,24 @@ const scene=(function(){
     const plain=mbPlain(c),td=tollD(sC),nt=td!==null&&td>-260&&td<430;
     if(plain&&!c.lcm&&!nt&&!c.spl){c.lcw-=dt;c.hold+=dt;
       if(c.lcw<=0){const step=du?0.16+0.2*Math.random():0.35+0.4*Math.random();c.lcw=step;const ld=c.ld,vw=c.vc,slow=ld&&ld.o.v<vw-(bt?0.8:1.5)&&ld.g<(du?Math.max(0,c.v*c.v-ld.o.v*ld.o.v)/13+(0.9+0.15*lv)*c.v+25:(bt?1.3:2.3)*c.v+(bt?10:14));let go=0;
-        const lead2=ln=>mbLead(c,ln*3.5+(bike?c.ofs:0)),clear=(ln,k)=>{const l=lead2(ln);return !l||l.g>k*c.v+12||l.o.v>=vw-0.8;},can=ln=>ln>=-1&&ln<=1&&!(ln===-1&&icAt(sC))&&mbFree(c,ln*3.5+(bike?c.ofs:0),ag);
+        const lead2=ln=>mbLead(c,ln*3.5+(bike?c.ofs:0)),clear=(ln,k)=>{const l=lead2(ln);return !l||l.o.v>=vw-0.8||l.g>k*c.v+12+Math.max(0,c.v*c.v-l.o.v*l.o.v)/5;},rearOK=ln=>{if(bike||ln!==1||c.lane===1)return true;for(const o of cars)if(o!==c&&!o.off&&o.lane===1&&o.z+o.t.L<c.z){const dv=o.v-c.v;if(dv>1&&c.z-(o.z+o.t.L)<10+dv*4.5)return false;}return true;},can=ln=>ln>=-1&&ln<=1&&!(ln===-1&&icAt(sC))&&!(ln===1&&c.t.truck)&&mbFree(c,ln*3.5+(bike?c.ofs:0),ag)&&rearOK(ln);
+        const press=c.lane===1&&!c.fast&&LC.on&&Math.abs(LC.x-c.x)<1.4&&c.z>0&&c.z<70&&v>c.v+1;
         if(bt){/* バトル中のバイク：前がいちばん空いている車線へ */
           const sc=ln=>{const l=lead2(ln);return !l?400:du?Math.min(400,l.g+(l.o.v-c.v)*4):Math.min(400,l.g+l.o.v*3);},s0=sc(c.lane);let best=0,bs=s0+(du?14:30);for(const d of [1,-1]){const ln=c.lane+d;if(ln<-1||ln>1)continue;const s=sc(ln);if(s>bs&&can(ln)){bs=s;best=d;}}
           if(fm){/* 位置合わせ：自車と同じ車線にいたら、隣の空いた車線へ出る */if(Math.abs(c.lane*3.5-LC.x)<2.3)for(const d of(c.lane*3.5>LC.x?[1,-1]:[-1,1])){const ln=c.lane+d;if(ln>=-1&&ln<=1&&can(ln)){go=d;break;}}}
           else if(best&&slow)go=best;
           else if(du&&slow&&lv>=2){/* 空いた車線がない：車と車のあいだ（車線の境目）を抜ける。トラックの横は幅が足りないので行かない */
             for(const d of [1,-1]){const ln=c.lane+d;if(ln<-1||ln>1)continue;const xb=(c.lane+0.5*d)*3.5,l=mbLead(c,xb);if((!l||l.g>ld.g+70+c.v*0.6)&&mbFree(c,xb,ag)){c.spl=d*1.75;c.splT=0;break;}}}}
-        else if(slow){c.imp+=step;if(c.imp>(bike?c.pat*0.45:c.pat)){if(clear(c.lane+1,1.4)&&can(c.lane+1))go=1;else if(bike&&c.lane>-1&&c.imp>c.pat*1.3+2&&clear(c.lane-1,1.4)&&can(c.lane-1))go=-1;
+        else if(!bike&&c.lane===1&&ld&&ld.o.me&&ld.o.v<c.vc-8&&ld.g<260&&clear(0,1.4)&&can(0))go=-1;      /* 追越車線の自車がずっと遅い（止まっている）：手前から左へよけて先へ */
+        else if(slow&&!(press&&c.hold>1.2&&clear(c.lane-1,1.6)&&can(c.lane-1))){c.imp+=step;
+          if(!bike&&c.lane===1&&ld.o.me&&c.imp>Math.min(c.pat,6)+3&&clear(0,1.4)&&can(0))go=-1;      /* 追越車線をゆっくり走る自車の後ろ：左から先へ */
+          else if(c.imp>(bike?c.pat*0.45:c.pat)){if(clear(c.lane+1,1.4)&&can(c.lane+1))go=1;else if(bike&&c.lane>-1&&c.imp>c.pat*1.3+2&&clear(c.lane-1,1.4)&&can(c.lane-1))go=-1;
             if(go){if(!c.ovt)c.ovh=c.lane;c.ovt=1;c.ovb=bike?2+Math.random()*2.5:1.2+Math.random()*2;}}}
         else{c.imp=Math.max(0,c.imp-step*0.5);
           /* 左へ戻る：追い越しが済んで左が空いているとき。追越車線で自車に追いつかれたら早めに */
-          {const press=c.lane===1&&!c.fast&&LC.on&&Math.abs(LC.x-c.x)<1.4&&c.z>0&&c.z<70&&v>c.v+1,back=c.ovt&&c.lane>c.ovh;if(back||press)
+          {const back=c.ovt&&c.lane>c.ovh&&c.lane>c.home;if(c.ovt&&c.home===1&&c.lane===1)c.ovt=0;if(back||press)
             if((c.hold>(press?1.2:c.t.truck?Math.min(c.kl,6):c.kl))&&clear(c.lane-1,press?1.6:3.2)&&can(c.lane-1))go=-1;}
+          if(!go&&!bike&&c.home===1&&c.lane<1&&c.hold>4&&!(LC.on&&Math.abs(LC.x-3.5)<1.75&&(c.z+c.t.L<0?v<c.vc-4:c.z<(v>c.v-2?90:25)))&&clear(c.lane+1,1.6)&&can(c.lane+1))go=1;
           /* 真後ろに付かれたバイク（バトルに乗らない人）：左へ、だめなら右へよけて道を譲る */
           if(!go&&bike&&c.tgT>2.2){if(c.lane>-1&&can(c.lane-1))go=-1;else if(c.lane<1&&can(c.lane+1))go=1;}}
         if(go){c.lcm=1;c.lcd=go;c.lt=c.lane+go;c.xt=c.lt*3.5+(bike?c.ofs:0);c.x0=c.x;c.blk=go;c.sig=du?0.34-0.05*lv+0.14*Math.random():bt?0.3+0.25*Math.random():bike?0.7+0.7*Math.random():1.1+1.4*Math.random();c.imp=0;c.stk=0;}}}
@@ -4108,15 +4114,18 @@ const scene=(function(){
     }
     const kf=1;kfG=1;                                                            /* 周りの車は自車の速度に関係なく走り続ける */
     const respawn=(c,ahead)=>{
-      let nz=ahead?375+Math.random()*50:-60-Math.random()*80;newCar(c,c.lane0);c.rp=null;
+      let nz=ahead?375+Math.random()*50:-60-Math.random()*80;newCar(c,c.lane0);c.rp=null;if(c.lane0===1&&!ahead&&LC.on&&LC.x>1.75&&v<c.vc-8)c.lane=0;
       /* 入口が前方に見えていれば、ランプから入ってくる車として出す */
       if(ahead&&c.lane===-1&&Math.random()<0.75)for(let cb=Math.floor(pos/CYC)*CYC;cb<=pos+440;cb+=CYC)for(const I of ICS){const zr=cb+I.enN-RL2+6-pos;if(zr>170&&zr<430&&!cars.some(o=>o!==c&&o.rp&&o.rp.I===I&&o.rp.t==='en')){nz=zr;c.rp={I:I,t:'en',mg:0};c.lane=-9;}}
-      if(!c.rp)for(const o of cars)if(o!==c&&o.lane===c.lane&&Math.abs(o.z-nz)<30)nz+=nz<0?-45:45;
+      if(!c.rp){const hit=z=>cars.some(o=>o!==c&&!o.off&&(o.lane===c.lane||(o.lcm&&o.lt===c.lane)||Math.abs(o.x-c.lane*3.5)<2.4)&&z<o.z+o.t.L+26&&z+c.t.L>o.z-26);let k=0;while(hit(nz)&&k++<9)nz+=nz<0?-22:22;
+        if(hit(nz)||nz>436||nz<-166){nz=ahead?-60-Math.random()*40:380+Math.random()*30;k=0;while(hit(nz)&&k++<9)nz+=nz<0?-22:22;}}
       c.z=nz;c.x=c.lane*3.5;c.yl=0;c.wantEx=c.lane===-1&&Math.random()<0.4;
     };
-    const retire=(c,ahead)=>{if(c.spare||c.fast||c.t.bike){c.off=true;c.z=1e6;c.lane=-9;c.rp=null;if(c.fast&&(c.fs<3||c.fs===5))fastT=10+Math.random()*25;}else respawn(c,ahead);};
+    const retire=(c,ahead)=>{if(c.spare||c.fast||c.t.bike){c.off=true;c.z=1e6;c.lane=-9;c.rp=null;if(c.fast&&(c.fs<3||c.fs===5))fastT=10+Math.random()*25;}else if(c.ol&&!ahead&&LC.on&&LC.x>1.75&&v<22){c.off=true;c.z=1e6;c.lane=-9;c.rp=null;c.blk=0;c.lcm=0;}else respawn(c,ahead);};
     /* 追越車線の車：自車が十分速いときだけ、間をあけて前方に現れる */
-    if(fastOn&&v>8&&!cars.some(o=>o.fast&&!o.off&&(o.fs<3||o.fs===5))){fastT-=dt;
+    /* 追越車線の車：設定で切ったら消す。自車が追越車線を 80km/h 未満で走っている（止まっている）あいだは、後ろから来させない（先へ行った車は休ませ、速度が戻ったら 1 台ずつ出す） */
+    {fastT-=dt;const slowMe=LC.on&&LC.x>1.75&&v<22;for(const c of cars)if(c.ol){if(!fastOn){if(!c.off){c.off=true;c.z=1e6;c.lane=-9;c.blk=0;c.lcm=0;c.rp=null;}}else if(c.off&&!slowMe&&fastT<=0){c.off=false;c.lane0=1;respawn(c,v>30||Math.random()<0.5);fastT=1.5+Math.random()*2.5;}}}
+    if(false){fastT-=dt;
       if(fastT<=0){const c=cars.find(o=>o.fast&&o.off);
         if(c&&(v>39||v<33)){newCar(c,1);c.off=false;c.rp=null;c.lane0=1;c.yl=0;c.wantEx=false;
           if(v>39){c.z=425;c.fs=0;c.nd=70+Math.random()*35;}       /* 自車が速い：前方に現れる */
@@ -4125,7 +4134,7 @@ const scene=(function(){
     ME.x=LC.x;ME.v=v;ME.lane=LC.tgt;
     duStep(dt);
     if(mbOn&&!BNS.mb){mbT-=dt;if(mbT<=0){const fr=cars.filter(o=>o.t.bike&&o.off),td=tollD(pos),far=td===null||td>900||td<-350;mbT=4;
-        if(fr.length&&far&&v>16&&LC.on){const back=v<27||Math.random()<0.5;if(mbSpawn(fr[0],back,null)){mbT=14+Math.random()*28;if(fr.length>1&&Math.random()<0.35)mbSpawn(fr[1],back,fr[0]);}}}}
+        if(fr.length&&far&&v>16&&LC.on){const back=v<27||Math.random()<0.5;if(mbSpawn(fr[0],back,null)){mbT=10+Math.random()*20;if(fr.length>1&&Math.random()<0.35)mbSpawn(fr[1],back,fr[0]);}}}}
     vCap=999;
     for(let cb=Math.floor((pos-200)/CYC)*CYC;cb<=pos+460;cb+=CYC)for(const I of ICS){
       const zx=cb+I.ex-pos,ze=cb+I.enN-RL2+6-pos;
