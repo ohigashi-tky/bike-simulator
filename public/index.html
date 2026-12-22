@@ -139,7 +139,7 @@ button,select{font-family:inherit;color:inherit}
 #btnN.btl b{font:800 italic 16px/1 var(--f-display);letter-spacing:.06em;color:var(--amber);white-space:nowrap}
 #btnN.btl small{margin-top:3px;font:700 italic 11px/1 var(--f-display);letter-spacing:.08em;color:var(--chrome)}
 /* 体力バーの台：角を落とした黒いガラス板に、細い金属の縁。上の縁に左（自分＝橙）と右（相手＝鋼色）の差し色 */
-.du-hud{position:relative;isolation:isolate;width:min(97%,560px);box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;align-items:end;column-gap:6px;padding:6px 8px 11px 14px;filter:drop-shadow(0 3px 8px rgba(0,0,0,.5))}
+.du-hud{position:relative;isolation:isolate;width:min(97%,560px);box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;column-gap:6px;padding:6px 14px 11px 14px;filter:drop-shadow(0 3px 8px rgba(0,0,0,.5))}
 .du-hud::before,.du-hud::after{content:"";position:absolute;z-index:-1;clip-path:var(--du-cut)}
 .du-hud::before{inset:0;background:linear-gradient(90deg,#ff6a2a,rgba(255,255,255,.2) 26%,rgba(255,255,255,.34) 50%,rgba(255,255,255,.2) 74%,#aebccb)}
 .du-hud::after{inset:1.5px 1px 1px;background:linear-gradient(180deg,rgba(26,29,34,.93),rgba(9,10,12,.84) 46%,rgba(9,10,12,.74)),repeating-linear-gradient(115deg,rgba(255,255,255,.05) 0 1px,transparent 1px 5px)}
@@ -149,8 +149,13 @@ button,select{font-family:inherit;color:inherit}
 .du-tag b{font:800 italic 15px/1 var(--f-display);letter-spacing:.1em;color:var(--ink);overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .du-p.l .du-tag b{color:#ffc65a}
 .du-p.r .du-tag{gap:5px}
-.du-p.r .du-tag b{font-size:13.5px;letter-spacing:.015em}
-.du-tag em{flex:none;font:800 italic 11px/1 var(--f-display);letter-spacing:.06em;color:#14161a;background:linear-gradient(180deg,#f2f5f8,#aab6c4);padding:2px 6px 2px 5px;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+.du-p.r .du-tag b{font-size:13.5px;letter-spacing:.015em;text-overflow:clip}
+.du-tag em{flex:none;font:800 italic 11px/1 var(--f-display);letter-spacing:.06em;color:#14161a;background:linear-gradient(180deg,#f6f8fa,#c3ccd6 48%,#8e9aa8);padding:2px 7px 2px 6px;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%);text-shadow:0 1px 0 rgba(255,255,255,.35)}
+.du-tag em.rk2{color:#2a1c00;background:linear-gradient(180deg,#fff3bf,#f4c247 46%,#b9801a)}
+.du-tag em.rk0{color:#fff;background:linear-gradient(180deg,#6fb4ff,#2f7fe0 48%,#1a52ad);text-shadow:0 1px 0 rgba(0,0,0,.35)}
+#btnN.btl small.rk2{color:#ffcf5a}
+#btnN.btl small.rk1{color:#dfe5ec}
+#btnN.btl small.rk0{color:#6fb4ff}
 /* バー：斜めに切った枠の中に、10 等分の目盛りつきの中身。減った分は白く残って、少し遅れて追いかける */
 .du-bar{position:relative;height:14px;transform:skewX(-24deg);background:rgba(0,0,0,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),inset 0 2px 3px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.55);overflow:hidden}
 .du-bar i,.du-bar s{position:absolute;top:2px;bottom:2px;width:100%;max-width:calc(100% - 4px)}
@@ -176,8 +181,8 @@ button,select{font-family:inherit;color:inherit}
 .du-mid small{font:700 italic 12px/1 var(--f-display);opacity:.75}
 .du-mid.a{color:#ffb326}
 .du-mid.b{color:#ff6d5c}
-.du-x{pointer-events:auto;position:relative;align-self:center;width:28px;height:28px;padding:0;border:0;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.26);clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);cursor:pointer;touch-action:manipulation}
-.du-x::before,.du-x::after{content:"";position:absolute;left:8px;right:8px;top:13px;height:2px;background:var(--chrome);transform:rotate(45deg)}
+.du-x{pointer-events:auto;position:absolute;right:12px;top:calc(100% + 3px);width:30px;height:24px;padding:0;border:0;background:rgba(12,13,16,.72);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%);cursor:pointer;touch-action:manipulation}
+.du-x::before,.du-x::after{content:"";position:absolute;left:9px;right:9px;top:11px;height:2px;background:var(--chrome);transform:rotate(45deg)}
 .du-x::after{transform:rotate(-45deg)}
 /* カウントダウンと結果 */
 .du-cnt{margin-top:8px;font:800 italic 96px/1 var(--f-display);letter-spacing:.02em;color:#fff;background:linear-gradient(180deg,#fff 30%,#b9c1cc 78%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding:0 .12em;filter:drop-shadow(0 4px 10px rgba(0,0,0,.7)) drop-shadow(0 0 1px rgba(0,0,0,.9))}
@@ -1835,37 +1840,43 @@ const scene=(function(){
       else ok=false;});return ok;}
   /* 気分と、モブバイクの速さ（バトル）。c.vc＝いま出したい速さ */
   /* 自車の性能（最高速 m/s と、出だしの加速 m/s²）。相手の速さの物差し */
-  const PF={vm:79,a0:8.6},DPS=[26,34,42,52,64];
-  /* 相手の速さ：Lv.1〜5 は車種の格（1＝400cc スポーツ／2＝ミドルのネイキッド／3＝ミドル SS／4＝リッターネイキッド／5＝リッター SS）。自車の車種には合わせない。
-     vm＝最高速 m/s、a＝速さ 2m/s きざみの加速 m/s²（全開・変速のロス込み）。画面側が各車の諸元から計算して渡す（duel.rv）。下はその控え */
-  const RV=[null,{vm:52.27,a:[3.88,6.02,8.16,8.16,8.08,8,7.7,6.98,6.14,4.29,3.81,4.55,4.1,2.98,2.7,3.05,2.66,1.99,1.76,1.88,1.34,1.1,1.09,0.79,0.49,0.25,0.07,0]},{vm:56.53,a:[4.55,5.72,6.9,6.9,6.9,7.37,8.27,8.7,8.7,8.27,5.57,4.83,6.16,5.58,3.9,3.53,4.22,3.77,2.7,2.35,2.68,2.35,1.93,1.35,1.1,1.03,0.65,0.29,0.07,0]},{vm:70.24,a:[4.12,5.77,7.41,7.41,7.41,7.41,7.34,7.27,7.8,8.71,8.99,8.99,8.99,8.89,8.44,7.45,6.96,6.84,6.32,5.65,5.08,4.88,4.62,3.95,3.72,3.62,3.17,2.69,2.45,2.27,1.84,1.56,1.36,0.97,0.53,0.15,0]},{vm:67.57,a:[5.06,6.45,7.84,7.84,7.84,7.77,7.69,7.69,7.62,7.94,8.42,8.51,8.51,8.42,8.33,8.17,8,7.12,6.46,6.46,5.98,5.1,4.57,4.5,4.13,3.41,2.94,2.8,2.23,1.79,1.55,1.07,0.65,0.26,0]},{vm:82.65,a:[4.76,6.38,8,7.92,7.92,7.92,7.84,7.84,7.84,7.77,7.85,8.44,8.89,8.89,8.79,8.7,8.6,8.51,8.42,8.09,8,8.08,7.92,7.84,7.7,6.8,6.2,6.2,5.93,5.72,5.01,4.37,4.28,4.07,3.42,2.87,2.71,2.44,1.84,1.36,1.17,0.52,0]}];
-  function rvA(lv,v){const R=RV[lv];if(v>=R.vm)return 0;const i=v/2,k=Math.max(0,Math.min(R.a.length-2,i|0));return Math.max(0,R.a[k]+(R.a[k+1]-R.a[k])*clamp(i-k,0,1));}
+  const PF={vm:79,a0:8.6};
+  /* 相手の車の性能：車種ごと（k＝見た目 0 フルカウル／1 ネイキッド、vm＝最高速 m/s、a＝速さ 2m/s きざみの加速 m/s²。全開・変速のロス込み）。
+     画面側が各車の諸元から計算して渡す（duel.rv）。下はその控え。POOL＝いま出てくる車種（s＝自車と同じ格、u＝ひとつ上の格。画面側が自車の車種に合わせて渡す） */
+  const RVT={'ninja400':{k:0,vm:52.27,a:[3.85,5.92,8.08,8.16,8.16,8.08,7.64,6.92,6.26,4.39,3.82,4.56,4.07,2.96,2.67,3.08,2.68,1.98,1.77,1.86,1.33,1.11,1.1,0.78,0.48,0.24,0.07,0]},'cbr400r':{k:0,vm:51.55,a:[3.6,5.72,7.92,7.92,7.77,7.69,7.24,6.21,3.75,1.8,1.75,1.75,1.74,1.72,1.68,1.64,1.59,1.52,1.43,1.33,1.21,1.05,0.88,0.68,0.44,0.16,0]},'yzf-r3':{k:0,vm:50.13,a:[3.45,5.57,7.77,7.77,7.77,7.37,6.62,5.95,3.93,2.22,2.13,2.12,2.12,2.12,2.07,2.02,1.94,1.85,1.71,1.5,1.27,0.99,0.64,0.44,0.26,0.05,0]},'mt07':{k:1,vm:56.57,a:[4.49,5.7,6.96,6.96,6.84,7.39,8.35,8.7,8.6,8.18,5.57,4.88,6.21,5.58,3.9,3.5,4.22,3.77,2.69,2.35,2.68,2.34,1.93,1.3,0.97,0.93,0.67,0.37,0.11,0]},'z900':{k:1,vm:64.16,a:[4.94,6.24,7.48,7.41,7.41,7.41,7.48,8.12,8.7,8.7,8.6,8.51,6.2,6.02,7.86,7.41,5.29,4.12,4.91,4.71,4.47,4.28,3.97,3.57,2.41,1.72,1.85,1.62,1.35,1.06,0.74,0.36,0.08,0]},'cb750-hornet':{k:1,vm:58.41,a:[4.55,5.72,6.96,6.96,6.9,7.22,8.22,8.7,8.6,8.6,7.96,7.34,7.15,6.79,5.84,5.1,4.94,4.71,4.12,3.5,3.22,2.98,2.68,2.13,1.69,1.47,1.18,0.8,0.36,0.08,0]},'gsx-8s':{k:1,vm:56.92,a:[4.65,5.9,7.14,7.14,7.08,7.35,8.19,8.7,8.7,8.43,7.72,6.76,6.2,5.78,5.17,4.62,4.28,4.01,3.54,3.03,2.72,2.5,2.09,1.7,1.42,1.12,0.76,0.46,0.16,0]},'gsx-s1000':{k:1,vm:67.63,a:[5.06,6.45,7.84,7.84,7.84,7.77,7.69,7.62,7.62,8.01,8.42,8.51,8.51,8.42,8.33,8.17,8,7.12,6.46,6.46,6.07,5.14,4.55,4.53,4.15,3.42,2.92,2.79,2.23,1.8,1.55,1.07,0.66,0.26,0]},'cbr1000rr-r':{k:0,vm:82.97,a:[4.76,6.38,8,7.92,7.92,7.92,7.84,7.84,7.84,7.77,7.93,8.63,8.99,8.79,8.79,8.7,8.6,8.51,8.42,8.34,7.93,7.85,7.92,7.77,7.69,7.07,6.35,6.16,5.97,5.72,5,4.44,4.31,4.03,3.39,2.85,2.68,2.43,1.88,1.38,1.17,0.52,0]},'s1000rr':{k:0,vm:83.28,a:[4.94,6.39,7.84,7.84,7.84,7.84,7.84,7.77,7.69,7.62,8.32,9.09,8.99,8.89,8.79,8.7,8.6,8.51,8.51,8.18,8,8.08,8,7.92,7.2,6.67,6.56,6.3,6.02,5.68,4.91,4.37,4.33,4.01,3.37,2.94,2.82,2.31,1.93,1.72,1.34,0.56,0]},'speed-triple-rs':{k:1,vm:63.81,a:[5.06,6.38,7.69,7.69,7.69,7.69,7.62,7.55,7.7,8.27,8.7,8.7,8.6,8.42,8.33,7.87,7.7,7.92,7.25,7.11,7.48,7.28,6.35,5.68,5.64,5.24,4.37,3.85,3.45,2.97,2.82,1.47,0.15,0]},'ninja-h2':{k:0,vm:82.72,a:[5,6.5,8.08,8.08,8.08,8.08,8,8,7.92,7.84,8.18,8.8,8.99,8.89,8.89,8.79,8.7,8.7,8.19,8.1,8.34,8.25,8.17,7.85,7.24,7.03,6.97,6.36,5.77,5.15,4.94,4.78,4.29,3.68,3.33,3.21,2.8,2.28,1.98,1.75,1.36,0.59,0]},'ninja-h2r':{k:0,vm:105.92,a:[5.13,6.73,8.25,8.25,8.33,8.33,8.25,8.16,8.25,8.17,8.08,8.16,8.25,8.82,9.2,9.09,9.09,8.99,8.89,8.89,8.61,8.51,8.6,8.51,8.51,8.03,7.86,8.16,8.08,7.92,7.2,6.61,6.67,6.67,6.61,6.56,6.45,6.25,5.49,4.88,4.79,4.65,3.95,3.31,3.26,3.08,2.91,2.73,2.51,2.24,2,1.16,0.36,0.14,0]}},POOL={s:['cbr1000rr-r','s1000rr','speed-triple-rs'],u:'ninja-h2'};
+  const rvOf=c=>RVT[c.rm]||RVT[POOL.u],mbPick=()=>Math.random()<0.22?POOL.u:POOL.s[(Math.random()*POOL.s.length)|0];
+  function rvA(c,v){const R=rvOf(c);if(v>=R.vm)return 0;const i=v/2,k=Math.max(0,Math.min(R.a.length-2,i|0));return Math.max(0,R.a[k]+(R.a[k+1]-R.a[k])*clamp(i-k,0,1));}
+  /* 乗り手の腕前（c.rk）：0 AMA／1 SEMI-PRO／2 PRO。上ほど、最高速まで引っ張り・加速を使い切り・車の間を速いまま抜け・先を読んで早く動く */
+  const DKV=[0.92,0.965,1],DKA=[0.86,0.94,1],DKD=[42,50,58],DKH=[8,8,8],DKR=[4,5.5,7],DKP=[1.0,0.78,0.6],DKS=[[0.26,0.2],[0.15,0.12],[0.08,0.07]],DKG=[0.66,0.84,1],DKB=[6,7.5,9],DKT=[0.5,0.4,0.3];
+  /* 一騎打ちの相手の横の動き：走る位置は 5 つ（s＝−2…2。偶数＝3 車線の中央、奇数＝車線の境目）。半車線ずつ、なめらかな S 字で移る */
+  function duMove(c,s,pT){const x=s*1.75;c.ps=[c.lane,c.spl||0];c.lcd=x>c.x?1:-1;c.px0=c.x;c.pt=0;c.pT=pT*clamp(Math.abs(x-c.x)/1.75,0.6,1.6);c.xt=x;c.lcm=2;c.hs=1;c.stk=0;c.sgN=0;c.blk=0;c.hold=0;
+    if(s&1){c.lane=(s-1)/2;c.spl=1.75;}else{c.lane=s/2;c.spl=0;}}
   /* バトル中に当たったとき（車への追突・バイクへの追突・横から寄せて当たる）：自分の体力が減る。BMP は画面側への合図（n が増える。v＝落とす先の速さ、dv＝速度差、k＝種類） */
   const BMP={n:0,v:999,dv:0,k:0};
   function duHit(k,dv,vto){if(DU.st!==1||DU.ph!==2||DU.hc>0)return false;const d=k===0?clamp(8+0.3*dv,8,20):k===1?clamp(4+0.3*dv,4,10):3;
     DU.hp[0]=Math.max(0,DU.hp[0]-d);DU.hn++;DU.hd=d;DU.hk=k;DU.hc=k===2?1.2:0.9;BMP.n++;BMP.v=vto;BMP.dv=dv;BMP.k=k;return true;}
   /* 一騎打ちの相手が出す速さ：道が空いていれば自分の最高速まで。近くに車がいるあいだは「その車より どれだけ速く抜くか」に腕前ごとの上限がある（うまい人ほど速いまま抜ける）。
      大きく離されたら少し無理をし、大きく離したら少し緩める */
-  function duV(c,vmax,lv){const z=c.z;let vt=vmax;const dl=DPS[lv-1]*(z<-60?1.25:z>100?0.8:1),win=2*c.v+20;
+  function duV(c,vmax,rk){const z=c.z;let vt=vmax;const dl=DKD[rk]*(z<-60?1.25:z>100?0.8:1),win=2*c.v+20;
     mbEach(o=>{if(o===c||o.me)return;const dz=o.z-c.z;if(dz>-2&&dz<win&&Math.abs(o.x-c.x)<5.3)vt=Math.min(vt,o.v+dl);});return vt;}
   /* st：0 なし／1 対戦中／2 勝ち／3 負け／4 引き分け（中断）。hp：[自分, 相手]。gap：相手が前なら＋（m） */
   /* ph：0 位置合わせ（並んで 100km/h にそろえる）／1 カウントダウン（3 秒）／2 勝負。tg：GO の時刻 */
-  const DU={c:null,st:0,hp:[100,100],t:0,gap:0,rt:0,cd:0,lv:0,k:0,p:0,ph:0,tg:1e9,al:0,hn:0,hd:0,hk:0,hc:0},DUV0=27.78,DUG0=2.2;      /* DUG0：始めるときの差（相手が前。車体 1 台ぶん） */
+  const DU={c:null,st:0,hp:[100,100],t:0,gap:0,rt:0,cd:0,lv:0,k:0,p:0,ph:0,tg:1e9,al:0,hn:0,hd:0,hk:0,hc:0,m:'',rk:0},DUV0=27.78,DUG0=6.3;      /* DUG0：始めるときの差（相手が前。車体 3 台ぶん） */
   function duCand(){if(DU.st===1||DU.cd>0||!LC.on||LC.v<16)return null;const td=tollD(pos);if(td!==null&&td>-300&&td<900)return null;
     let b=null,bd=50;for(const c of cars)if(c.t.bike&&!c.off&&c.lane!==-9&&!c.rp&&!c.dbg){const d=Math.abs(c.z+c.t.L/2+0.2);if(d<bd){bd=d;b=c;}}return b;}
-  function duStart(){const c=duCand();if(!c)return false;DU.c=c;DU.st=1;DU.hp=[100,100];DU.hn=0;DU.hc=0;DU.t=0;DU.rt=0;DU.ph=0;DU.tg=1e9;DU.al=0;DU.lv=c.lv||3;DU.k=c.t.kind;DU.p=c.pal;DU.gap=c.z+c.t.L/2+0.2;c.bt=2;c.btT=0;c.spl=0;c.ovt=0;c.tgT=0;return true;}
-  function duEnd(st){const c=DU.c;DU.st=st;DU.rt=3.6;DU.cd=7;DU.c=null;if(c){c.bt=0;c.spl=0;c.cool=40;c.prv=0;c.md=0;c.mt=10;c.vd0=st===2?clamp(c.vd0,27.5,32):clamp(c.vd0+3,30,38);}}
+  function duStart(){const c=duCand();if(!c)return false;DU.c=c;DU.st=1;DU.hp=[100,100];DU.hn=0;DU.hc=0;DU.t=0;DU.rt=0;DU.ph=0;DU.tg=1e9;DU.al=0;DU.lv=c.lv||3;DU.m=c.rm;DU.rk=c.rk|0;DU.k=c.t.kind;DU.p=c.pal;DU.gap=c.z+c.t.L/2+0.2;c.bt=2;c.btT=0;c.spl=0;c.ovt=0;c.tgT=0;return true;}
+  function duEnd(st){const c=DU.c;DU.st=st;DU.rt=3.6;DU.cd=7;DU.c=null;if(c){c.bt=0;c.spl=0;c.hs=0;c.cool=40;c.prv=0;c.md=0;c.mt=10;c.vd0=st===2?clamp(c.vd0,27.5,32):clamp(c.vd0+3,30,38);}}
   function duStep(dt){if(DU.cd>0)DU.cd-=dt;if(DU.hc>0)DU.hc-=dt;if(DU.st>1){DU.rt-=dt;if(DU.rt<=0)DU.st=0;return;}if(DU.st!==1)return;const c=DU.c;
     if(!c||c.off||c.lane===-9||c.bt!==2){duEnd(4);return;}
     DU.t+=dt;const g=c.z+c.t.L/2+0.2,a=Math.abs(g);DU.gap=g;
     /* 公平に始める：まず横に並んで 100km/h にそろうのを待つ（そろわなくても 10 秒で打ち切り）→ 3 秒のカウントダウン → GO。体力が減るのは GO から */
-    if(DU.ph===0){const ok=Math.abs(LC.v-DUV0)<1.7&&Math.abs(c.v-LC.v)<1.7&&Math.abs(g-DUG0)<1.1&&Math.abs(c.x-LC.x)>2.3&&!c.lcm;DU.al=ok?DU.al+dt:0;if(DU.al>0.45||DU.t>10){DU.ph=1;DU.tg=DU.t+3;}}
+    if(DU.ph===0){const ok=Math.abs(LC.v-DUV0)<1.7&&Math.abs(c.v-LC.v)<1.7&&Math.abs(g-DUG0)<1.3&&Math.abs(c.x-LC.x)>2.3&&!c.lcm;DU.al=ok?DU.al+dt:0;if(DU.al>0.45||DU.t>10){DU.ph=1;DU.tg=DU.t+3;}}
     else if(DU.ph===1&&DU.t>=DU.tg)DU.ph=2;
-    if(DU.ph===2&&a>4){const d=(0.6+0.03*Math.min(a,100))*dt;if(g>0)DU.hp[0]=Math.max(0,DU.hp[0]-d);else DU.hp[1]=Math.max(0,DU.hp[1]-d);}
+    if(DU.ph===2&&(g>DUG0+4||g<-4)){const d=(0.6+0.03*Math.min(g>0?g-DUG0:a,100))*dt;if(g>0)DU.hp[0]=Math.max(0,DU.hp[0]-d);else DU.hp[1]=Math.max(0,DU.hp[1]-d);}
     if(DU.hp[0]<=0)duEnd(3);else if(DU.hp[1]<=0)duEnd(2);else if(DU.t-DU.tg>240)duEnd(DU.hp[0]>DU.hp[1]?2:DU.hp[0]<DU.hp[1]?3:4);
     else{const td=tollD(pos);if(!LC.on||(td!==null&&td>-120&&td<320))duEnd(4);}}      /* 料金所の手前・折り返しでは中断 */
   function mbMood(c,dt){const v=LC.v;
-    if(c.t.bike){const dz=c.z+c.t.L/2,lv=clamp((c.lv||3)|0,1,5),vmax=c.bt?RV[lv].vm:(c.t.kind===0?79:67)*c.sk,td=tollD(pos+c.z),nt=td!==null&&td>-300&&td<750;
+    if(c.t.bike){const dz=c.z+c.t.L/2,rk=clamp(c.rk|0,0,2),lv=[2,4,5][rk],vmax=c.bt?rvOf(c).vm*DKV[rk]:(c.t.kind===0?79:67)*c.sk,td=tollD(pos+c.z),nt=td!==null&&td>-300&&td<750;
       if(!c.bt){
         /* きっかけ：近くで自車が自分よりはっきり速く走っている（追い抜いていく・加速して離れていく）。挑発に乗らない人もいる */
         const tg=LC.on&&c.z>0&&c.z<16&&Math.abs(c.x-LC.x)<1.0&&v>27&&v>c.v-0.5;c.tgT=tg?(c.tgT||0)+dt:Math.max(0,(c.tgT||0)-dt*2);      /* 真後ろに付かれている時間 */
@@ -1874,8 +1885,8 @@ const scene=(function(){
         const vt=c.vd0+c.md+(c.ovt?c.ovb:0),d=vt-c.vc;c.vc+=clamp(d,-1.6*dt,(c.ovt?1.4:0.5)*dt);
       }else{
         /* バトル：後ろにいれば追いつこうとし、並べば前へ出ようとし、前に出たら少し先で待つ（離れすぎない） */
-        c.btT+=dt;const zr=c.z,ah=zr>3,fm=c.bt===2&&DU.c===c&&DU.ph<2,vt=fm?clamp(v-(c.z+c.t.L/2+0.2-DUG0)*0.55,14,48):c.bt===2?duV(c,vmax,lv):clamp(zr+c.t.L<-2?v+5+6*c.agg:ah?(zr<55?v+1.5+2.5*c.agg:zr<95?v:v-2.5):v+2+3*c.agg,25,vmax);
-        const acc=fm?7:Math.max(0.05,rvA(lv,c.vc)),d=vt-c.vc;c.vc+=clamp(d,-(fm?7:5.5)*dt,acc*dt);
+        c.btT+=dt;const zr=c.z,ah=zr>3,fm=c.bt===2&&DU.c===c&&DU.ph<2,vt=fm?clamp(v-(c.z+c.t.L/2+0.2-DUG0)*0.55,14,48):c.bt===2?duV(c,vmax,rk):clamp(zr+c.t.L<-2?v+5+6*c.agg:ah?(zr<55?v+1.5+2.5*c.agg:zr<95?v:v-2.5):v+2+3*c.agg,25,vmax);
+        const acc=fm?7:Math.max(0.05,rvA(c,c.vc)*DKA[rk]),d=vt-c.vc;c.vc+=clamp(d,-(fm?7:5.5)*dt,acc*dt);
         if(v<30.5)c.slowT+=dt;else c.slowT=Math.max(0,c.slowT-dt*0.5);
         if(c.bt===1&&(c.slowT>4||dz>270||dz<-850||c.btT>240)){c.bt=0;c.cool=18+Math.random()*20;c.prv=0;c.vd0=clamp(c.vd0,27.5,36);c.md=0;c.mt=10;}
       }
@@ -1885,15 +1896,30 @@ const scene=(function(){
       const o1=!c.t.truck&&(c.lane===1||(c.lcm===1&&c.lt===1)),vt=Math.min(Math.max(c.vd0+c.md+(c.ovt?c.ovb:0),o1?31.5:0),c.t.truck?25:99),d=vt-c.vc;c.vc+=clamp(d,-0.4*dt,(o1?1.5:c.ovt?0.8:0.3)*dt);}
   }
   /* 車間と車線（毎コマ、1 台ずつ） */
-  function mbDrive(c,dt){const v=LC.v,bike=!!c.t.bike,bt=bike&&c.bt>0,du=bike&&c.bt===2,fm=du&&DU.c===c&&DU.ph<2,lv=clamp((c.lv||3)|0,1,5),ag=du?0.6+0.08*lv:bt?0.55+0.4*c.agg:bike?0.3:0,sC=pos+c.z;
+  function mbDrive(c,dt){const v=LC.v,bike=!!c.t.bike,bt=bike&&c.bt>0,du=bike&&c.bt===2,fm=du&&DU.c===c&&DU.ph<2,rk=clamp(c.rk|0,0,2),lv=[2,4,5][rk],dr=du&&!fm,ag=du?DKG[rk]:bt?0.55+0.4*c.agg:bike?0.3:0,sC=pos+c.z;
     /* 車間 */
-    {const ld=mbLead(c,c.x);if(ld){const o=ld.o,T=bt?0.38:bike?0.85:(c.hw||1.3),g0=(bike?2.4:3.5)+T*c.v,b=bt?6.5:bike?3.6:c.t.truck?1.6:2.3,g=ld.g;
+    {let ld=mbLead(c,c.x);if(dr&&c.lcm===2&&c.hs&&ld){const lt=mbLead(c,c.xt);if(!lt||lt.o!==ld.o){const cl=c.v-ld.o.v;if(cl<=0||ld.g/cl>(1-c.pt)*c.pT+0.2)ld=lt;}}
+      if(ld){const o=ld.o,T=dr?DKT[rk]:bt?0.38:bike?0.85:(c.hw||1.3),g0=(bike?2.4:3.5)+T*c.v,b=dr?DKB[rk]:bt?6.5:bike?3.6:c.t.truck?1.6:2.3,g=ld.g;
         /* 取りたい車間より広ければ、そこまでに無理なく落とせる速さ。狭ければ、前の車より少しだけ遅くして、ゆっくり間を空ける（割り込まれても急ブレーキは踏まない）。
            ただし、ぶつからないための最小の間（2m＋0.25 秒ぶん）を割りそうなら強く落とす */
         const gm=2+0.25*c.v,vs=g>gm?Math.sqrt(o.v*o.v+14*(g-gm)):Math.max(0,o.v-Math.min(5,2.5*(gm-g))),vf=Math.min(vs,g>=g0?Math.sqrt(o.v*o.v+2*b*(g-g0)):Math.max(0,o.v-(bike?0.22:0.12)*(g0-g)));if(vf<c.v)c.v=vf;c.ld=ld;}else c.ld=null;}
     if(c.xv===undefined){c.xv=0;c.lcm=0;c.imp=0;c.hold=0;c.lcw=Math.random();}
     const plain=mbPlain(c),td=tollD(sC),nt=td!==null&&td>-260&&td<430;
-    if(plain&&!c.lcm&&!nt&&!c.spl){c.lcw-=dt;c.hold+=dt;
+    if(dr&&plain&&!nt){c.lcw-=dt;
+      if(c.lcw<=0&&(c.lcm!==2||c.pt>=1)){c.lcw=DKS[rk][0]+DKS[rk][1]*Math.random();
+        const cur=c.lane*2+(c.spl>0?1:c.spl<0?-1:0),vw=Math.max(c.vc,c.v),Th=DKH[rk],pT=DKP[rk],
+          ev=s=>{const l=mbLead(c,s*1.75);if(!l)return [99,vw];if(l.g<=0)return [0,l.o.v];const cl=vw-l.o.v;return [cl>0.5?l.g/cl:99,l.o.v];},
+          /* その位置の良さ＝この先 Th 秒で進める距離（前の車に追いつくまでは出したい速さ、そのあとは前の車の速さ）を、秒に直したもの。車線の中央を少しだけ優先 */
+          sc=s=>{const e=ev(s),t=Math.min(Th,e[0]);return t+Math.min(1,e[1]/vw)*(Th-t)+(s&1?0:0.15);},
+          ok=s=>s>=-2&&s<=2&&!(s===-2&&icAt(sC))&&mbFree(c,s*1.75,ag),l0=mbLead(c,cur*1.75),s0=sc(cur);
+        /* いまの位置のままだと、移る時間＋0.6 秒のうちにブレーキが要る → 動く */
+        const need=l0&&vw-l0.o.v>0.5&&l0.g<2.4+DKT[rk]*c.v+Math.max(0,vw*vw-l0.o.v*l0.o.v)/(2*DKB[rk])+vw*(pT+0.6);let best=cur,bs=-1;
+        if(need){bs=s0+0.4;for(const d of(Math.random()<0.5?[1,-1]:[-1,1])){const t=cur+d;if(t<-2||t>2)continue;let q=sc(t);
+            if(t&1){const f=cur+2*d;q+=0.1*(f>=-2&&f<=2?Math.min(Th,ev(f)[0]):0);}      /* 境目へ出るなら、その先の車線が空いている側 */
+            if(q>bs&&ok(t)){bs=q;best=t;}}}
+        else if(cur&1){/* 境目を走っている：どちらかの車線の先が空いたら、そこへ戻る */for(const d of(Math.random()<0.5?[1,-1]:[-1,1])){const t=cur+d,q=ev(t)[0];if(q>=DKR[rk]&&q>bs&&ok(t)){bs=q;best=t;}}}
+        if(best!==cur)duMove(c,best,pT);}}
+    if(plain&&!c.lcm&&!nt&&!c.spl&&!dr){c.lcw-=dt;c.hold+=dt;
       if(c.lcw<=0){const step=du?0.16+0.2*Math.random():0.35+0.4*Math.random();c.lcw=step;const ld=c.ld,vw=c.vc,slow=ld&&ld.o.v<vw-(bt?0.8:1.5)&&ld.g<(du?Math.max(0,c.v*c.v-ld.o.v*ld.o.v)/13+(0.9+0.15*lv)*c.v+25:(bt?1.3:2.3)*c.v+(bt?10:14));let go=0;
         const lead2=ln=>mbLead(c,ln*3.5+(bike?c.ofs:0)),clear=(ln,k)=>{const l=lead2(ln);return !l||l.o.v>=vw-0.8||l.g>k*c.v+12+Math.max(0,c.v*c.v-l.o.v*l.o.v)/5;},rearOK=ln=>{if(bike||ln!==1||c.lane===1)return true;for(const o of cars)if(o!==c&&!o.off&&o.lane===1&&o.z+o.t.L<c.z){const dv=o.v-c.v;if(dv>1&&c.z-(o.z+o.t.L)<10+dv*4.5)return false;}return true;},can=ln=>ln>=-1&&ln<=1&&!(ln===-1&&icAt(sC))&&!(ln===1&&c.t.truck)&&mbFree(c,ln*3.5+(bike?c.ofs:0),ag)&&rearOK(ln);
         const press=c.lane===1&&!c.fast&&LC.on&&Math.abs(LC.x-c.x)<1.4&&c.z>0&&c.z<70&&v>c.v+1;
@@ -1928,16 +1954,17 @@ const scene=(function(){
       /* 自車と前後に重なっているあいだは、自車へ横から寄せない */
       if(LC.on&&c.z<1.1&&c.z+c.t.L>-1.5){const m=c.t.w/2+0.55;if(c.x>=LC.x&&nx<LC.x+m){nx=Math.max(nx,Math.min(c.x,LC.x+m));c.xv=Math.max(0,c.xv);c.stk=(c.stk||0)+dt;}else if(c.x<LC.x&&nx>LC.x-m){nx=Math.min(nx,Math.max(c.x,LC.x-m));c.xv=Math.min(0,c.xv);c.stk=(c.stk||0)+dt;}}
       c.x=nx;if(bike)c.la=ax;
-      if(c.lcm===2){if(c.stk>1.0){/* ふさがれたら、やめて元の車線へ戻る */c.lt=c.lane-c.lcd;c.lane=c.lt;c.xt=c.lt*3.5+(bike?c.ofs:0);c.lcd=-c.lcd;c.blk=c.lcd;c.px0=c.x;c.pt=0;c.pT=2.2;c.stk=-9;}
+      if(c.lcm===2){if(c.stk>1.0&&c.hs&&c.ps){c.lane=c.ps[0];c.spl=c.ps[1];c.xt=c.lane*3.5+c.spl;c.lcd=-c.lcd;c.px0=c.x;c.pt=0;c.pT=0.8;c.stk=-9;}
+        else if(c.stk>1.0){/* ふさがれたら、やめて元の車線へ戻る */c.lt=c.lane-c.lcd;c.lane=c.lt;c.xt=c.lt*3.5+(bike?c.ofs:0);c.lcd=-c.lcd;c.blk=c.lcd;c.px0=c.x;c.pt=0;c.pT=2.2;c.stk=-9;}
         if(c.pt>=1&&Math.abs(c.xt-c.x)<0.06&&Math.abs(c.xv)<0.1){c.lcm=0;c.blk=0;c.hold=0;if(!bike){c.x=c.xt;c.xt=undefined;c.xv=0;}}}}
     if(bike){/* 車線の中での位置を、ときどき少し変える。傾きは横の加速から */
-      if(c.spl){/* 境目を走っているあいだ：自分の車線の前が空いたら戻る */c.splT+=dt;const l0=mbLead(c,c.lane*3.5);const lb=c.splT>0.6?mbLead(c,c.lane*3.5+c.spl):null;if(!du||nt||c.splT>22||(c.splT>1.0&&(!l0||l0.g>1.2*c.v+22))||(lb&&!lb.o.me&&lb.g<0.9*c.v+18&&lb.o.v<c.v-2)){c.spl=0;c.lcw=0;}}
-      if(!c.lcm){c.oT-=dt;if(c.oT<=0){c.ofs=(Math.random()*2-1)*0.55;c.oT=6+Math.random()*14;}if(!nt)c.xt=c.lane*3.5+(c.spl||c.ofs);else c.xt=c.lane*3.5;}
+      if(c.spl&&(!dr||nt)&&c.lcm!==2){c.spl=0;c.lcw=0;}      /* 境目を走るのは勝負のあいだだけ（料金所の手前・勝負のあとは車線へ戻る） */
+      if(!c.lcm){c.oT-=dt;if(c.oT<=0){c.ofs=(Math.random()*2-1)*0.55;c.oT=6+Math.random()*14;}if(!nt)c.xt=c.lane*3.5+(c.spl||(dr?0:c.ofs));else c.xt=c.lane*3.5;}
       const tr=clamp(Math.atan((c.la||0)/9.81)*1.15,-0.42,0.42);c.rl+=(tr-c.rl)*(1-Math.exp(-dt/0.14));if(c.lcm!==1)c.hdT=0;c.hd+=((c.hdT||0)-c.hd)*(1-Math.exp(-dt/0.13));}
   }
   /* モブバイクを出す：前方（ゆっくりめ。自車が追いつく）か、後方（速め。自車を抜いていく）。ときどき 2 台連れ */
-  function mbSpawn(c,back,ldr){const v=LC.v,kd=ldr?(Math.random()<0.6?ldr.t.kind:1-ldr.t.kind):Math.random()<0.55?0:1;c.t=BT[kd];c.pal=(Math.random()*5)|0;if(ldr&&c.pal===ldr.pal&&kd===ldr.t.kind)c.pal=(c.pal+1+((Math.random()*3)|0))%5;c.col=MBCOL[kd][c.pal];
-    {const r=Math.random();c.lv=c.t.kind===0?(r<0.3?1:r<0.72?3:5):(r<0.55?2:4);}c.spl=0;c.splT=0;c.off=false;c.rp=null;c.fast=false;c.spare=false;c.wantEx=false;c.yl=0;c.blk=0;c.bt=0;c.prv=0;c.cool=ldr?6:0;c.agg=Math.random();c.sk=0.8+0.2*Math.random();c.tk=0;c.rl=0;c.hd=0;c.hdT=0;c.brk=0;c.la=0;c.xv=0;c.lcm=0;c.imp=0;c.hold=0;c.lcw=Math.random();c.stk=0;
+  function mbSpawn(c,back,ldr){const v=LC.v,rm=mbPick(),kd=RVT[rm].k;c.rm=rm;c.rk=(Math.random()*3)|0;c.t=BT[kd];c.pal=(Math.random()*5)|0;if(ldr&&c.pal===ldr.pal&&kd===ldr.t.kind)c.pal=(c.pal+1+((Math.random()*3)|0))%5;c.col=MBCOL[kd][c.pal];
+    c.lv=[2,4,5][c.rk];c.hs=0;c.spl=0;c.splT=0;c.off=false;c.rp=null;c.fast=false;c.spare=false;c.wantEx=false;c.yl=0;c.blk=0;c.bt=0;c.prv=0;c.cool=ldr?6:0;c.agg=Math.random();c.sk=0.8+0.2*Math.random();c.tk=0;c.rl=0;c.hd=0;c.hdT=0;c.brk=0;c.la=0;c.xv=0;c.lcm=0;c.imp=0;c.hold=0;c.lcw=Math.random();c.stk=0;
     c.pat=1.5+Math.random()*3;c.kl=Math.random()<0.6?3+Math.random()*6:1e9;c.ofs=(Math.random()*2-1)*0.5;c.oT=5+Math.random()*10;c.md=0;c.mt=8+Math.random()*20;c.va=undefined;
     if(ldr){c.vd0=ldr.vd0+Math.random()*0.8-0.2;c.lane=ldr.lane;c.z=ldr.z-(26+Math.random()*16);c.agg=Math.min(c.agg,ldr.agg+0.25);}
     else if(back){c.vd0=clamp(Math.max(v+4+Math.random()*6,29+Math.random()*6),28,41);c.z=-166;const my=clamp(Math.round(LC.x/3.5),-1,1);c.lane=my<1?my+1:(Math.random()<0.5?1:0);}
@@ -6244,7 +6271,7 @@ U.uHl.value=o.ign?NL:0;U.uNl.value=NL;
     gfxApply();return gfxWant;
   }
   function setFast(on){fastOn=!!on;if(!fastOn)for(const c of cars)if(c.fast&&!c.off&&(c.fs<3||c.fs===5)){c.off=true;c.z=1e6;c.lane=-9;c.blk=0;}}
-  return {route:RTAPI,draw:draw,sync:()=>{if(G3)G3.sync();},g3info:()=>G3?G3.info():null,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setLvl:n=>{QL=n<0?0:n>3?3:n|0;eco=QL<3;lite=QL<1;W=H=2;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead,crashN:LC.crashN,crashV:LC.crashV,bumpN:BMP.n,bumpV:BMP.v,bumpDv:BMP.dv,bumpK:BMP.k}),lane:lcReq,steer:lcSteer,lcSet:lcSet,lcInfo:()=>({on:LC.on,lane:LC.tgt,x:LC.x,moving:Math.abs(LC.vx)>0.05,inv:LC.inv,fl:LC.fl,lim:LC.lim,vx:LC.vx}),lcCars:()=>cars.filter(c=>!c.off&&c.lane!==-9).map(c=>[+c.z.toFixed(2),+c.x.toFixed(2),+c.v.toFixed(2),c.t.L]),mbInfo:()=>({n:mbN,t:mbT,list:cars.filter(c=>!c.off&&(c.lane!==-9||c.rp)).map(c=>({b:c.t.bike?1:0,k:c.t.bike?c.t.kind:c.t.truck?9:8,z:+c.z.toFixed(2),x:+c.x.toFixed(2),v:+c.v.toFixed(2),vc:+c.vc.toFixed(2),L:c.t.L,w:c.t.w,ln:c.lane,lcm:c.lcm||0,bt:c.bt||0,tk:+(c.tk||0).toFixed(2),rl:+(c.rl||0).toFixed(3),rp:c.rp?1:0,fs:c.fast?c.fs:-1,agg:+(c.agg||0).toFixed(2)}))}),duel:{cand:()=>{const c=duCand();return c?{z:c.z+c.t.L/2+0.2,k:c.t.kind,p:c.pal,lv:c.lv||3}:null;},start:duStart,stop:()=>{if(DU.st===1)duEnd(4);},prof:o=>{if(o&&o.vm>20){PF.vm=o.vm;PF.a0=clamp(o.a0||8,3,14);}return {vm:PF.vm,a0:PF.a0};},rv:(lv,o)=>{if(RV[lv]&&o&&o.vm>20&&o.a&&o.a.length>6)RV[lv]={vm:o.vm,a:o.a};return RV[lv];},info:()=>({st:DU.st,hp:DU.hp,hn:DU.hn,hd:DU.hd,hk:DU.hk,gap:DU.gap,t:DU.t,ph:DU.ph,cd:DU.ph===1?DU.tg-DU.t:0,tr:DU.ph===2?DU.t-DU.tg:0,v0:DUV0,lv:DU.lv,k:DU.k,p:DU.p,v:DU.c?DU.c.v:0,ln:DU.c?DU.c.lane:0,spl:DU.c?(DU.c.spl||0):0,vc:DU.c?DU.c.vc:0,lg:DU.c&&DU.c.ld?DU.c.ld.g:-1,lv2:DU.c&&DU.c.ld?DU.c.ld.o.v:-1,lcm:DU.c?DU.c.lcm:0})},mbNear:()=>{let b=null,bd=135;for(const c of cars)if(c.t.bike&&!c.off&&c.lane!==-9){const d=Math.abs(c.z+c.t.L*0.4);if(d<bd){bd=d;b=c;}}return b?{z:b.z+b.t.L*0.4,x:b.x-LC.x,v:b.v,a:b.ac||0,k:b.t.kind,p:b.pal,bt:b.bt?1:0}:null;},mbCtl:o=>{if(o.on!==undefined)mbOn=!!o.on;if(o.t!==undefined)mbT=o.t;if(o.spawn){const fr=cars.filter(c=>c.t.bike&&c.off);if(fr.length){const r=mbSpawn(fr[0],o.spawn<0,null);if(r&&o.set)Object.assign(fr[0],o.set);return r;}return false;}}};
+  return {route:RTAPI,draw:draw,sync:()=>{if(G3)G3.sync();},g3info:()=>G3?G3.info():null,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setLvl:n=>{QL=n<0?0:n>3?3:n|0;eco=QL<3;lite=QL<1;W=H=2;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead,crashN:LC.crashN,crashV:LC.crashV,bumpN:BMP.n,bumpV:BMP.v,bumpDv:BMP.dv,bumpK:BMP.k}),lane:lcReq,steer:lcSteer,lcSet:lcSet,lcInfo:()=>({on:LC.on,lane:LC.tgt,x:LC.x,moving:Math.abs(LC.vx)>0.05,inv:LC.inv,fl:LC.fl,lim:LC.lim,vx:LC.vx}),lcCars:()=>cars.filter(c=>!c.off&&c.lane!==-9).map(c=>[+c.z.toFixed(2),+c.x.toFixed(2),+c.v.toFixed(2),c.t.L]),mbInfo:()=>({n:mbN,t:mbT,list:cars.filter(c=>!c.off&&(c.lane!==-9||c.rp)).map(c=>({b:c.t.bike?1:0,k:c.t.bike?c.t.kind:c.t.truck?9:8,z:+c.z.toFixed(2),x:+c.x.toFixed(2),v:+c.v.toFixed(2),vc:+c.vc.toFixed(2),L:c.t.L,w:c.t.w,ln:c.lane,lcm:c.lcm||0,bt:c.bt||0,tk:+(c.tk||0).toFixed(2),rl:+(c.rl||0).toFixed(3),rp:c.rp?1:0,fs:c.fast?c.fs:-1,agg:+(c.agg||0).toFixed(2)}))}),duel:{cand:()=>{const c=duCand();return c?{z:c.z+c.t.L/2+0.2,k:c.t.kind,p:c.pal,lv:c.lv||3,m:c.rm,rk:c.rk|0}:null;},start:duStart,stop:()=>{if(DU.st===1)duEnd(4);},prof:o=>{if(o&&o.vm>20){PF.vm=o.vm;PF.a0=clamp(o.a0||8,3,14);}return {vm:PF.vm,a0:PF.a0};},rv:(id,o)=>{if(o&&o.vm>20&&o.a&&o.a.length>6)RVT[id]={k:o.k!==undefined?o.k:RVT[id]?RVT[id].k:0,vm:o.vm,a:o.a};return RVT[id];},pool:o=>{if(o&&o.s&&o.s.length&&o.s.every(i=>RVT[i])&&RVT[o.u]&&(o.u!==POOL.u||o.s.join()!==POOL.s.join())){POOL.s=o.s.slice();POOL.u=o.u;if(DU.st===1)duEnd(4);for(const c of cars)if(c.t.bike&&!c.off){c.off=true;c.z=1e6;c.lane=-9;c.rp=null;c.bt=0;c.spl=0;}}return POOL;},info:()=>({st:DU.st,hp:DU.hp,m:DU.m,rk:DU.rk,hn:DU.hn,hd:DU.hd,hk:DU.hk,gap:DU.gap,t:DU.t,ph:DU.ph,cd:DU.ph===1?DU.tg-DU.t:0,tr:DU.ph===2?DU.t-DU.tg:0,v0:DUV0,lv:DU.lv,k:DU.k,p:DU.p,v:DU.c?DU.c.v:0,ln:DU.c?DU.c.lane:0,spl:DU.c?(DU.c.spl||0):0,vc:DU.c?DU.c.vc:0,lg:DU.c&&DU.c.ld?DU.c.ld.g:-1,lv2:DU.c&&DU.c.ld?DU.c.ld.o.v:-1,lcm:DU.c?DU.c.lcm:0})},mbNear:()=>{let b=null,bd=135;for(const c of cars)if(c.t.bike&&!c.off&&c.lane!==-9){const d=Math.abs(c.z+c.t.L*0.4);if(d<bd){bd=d;b=c;}}return b?{z:b.z+b.t.L*0.4,x:b.x-LC.x,v:b.v,a:b.ac||0,k:b.t.kind,p:b.pal,bt:b.bt?1:0}:null;},mbCtl:o=>{if(o.on!==undefined)mbOn=!!o.on;if(o.t!==undefined)mbT=o.t;if(o.spawn){const fr=cars.filter(c=>c.t.bike&&c.off);if(fr.length){const r=mbSpawn(fr[0],o.spawn<0,null);if(r&&o.set){Object.assign(fr[0],o.set);if(o.set.rm&&RVT[o.set.rm]){fr[0].t=BT[RVT[o.set.rm].k];fr[0].col=MBCOL[fr[0].t.kind][fr[0].pal];}if(o.set.rk!==undefined)fr[0].lv=[2,4,5][o.set.rk];}return r;}return false;}}};
 })();
 
 /* ---------- 描画 ---------- */
@@ -6553,34 +6580,71 @@ function makeDuSound(ctx,dest){
     setBgm:f=>{bgmOn=!!f;bgm.gain.value=f?VOL:0;},
     stop:t=>{if(V||on)end('draw',t);},get busy(){return on;},BAR,S16};
 }
-/* バトルの相手：Lv.1〜5 は「車種の格」。メーカー公表の諸元（出力・トルク・車重・変速比・減速比・タイヤ）をそのまま入れ、
-   計算だけの車体（makeSim）を全開で走らせて、速さごとの加速と最高速を出す。それが相手の速さになる（自車の車種には合わせない）。
-   トルクカーブの形・レッドゾーン・駆動損失・空気抵抗・ライダー 75kg は推定（最大トルクと最高出力の点は公表値に合わせてある） */
+/* バトルの相手の車種。自車の車種ごとに「同じ格の 3〜4 車種＋ひとつ上の格の 1 車種」が出てくる（DU_POOL）。
+   メーカー公表の諸元（出力・トルク・車重・変速比・減速比・タイヤ）をそのまま入れ、計算だけの車体（makeSim）を全開で走らせて、速さごとの加速と最高速を出す。それが相手の車の性能になる。
+   乗り手の腕前（PRO／SEMI-PRO／AMA）は別に決まり、その性能をどこまで引き出すか・車の間をどう抜けるかが変わる（走行画面側）。
+   トルクカーブの形・レッドゾーン・駆動損失・空気抵抗・ライダー 75kg は推定（最大トルクと最高出力の点は公表値に合わせてある）。k＝見た目（0 フルカウル／1 ネイキッド） */
 const DU_RV=[
- {lv:1,name:'Ninja 400',cls:'400 SPORT',     /* カワサキ 8BL-EX400L：398cm³ 並列2気筒、35kW(48PS)/10,000rpm、37N·m/8,000rpm、167kg、150/60R17 */
+ {id:'ninja400',name:'Ninja 400',k:0,     /* カワサキ 8BL-EX400L：398cm³ 並列2気筒、35kW(48PS)/10,000rpm、37N·m/8,000rpm、167kg、150/60R17 */
   idle:1300,flare:500,redline:12000,limiter:12500,vLimit:999,inertia:0.012,fi:true,crank:0.3,shiftCut:0.12,manualShift:0.28,launchK:5200,eff:0.89,
   torque:[[0,8],[1000,18],[2000,24],[3000,28],[4000,31],[5000,33.5],[6000,35],[7000,36.3],[8000,37],[9000,36],[10000,33.4],[11000,29.5],[12000,25],[12500,22]],
   gears:[2.928,2.055,1.619,1.333,1.153,1.037],primary:2.218,final:2.928,wheelR:0.300,mass:167,rider:75,cda:0.32},
- {lv:2,name:'MT-07',cls:'MIDDLE NAKED',      /* ヤマハ 8BL-RM33J：688cm³ 並列2気筒（270°クランク）、54kW(73PS)/8,750rpm、67N·m/6,500rpm、184kg、180/55ZR17 */
+ {id:'cbr400r',name:'CBR400R',k:0,       /* ホンダ 8BL-NC65：399cm³ 並列2気筒、34kW(46PS)/9,000rpm、38N·m/7,500rpm、191kg、160/60ZR17 */
+  idle:1300,flare:500,redline:10500,limiter:11000,vLimit:999,inertia:0.014,fi:true,crank:0.3,shiftCut:0.12,manualShift:0.28,launchK:5200,eff:0.89,
+  torque:[[0,8],[1000,20],[2000,26],[3000,30],[4000,33],[5000,35],[6000,36.8],[7000,37.8],[7500,38],[8000,37.6],[9000,36.1],[10000,32],[10500,29.5],[11000,27]],
+  gears:[3.285,2.105,1.600,1.300,1.150,1.043],primary:2.029,final:3.000,wheelR:0.306,mass:191,rider:75,cda:0.33},
+ {id:'yzf-r3',name:'YZF-R3',k:0,         /* ヤマハ 8BL-RH21J：320cm³ 並列2気筒、31kW(42PS)/10,750rpm、30N·m/9,000rpm、169kg、140/70R17 */
+  idle:1300,flare:500,redline:12500,limiter:13000,vLimit:999,inertia:0.011,fi:true,crank:0.3,shiftCut:0.12,manualShift:0.28,launchK:5600,eff:0.89,
+  torque:[[0,6],[1000,14],[2000,19],[3000,22],[4000,24.5],[5000,26.3],[6000,27.6],[7000,28.7],[8000,29.6],[9000,30],[10000,29],[10750,27.5],[11500,25],[12500,21.5],[13000,19.5]],
+  gears:[2.500,1.823,1.347,1.086,0.920,0.800],primary:3.043,final:3.071,wheelR:0.308,mass:169,rider:75,cda:0.32},
+ {id:'mt07',name:'MT-07',k:1,      /* ヤマハ 8BL-RM33J：688cm³ 並列2気筒（270°クランク）、54kW(73PS)/8,750rpm、67N·m/6,500rpm、184kg、180/55ZR17 */
   idle:1350,flare:500,redline:10000,limiter:10500,vLimit:999,inertia:0.020,fi:true,crank:0.4,shiftCut:0.12,manualShift:0.26,launchLo:1700,launchK:2800,eff:0.90,
   fricK:1.8,revRef:11000,clutchCap:110,clutchK:13,starterT:22,wheelieG:0.95,
   torque:[[0,10],[1000,30],[2000,48],[3000,57],[4000,62],[5000,64.5],[6000,66.5],[6500,67],[7000,66.3],[8000,63],[8750,58.9],[9500,52],[10000,47],[10500,42]],
   gears:[2.846,2.125,1.631,1.300,1.090,0.964],primary:1.925,final:2.687,wheelR:0.308,mass:184,rider:75,cda:0.42},
- {lv:3,name:'Ninja ZX-6R',cls:'MIDDLE SS',   /* カワサキ（国内 2024〜）：636cm³ 並列4気筒、90kW(122PS)/13,000rpm、69N·m/11,000rpm、199kg、180/55ZR17 */
-  idle:1300,flare:500,redline:15500,limiter:16000,vLimit:999,inertia:0.013,fi:true,crank:0.5,shiftCut:0.06,qsPop:true,launchLo:2500,launchK:5200,eff:0.90,
-  fricK:1.9,revRef:16500,clutchCap:140,clutchK:16,starterT:22,wheelieG:1.0,
-  torque:[[0,8],[1000,22],[2000,32],[3000,40],[4000,46],[5000,50],[6000,54],[7000,57],[8000,61],[9000,64.5],[10000,67.5],[11000,69],[12000,68.2],[13000,66.1],[14000,60],[15000,53],[16000,45]],
-  gears:[2.846,2.200,1.850,1.600,1.421,1.300],primary:1.900,final:2.867,wheelR:0.308,mass:199,rider:75,cda:0.31},
- {lv:4,name:'GSX-S1000',cls:'LITER NAKED',   /* スズキ 8BL-EK1AA：998cm³ 並列4気筒、110kW(150PS)/11,000rpm、105N·m/9,250rpm、214kg、190/50ZR17 */
+ {id:'z900',name:'Z900',k:1,             /* カワサキ 8BL-ZR900B：948cm³ 並列4気筒、92kW(125PS)/9,500rpm、98N·m/7,700rpm、213kg、180/55ZR17 */
+  idle:1200,flare:500,redline:10500,limiter:11000,vLimit:999,inertia:0.020,fi:true,crank:0.55,shiftCut:0.10,manualShift:0.22,launchLo:1900,launchK:3200,eff:0.90,
+  fricK:2.1,revRef:12000,clutchCap:180,clutchK:18,starterT:25,wheelieG:0.96,
+  torque:[[0,12],[1000,44],[2000,62],[3000,74],[4000,82],[5000,88],[6000,93],[7000,97],[7700,98],[8500,96.5],[9500,92.5],[10000,87],[10500,82],[11000,75]],
+  gears:[2.692,2.058,1.650,1.409,1.222,1.034],primary:1.627,final:2.933,wheelR:0.308,mass:213,rider:75,cda:0.49},
+ {id:'cb750-hornet',name:'CB750 HORNET',k:1,   /* ホンダ 8BL-RH24：754cm³ 並列2気筒（270°クランク）、67kW(91PS)/9,500rpm、75N·m/7,250rpm、192kg、160/60ZR17 */
+  idle:1300,flare:500,redline:10000,limiter:10500,vLimit:999,inertia:0.019,fi:true,crank:0.4,shiftCut:0.07,qsPop:true,launchLo:1800,launchK:3000,eff:0.90,
+  fricK:1.9,revRef:11500,clutchCap:125,clutchK:14,starterT:23,wheelieG:0.95,
+  torque:[[0,10],[1000,34],[2000,50],[3000,58],[4000,64],[5000,68.5],[6000,72],[7250,75],[8000,73.6],[9000,70],[9500,67.3],[10000,62.5],[10500,57]],
+  gears:[3.000,2.187,1.650,1.320,1.096,0.939],primary:1.777,final:2.812,wheelR:0.306,mass:192,rider:75,cda:0.46},
+ {id:'gsx-8s',name:'GSX-8S',k:1,         /* スズキ 8BL-EM1AA：775cm³ 並列2気筒（270°クランク）、59kW(80PS)/8,500rpm、76N·m/6,800rpm、202kg、180/55ZR17 */
+  idle:1300,flare:500,redline:9750,limiter:10000,vLimit:999,inertia:0.021,fi:true,crank:0.4,shiftCut:0.07,qsPop:true,launchLo:1700,launchK:2800,eff:0.90,
+  fricK:1.9,revRef:11000,clutchCap:125,clutchK:14,starterT:23,wheelieG:0.95,
+  torque:[[0,10],[1000,36],[2000,54],[3000,63],[4000,68],[5000,72],[6000,75],[6800,76],[7500,73.5],[8500,66.3],[9000,61.5],[9750,54],[10000,51]],
+  gears:[3.071,2.200,1.700,1.416,1.230,1.107],primary:1.675,final:2.764,wheelR:0.308,mass:202,rider:75,cda:0.44},
+ {id:'gsx-s1000',name:'GSX-S1000',k:1,   /* スズキ 8BL-EK1AA：998cm³ 並列4気筒、110kW(150PS)/11,000rpm、105N·m/9,250rpm、214kg、190/50ZR17 */
   idle:1200,flare:500,redline:11500,limiter:11800,vLimit:999,inertia:0.019,fi:true,crank:0.6,shiftCut:0.07,qsPop:true,launchLo:2000,launchK:3600,eff:0.90,
   fricK:2.2,revRef:12500,clutchCap:200,clutchK:19,starterT:26,wheelieG:0.97,
   torque:[[0,12],[1000,40],[2000,60],[3000,74],[4000,82],[5000,87],[6000,92],[7000,97],[8000,101],[9250,105],[10000,102.5],[11000,95.5],[11500,89],[12000,80]],
   gears:[2.562,2.052,1.714,1.500,1.360,1.269],primary:1.553,final:2.588,wheelR:0.305,mass:214,rider:75,cda:0.50},
- {lv:5,name:'CBR1000RR-R',cls:'LITER SS',    /* ホンダ 8BL-SC82：999cm³ 並列4気筒、160kW(218PS)/14,000rpm、113N·m/12,000rpm、200kg、200/55ZR17 */
+ {id:'cbr1000rr-r',name:'CBR1000RR-R',k:0,    /* ホンダ 8BL-SC82：999cm³ 並列4気筒、160kW(218PS)/14,000rpm、113N·m/12,000rpm、200kg、200/55ZR17 */
   idle:1300,flare:500,redline:14500,limiter:15000,vLimit:299,inertia:0.016,fi:true,crank:0.8,shiftCut:0.05,qsPop:true,launchLo:2500,launchK:4500,eff:0.91,
   fricK:2.3,revRef:16000,clutchCap:230,clutchK:20,starterT:26,wheelieG:1.0,
   torque:[[0,10],[1000,34],[2000,46],[3000,56],[4000,66],[5000,74],[6000,80],[7000,86],[8000,92],[9000,98],[10000,104],[11000,109.5],[12000,113],[13000,112],[14000,109.1],[14500,104],[15000,97],[16000,75]],
-  gears:[2.461,1.947,1.650,1.454,1.291,1.160],primary:1.687,final:2.750,wheelR:0.319,mass:200,rider:75,cda:0.345}];
+  gears:[2.461,1.947,1.650,1.454,1.291,1.160],primary:1.687,final:2.750,wheelR:0.319,mass:200,rider:75,cda:0.345},
+ {id:'s1000rr',name:'S1000RR',k:0,       /* BMW：999cm³ 並列4気筒、154kW(210PS)/13,750rpm、113N·m/11,000rpm、198kg、190/55ZR17、2次 46/17 */
+  idle:1300,flare:500,redline:14600,limiter:14900,vLimit:999,inertia:0.016,fi:true,crank:0.8,shiftCut:0.05,qsPop:true,launchLo:2500,launchK:4500,eff:0.91,
+  fricK:2.3,revRef:16000,clutchCap:230,clutchK:20,starterT:26,wheelieG:1.0,
+  torque:[[0,10],[1000,36],[2000,50],[3000,62],[4000,74],[5000,84],[6000,92],[7000,98],[8000,103],[9000,108],[10000,111.5],[11000,113],[12000,112],[13000,109.5],[13750,106.9],[14600,98],[15000,90]],
+  gears:[2.647,2.091,1.727,1.500,1.360,1.261],primary:1.652,final:2.706,wheelR:0.314,mass:198,rider:75,cda:0.33},
+ {id:'speed-triple-rs',name:'SPEED TRIPLE 1200 RS',k:1,   /* トライアンフ：1160cm³ 並列3気筒、132kW(180PS)/10,750rpm、125N·m/9,000rpm、198kg、190/55ZR17、リミッター 11,400rpm */
+  idle:1200,flare:500,redline:11150,limiter:11400,vLimit:999,inertia:0.021,fi:true,crank:0.6,shiftCut:0.06,qsPop:true,launchLo:2100,launchK:3800,eff:0.90,
+  fricK:2.3,revRef:12500,clutchCap:240,clutchK:20,starterT:26,wheelieG:0.98,
+  torque:[[0,14],[1000,50],[2000,72],[3000,88],[4000,98],[5000,105],[6000,112],[7000,118],[8000,122.5],[9000,125],[10000,122.5],[10750,117.6],[11150,112],[11400,108],[12000,96]],
+  gears:[2.412,1.955,1.636,1.417,1.280,1.192],primary:1.854,final:2.588,wheelR:0.314,mass:198,rider:75,cda:0.50},
+ {id:'ninja-h2',name:'Ninja H2',k:0,     /* カワサキ（Ninja H2 CARBON）：998cm³ 並列4気筒＋スーパーチャージャー、170kW(231PS)/11,500rpm、141.7N·m/11,000rpm、238kg、200/55ZR17、299km/h リミッター */
+  idle:1300,flare:900,redline:14000,limiter:14300,vLimit:299,inertia:0.016,fi:true,crank:0.9,shiftCut:0.05,qsPop:true,launchLo:2600,launchK:4800,eff:0.91,
+  fricK:2.4,revRef:15500,clutchCap:280,clutchK:22,starterT:26,wheelieG:1.0,
+  torque:[[0,12],[1000,30],[2000,46],[3000,60],[4000,73],[5000,86],[6000,98],[7000,110],[8000,121],[9000,131],[10000,138],[11000,141.7],[11500,141.2],[12000,134.5],[13000,121],[14000,107],[14500,98]],
+  gears:[3.188,2.526,2.045,1.727,1.524,1.348],primary:1.551,final:2.444,wheelR:0.319,mass:238,rider:75,cda:0.35}];
+/* 自車の車種 → 出てくる相手（s＝同じ格、u＝ひとつ上の格の 1 台）。Ninja H2R は自車の定義（BIKES）をそのまま使う */
+const DU_POOL={'cb400sf-nc42':{s:['ninja400','cbr400r','yzf-r3'],u:'mt07'},'mt09sp-2024':{s:['z900','cb750-hornet','gsx-8s'],u:'gsx-s1000'},
+  'yzf-r1-2026':{s:['cbr1000rr-r','s1000rr','speed-triple-rs'],u:'ninja-h2'},'ninja-h2r':{s:['cbr1000rr-r','s1000rr','speed-triple-rs','ninja-h2'],u:'ninja-h2r'}};
 /* 1 台ぶんの計算：全開・レッドゾーン手前で変速しながら 70 秒。2m/s きざみの各速さに届いた時刻から、その速さでの加速（変速のロスも込み）を出す。
    n ステップずつ進め、終わったら {vm,a} を返す（途中は null） */
 function duRvRun(b){const s=makeSim(b),Z=s.S,hh=1/200,T=[0];s.ignition();let i=-800;
@@ -6589,13 +6653,18 @@ function duRvRun(b){const s=makeSim(b),Z=s.S,hh=1/200,T=[0];s.ignition();let i=-
     a.push(0);return {vm:+Z.v.toFixed(2),a:a};};}
 /* ---- バトル（一騎打ち）の表示と進行 ----
    近く（前後 50m）にバイクがいると、N のボタンが「BATTLE」に変わる（B キーでも可）。押すと：
-   位置合わせ（相手が横に並び、両方 100km/h にそろえる。自車の速さはこのあいだ自動で 100km/h に寄せる）→ 3・2・1・GO → 勝負。
+   位置合わせ（相手が隣の車線の車体 3 台ぶん前に出て、両方 100km/h にそろえる。自車の速さはこのあいだ自動で 100km/h に寄せる）→ 3・2・1・GO → 勝負。
    上に体力バーが 2 本出る（左＝自分、右＝相手）。後ろにいるほうが減り、離れているほど速く減る。0 になったほうが負け。
    バトル中に車やバイクに当たると、止まらずに自分の体力が減る（体力が 30% を切るとバーが点滅する）。
-   相手の速さは、Lv.1〜5 の車種（DU_RV）の諸元から計算したもの。音（カウントダウン・BGM・勝ち負けの曲・効果音）は makeDuSound */
-const DUI={el:null,pt:0,st:-1,lv:0,a:-1,b:-1,g:'',pid:null,hn:0,rdy:false,snd:null,ph:-1,cn:'',pT:0,ld:0,gt:0,bgm:(()=>{try{return localStorage.getItem('duBgm')!=='0';}catch(e){return true;}})()};
-/* 相手の車種の性能を、諸元から計算して走行画面へ渡す（起動のあと、数コマに分けて少しずつ） */
-function duRvAll(){let n=0,run=null;const go=()=>{if(n>=DU_RV.length)return;if(!run)run=duRvRun(DU_RV[n]);const r=run(2500);if(r){scene.duel.rv(DU_RV[n].lv,r);n++;run=null;}setTimeout(go,40);};setTimeout(go,1500);}
+   相手は「車種」（自車の格に合わせた顔ぶれ。DU_RV・DU_POOL）と「腕前」（PRO／SEMI-PRO／AMA）で決まる。車の性能は諸元から計算したもの。音（カウントダウン・BGM・勝ち負けの曲・効果音）は makeDuSound */
+const DU_RK=['AMA','SEMI-PRO','PRO'],DUI={el:null,pt:0,st:-1,lv:'',a:-1,b:-1,g:'',pid:null,hn:0,rdy:false,snd:null,ph:-1,cn:'',pT:0,ld:0,gt:0,bgm:(()=>{try{return localStorage.getItem('duBgm')!=='0';}catch(e){return true;}})()};
+/* 相手の車種の性能を、諸元から計算して走行画面へ渡す（起動のあと、数コマに分けて少しずつ）。Ninja H2R は自車の定義をそのまま使う */
+const duRvList=()=>DU_RV.concat(BIKES.filter(b=>b.id==='ninja-h2r').map(b=>Object.assign({},b,{name:b.label,k:0})));
+const duName=id=>{const b=duRvList().find(x=>x.id===id);return b?b.name:'RIVAL';};
+function duRvAll(){const L=duRvList();let n=0,run=null;const go=()=>{if(n>=L.length)return;if(!run)run=duRvRun(L[n]);const r=run(2500);if(r){r.k=L[n].k;scene.duel.rv(L[n].id,r);n++;run=null;}setTimeout(go,40);};setTimeout(go,1500);}
+/* 名前が枠に入りきらないときは、入るまで字を小さくする */
+function duFit(e,lv){const fit=()=>{let f=13.5;e.style.fontSize='';while(e.scrollWidth>e.clientWidth+0.5&&f>10.5){f-=0.5;e.style.fontSize=f+'px';}return e.scrollWidth<=e.clientWidth+0.5;};
+  if(!fit()&&lv.textContent==='SEMI-PRO'){lv.textContent='SEMI';fit();}}      /* それでも入らない狭い画面では、札を SEMI に縮める */
 function duSnd(){if(!DUI.snd&&actx){try{DUI.snd=makeDuSound(actx,actx.destination);DUI.snd.setBgm(DUI.bgm);}catch(e){DUI.snd=null;}}return DUI.snd;}
 function duGo(){if(S.ign&&scene.duel.start()){const sn=duSnd();if(sn)sn.press(actx.currentTime+0.01);}}
 function duMk(){const e=DUI.el=document.createElement('div');e.className='duel';e.innerHTML=
@@ -6607,13 +6676,13 @@ function duMk(){const e=DUI.el=document.createElement('div');e.className='duel';
   document.body.appendChild(e);$('duX').addEventListener('click',()=>scene.duel.stop());addEventListener('scroll',duPos,{passive:true});addEventListener('resize',duPos);duRvAll();}
 function duPos(){const c=document.querySelector('canvas.road:not([hidden])');if(!c||!DUI.el)return;const r=c.getBoundingClientRect(),s=DUI.el.style;s.left=r.left+'px';s.top=Math.max(r.top,0)+'px';s.width=r.width+'px';}
 function duUI(now){if(!DUI.el)duMk();
-  if(DUI.pid!==bike.id){DUI.pid=bike.id;scene.duel.stop();}
+  if(DUI.pid!==bike.id){DUI.pid=bike.id;scene.duel.stop();scene.duel.pool(DU_POOL[bike.id]||DU_POOL['yzf-r1-2026']);}      /* 出てくる相手の顔ぶれを、自車の格に合わせる */
   const I=scene.duel.info(),dtg=Math.min(0.1,Math.max(0,(now-DUI.gt)/1000));DUI.gt=now;
   if(now-DUI.pt>200){DUI.pt=now;duPos();const c=I.st===0&&S.ign?scene.duel.cand():null,r=!!c;      /* 仕掛けられるあいだだけ、N のボタンが BATTLE になる */
-    if(r!==DUI.rdy||(r&&DUI.lv!==c.lv)){DUI.rdy=r;DUI.lv=r?c.lv:0;const b=$('btnN');b.classList.toggle('btl',r);b.innerHTML=r?'<b>BATTLE</b><small>Lv.'+c.lv+'</small>':'<b>N</b>';b.setAttribute('aria-label',r?'バトル開始':'ニュートラル');}}
+    const ky=r?c.m+c.rk:'';if(r!==DUI.rdy||ky!==DUI.lv){DUI.rdy=r;DUI.lv=ky;const b=$('btnN');b.classList.toggle('btl',r);b.innerHTML=r?'<b>BATTLE</b><small class="rk'+c.rk+'">'+DU_RK[c.rk]+'</small>':'<b>N</b>';b.setAttribute('aria-label',r?'バトル開始':'ニュートラル');}}
   if(I.st!==DUI.st){DUI.st=I.st;$('duHud').hidden=I.st!==1;const r=$('duRes');
     if(I.st>=2){r.innerHTML='<b>'+(I.st===2?'WIN':I.st===3?'LOSE':'DRAW')+'</b>';r.className='du-res s'+I.st;r.hidden=false;$('duCnt').hidden=true;if(DUI.snd)DUI.snd.end(I.st===2?'win':I.st===3?'lose':'draw');}else r.hidden=true;
-    if(I.st===1){$('duLv').textContent='Lv.'+I.lv;$('duNm').textContent=DU_RV[I.lv-1].name;DUI.a=DUI.b=-1;DUI.g='';DUI.ph=-1;DUI.cn='';DUI.pT=0;DUI.ld=0;DUI.hn=0;$('duP0').classList.remove('hit');}}
+    if(I.st===1){const lv=$('duLv'),nm=$('duNm');lv.textContent=DU_RK[I.rk];lv.className='rk'+I.rk;nm.textContent=duName(I.m);duFit(nm,lv);DUI.a=DUI.b=-1;DUI.g='';DUI.ph=-1;DUI.cn='';DUI.pT=0;DUI.ld=0;DUI.hn=0;$('duP0').classList.remove('hit');}}
   if(I.st!==1)return;
   const sn=DUI.snd,a=Math.ceil(I.hp[0]),b=Math.ceil(I.hp[1]);
   if(a!==DUI.a){DUI.a=a;$('duB0').style.width=$('duG0').style.width=a+'%';$('duP0').classList.toggle('low',a<30);}
