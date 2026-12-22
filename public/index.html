@@ -156,12 +156,11 @@ button,select{font-family:inherit;color:inherit}
 #btnN.btl small.rk2{color:#ffcf5a}
 #btnN.btl small.rk1{color:#dfe5ec}
 #btnN.btl small.rk0{color:#6fb4ff}
-/* バー：斜めに切った枠の中に、10 等分の目盛りつきの中身。減った分は白く残って、少し遅れて追いかける */
+/* バー：斜めに切った枠の中に、10 等分の目盛りつきの中身。塗られている長さ＝いまの体力そのまま */
 .du-bar{position:relative;height:14px;transform:skewX(-24deg);background:rgba(0,0,0,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),inset 0 2px 3px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.55);overflow:hidden}
-.du-bar i,.du-bar s{position:absolute;top:2px;bottom:2px;width:100%;max-width:calc(100% - 4px)}
-.du-p.l .du-bar i,.du-p.l .du-bar s{right:2px}
-.du-p.r .du-bar i,.du-p.r .du-bar s{left:2px}
-.du-bar s{background:#fff;opacity:.88;transition:width .5s cubic-bezier(.3,.7,.3,1) .32s}
+.du-bar i{position:absolute;top:2px;bottom:2px;width:100%;max-width:calc(100% - 4px)}
+.du-p.l .du-bar i{right:2px}
+.du-p.r .du-bar i{left:2px}
 .du-bar i{transition:width .16s linear}
 .du-p.l .du-bar i{background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 46%,rgba(0,0,0,.22)),var(--du-you)}
 .du-p.r .du-bar i{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 46%,rgba(0,0,0,.26)),var(--du-riv)}
@@ -203,7 +202,7 @@ button,select{font-family:inherit;color:inherit}
 @keyframes duLowT{0%{opacity:1}50%{opacity:.45}}
 @keyframes duHit{0%{transform:skewX(-24deg) translateX(0);filter:brightness(2.6)}20%{transform:skewX(-24deg) translateX(-5px)}45%{transform:skewX(-24deg) translateX(4px);filter:brightness(1.5)}70%{transform:skewX(-24deg) translateX(-2px)}100%{transform:skewX(-24deg) translateX(0);filter:none}}
 @keyframes duDm{0%{opacity:0;transform:translateY(-6px) scale(1.5)}14%{opacity:1;transform:translateY(2px)}70%{opacity:1;transform:translateY(5px)}100%{opacity:0;transform:translateY(9px)}}
-@media (prefers-reduced-motion:reduce){.du-cnt.p,.du-cnt.r.p,.du-res,.du-p.low .du-bar i,.du-p.low .du-tag b,.du-p.hit .du-bar,.du-p.hit .du-dm{animation:none}.du-bar s{transition:none}}
+@media (prefers-reduced-motion:reduce){.du-cnt.p,.du-cnt.r.p,.du-res,.du-p.low .du-bar i,.du-p.low .du-tag b,.du-p.hit .du-bar,.du-p.hit .du-dm{animation:none}}
 .perf-bar{width:76px;height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
 .perf-bar i{display:block;height:100%;width:0;border-radius:3px;background:#f0f3f7;transition:width .5s,background-color .5s}
 .perf b{min-width:1.6em;text-align:right;font-variant-numeric:tabular-nums}
@@ -6469,7 +6468,7 @@ function navPhone(g,ox,oy,PW,PH,u){
   /* カメラの穴 */
   g.fillStyle='#050506';g.beginPath();g.arc(ox+PW/2,sy+9.4*u,3.5*u,0,6.2832);g.fill();g.fillStyle='#16222f';g.beginPath();g.arc(ox+PW/2,sy+9.4*u,1.6*u,0,6.2832);g.fill();g.fillStyle='rgba(140,170,210,.55)';g.beginPath();g.arc(ox+PW/2-0.6*u,sy+8.8*u,0.5*u,0,6.2832);g.fill();
 }
-/* PRO と戦うときの BGM「ZENITH」（嬰ハ短調・174。高速のドラムンベースに聖歌隊とガラスの鐘）。ぜんぶ音の合成で、曲はこのために作ったもの。
+/* PRO と戦うときの BGM「SERAPH」（ニ短調・152。聖歌隊とパイプオルガンに、弦の速い刻み）。ぜんぶ音の合成で、曲はこのために作ったもの。
    16 分音符 1 つぶんずつ先に並べていく（1 小節ぶんを一度に作ると、その瞬間に処理が重くなるため）。
    makeProBgm(ctx,dest) → {start(t0)：t0 の拍から鳴らす, tick()：毎コマ呼ぶ, stop(t,hold)：hold 秒で消す, on} */
 function makeProBgm(ctx,dest){
@@ -6537,23 +6536,27 @@ function makeProBgm(ctx,dest){
     return {B,root,rsend,bus,busL,busH,dIn,synth,chord,vox,sing,bell,D,kick,taiko,snare,clap,hat,ride,crash,tom,timp,impact,riser,amp,chug,duck,nz,tn};}
   /* 旋律の書き方：[拍, 音名, 長さ(拍)] の並び */
   const mel=(K,t,L,o,to,tr)=>{let p=null;for(const e of L){K.synth(t+e[0]*K.B,e[2]*K.B*0.94,n(e[1])+(tr||0),Object.assign({},o,p&&o.glide?{gl:p}:null),to);p=n(e[1])+(tr||0);}};
-  const BPM=174,MIX=[1.2,1.9,2.6],GAIN=0.48;let K=null,st=null,on=false,t0=0,nx=0;
-  function make(K){const B=K.B,ch=K.vox('ah',0.3,0,0.65),pd=K.bus(0.11,0,0.4),rs=K.busL(0.19,0,0.02),sub=K.busL(0.34,0,0),gl=K.bus(0.17,0.35,0.55),gl2=K.bus(0.13,-0.35,0.55),ld=K.bus(0.19,0,0.4);{const e=G(0.35,K.dIn);ld.connect(e);const e2=G(0.25,K.dIn);gl.connect(e2);}
-    K.D.k=K.busL(0.66,0,0.02);K.D.s=K.bus(0.48,0,0.2);K.D.h=K.busH(0.15,0.25,0.05);K.D.c=K.busH(0.24,-0.2,0.3);K.D.t=K.busL(0.4,0,0.2);
-    const C=[['C#2',['G#3','C#4','E4']],['A1',['A3','C#4','E4']],['E2',['G#3','B3','E4']],['B1',['F#3','B3','D#4']]];
-    const M=[[[0,'G#5',6],[6,'F#5',1],[7,'E5',1]],[[0,'E5',4],[4,'C#5',2],[6,'E5',2]],[[0,'G#5',4],[4,'B5',4]],[[0,'F#5',6],[6,'D#5',2]]];
-    let prev=null;
-    /* i＝小節（0〜15 で 1 周。後半 8 小節に主旋律）、s＝その中の 16 分（0〜15）、t＝鳴る時刻 */
-    return (i,s,t)=>{const k=(i>>1)%4,c=C[k],a=c[1].map(n),r=n(c[0]),hi=i>=8,v=i%4===3;
-      if(s===0){if(i%2===0){K.sing(t,8*B*0.98,c[1].map(x=>n(x)+12),0.15,ch,0.3);K.chord(t,8*B*0.98,c[1],{n:3,det:14,pk:0.2,a:0.2,r:0.3,cut:2400},pd);}
-        K.synth(t,4*B*0.98,r+12,{w:'sine',pk:0.5,a:0.01,r:0.05},sub);if(i%8===0){K.crash(t,1);K.impact(t,0.8);}if(i%8===7)K.riser(t,4*B,0.9);}
-      if((v?[0,3,6,10,13]:[0,6,10]).indexOf(s)>=0)K.synth(t,B*(s===0?1.3:0.7),r+12,{n:3,det:22,pk:0.44,a:0.01,r:0.06,cut:300,env:1500,ed:0.3,q:3},rs);
-      if((v?[0,3,10]:[0,10]).indexOf(s)>=0)K.kick(t,1);if((v?[4,12,14]:[4,12]).indexOf(s)>=0)K.snare(t,1.05,true);if(s===7||s===9||s===15)K.snare(t,0.22);
-      K.hat(t,s%2?0.3:0.75,s===6||s===14);
-      {const p=[0,3,6,9,12].indexOf(s);if(p>=0)K.bell(t,[a[2]+12,a[0]+12,a[1]+12,a[2]+12,a[0]+24][p],0.3,p%2?gl2:gl,1);}
-      if(i%8===7&&s>=8)K.snare(t,0.3+(s-8)*0.07);
-      if(hi)for(const e of M[k]){const q=(e[0]-4*(i%2))*4;if(q===s){const m=n(e[1]);K.synth(t,e[2]*B*0.94,m,Object.assign({n:3,det:15,pk:0.36,a:0.04,r:0.3,cut:3600,vib:9},prev?{gl:prev}:null),ld);prev=m;}}
-      if(i===0&&s===0)prev=null;};}
+  const BPM=152,MIX=[0.55,1.9,2.6],GAIN=0.64;let K=null,st=null,on=false,t0=0,nx=0;
+  function make(K){const B=K.B,ch=K.vox('ah',0.3,-0.15,0.5),chH=K.vox('ah',0.2,0.25,0.6),org=K.bus(0.16,0.1,0.35),st=K.bus(0.2,-0.35,0.22),st2=K.bus(0.14,0.4,0.22),bs=K.busL(0.34,0,0.03),ld=K.bus(0.2,0.05,0.3),bl=K.bus(0.2,0.3,0.5),br=K.bus(0.2,-0.2,0.3);
+    {const e=G(0.26,K.dIn);ld.connect(e);}K.D.k=K.busL(0.62,0,0.03);K.D.s=K.bus(0.42,0,0.2);K.D.h=K.busH(0.16,0.3,0.05);K.D.c=K.busH(0.26,-0.2,0.3);K.D.t=K.busL(0.5,0,0.25);
+    /* 和音（聖歌隊・オルガン）、低音、弦の刻みに使う 3 音。8 小節でひとまわり：Dm | B♭ | F | C | Dm | B♭ | Gm | A */
+    const C=[[['D4','F4','A4'],'D2',['D3','A3','D4']],[['D4','F4','Bb4'],'Bb1',['Bb2','F3','Bb3']],[['C4','F4','A4'],'F2',['F3','C4','F4']],[['C4','E4','G4'],'C2',['C3','G3','C4']],
+             [['D4','F4','A4'],'D2',['D3','A3','D4']],[['D4','F4','Bb4'],'Bb1',['Bb2','F3','Bb3']],[['D4','G4','Bb4'],'G1',['G2','D3','G3']],[['C#4','E4','A4'],'A1',['A2','E3','A3']]];
+    /* 主旋律（後半 8 小節）：[拍, 音名, 長さ(拍)] */
+    const M=[[[0,'A4',2],[2,'D5',2]],[[0,'F5',3],[3,'E5',0.5],[3.5,'D5',0.5]],[[0,'C5',2],[2,'A4',2]],[[0,'G4',3],[3,'A4',1]],[[0,'A4',2],[2,'D5',2]],[[0,'F5',2],[2,'G5',2]],[[0,'Bb5',2],[2,'A5',1],[3,'G5',1]],[[0,'A5',2.5],[2.5,'E5',1.5]]];
+    const OS=[0,1,2,1,0,1,2,1,0,2,1,2,0,1,2,1],BR={n:2,det:7,pk:0.3,a:0.03,r:0.18,cut:900,env:2600,ed:0.14};let prev=null;
+    /* i＝小節（0〜15 で 1 周。後半 8 小節に主旋律と金管）、s＝その中の 16 分（0〜15）、t＝鳴る時刻 */
+    return (i,s,t)=>{const c=C[i%8],hi=i>=8,r=n(c[1]);
+      if(s===0){if(i===0)prev=null;K.sing(t,4*B*0.97,c[0],0.16,ch);K.sing(t,4*B*0.97,[r,r+12],0.2,ch,0.12);if(hi)K.sing(t,4*B*0.97,c[0].map(x=>n(x)+12),0.11,chH);
+        K.chord(t,4*B*0.98,c[0].concat([r+12]),{w:organW,pk:0.2,a:0.02,r:0.2,cut:5200},org);
+        if(i%8===0){K.crash(t,1);K.bell(t,'D5',0.5,bl,0);K.impact(t,i===0?0.7:0.9);}if(i%2===0)K.bell(t,n(c[0][2]),0.3,bl,0);
+        if(hi)K.chord(t,B*1.3,[r+12,r+24,r+31],BR,br);}
+      K.synth(t,B*0.2,c[2][OS[s]],{n:2,det:10,pk:s%4===0?0.36:0.22,a:0.004,r:0.05,cut:3600,env:1800,ed:0.05},s%2?st2:st);      /* 弦の刻み */
+      if(s%2===0)K.synth(t,B*0.42,r+((s===4||s===12)?12:0),{w:'sawtooth',n:2,det:5,pk:0.5,a:0.004,r:0.05,cut:420,env:1300,ed:0.08},bs);
+      if(s%4===0){K.kick(t,1);if(s===4||s===12)K.snare(t,1,true);}if(s===10){K.kick(t,0.7);if(hi)K.chord(t,B*1.2,[r+24,r+31],Object.assign({},BR,{pk:0.26}),br);}
+      K.hat(t,s%4===2?0.9:s%2?0.35:0.6,s===14);
+      if(i%8===7){if(s>=8)K.taiko(t,0.5+(s-8)*0.07,95-(s-8)*4);}else if(i%2===1){if(s===12)K.taiko(t,0.7,80);if(s===14)K.taiko(t,0.8,70);}
+      if(hi)for(const e of M[i-8])if(e[0]*4===s){const m=n(e[1]);K.synth(t,e[2]*B*0.94,m,Object.assign({n:2,det:11,pk:0.4,a:0.02,r:0.12,cut:4200,vib:9},prev?{gl:prev}:null),ld);prev=m;if(e[2]>=1.5)K.bell(t,m+12,0.2,bl,1);}};}
   function stop(t,hold){if(!K)return;const k=K,tt=t===undefined?ctx.currentTime:t,h=hold||0.12;on=false;K=null;k.root.gain.cancelScheduledValues(tt);k.root.gain.setValueAtTime(GAIN,tt);k.root.gain.linearRampToValueAtTime(0,tt+h);k.rsend.gain.setValueAtTime(0,tt+h);
     revOut.gain.setValueAtTime(0.5,tt+h);revOut.gain.linearRampToValueAtTime(0,tt+h+0.25);revOut.gain.setValueAtTime(0.5,tt+h+0.6);if(ctx.state!==undefined&&!(typeof OfflineAudioContext!=='undefined'&&ctx instanceof OfflineAudioContext))setTimeout(()=>{try{k.root.disconnect();k.rsend.disconnect();}catch(e){}},(tt-ctx.currentTime+h+1.2)*1000);}
   function start(tg){stop();K=kit(BPM,MIX);K.root.gain.value=GAIN;st=make(K);t0=tg;nx=0;on=true;}
@@ -6643,7 +6646,7 @@ function makeDuSound(ctx,dest){
   }
   /* until（秒）より前に鳴る分を、まとめて書き込む */
   /* 相手が PRO のときの曲（makeProBgm）。音量は BGM の入り切りに合わせる */
-  let rank=0,pro=null,proOut=null;const proOf=()=>{if(!pro&&typeof makeProBgm==='function'){proOut=G(bgmOn?0.8:0,dest);pro=makeProBgm(ctx,proOut);}return pro;};
+  let rank=0,pro=null,proOut=null;const proOf=()=>{if(!pro&&typeof makeProBgm==='function'){proOut=G(bgmOn?0.76:0,dest);pro=makeProBgm(ctx,proOut);}return pro;};
   function tick(until){if(pro&&pro.on){pro.tick(until);return;}if(!on||ended)return;const u=until===undefined?ctx.currentTime+0.3:until;while(next<u){if(next>=tM)step(stp++,next);next+=S16;}}
   /* 効果音 */
   const beep=(t,f,dur,v)=>{const b=BQ('bandpass',f,3,sfx);const o=ctx.createOscillator(),g=G(0,b);o.type='square';o.frequency.value=f;o.connect(g);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+0.004);g.gain.setValueAtTime(v,t+dur*0.6);g.gain.exponentialRampToValueAtTime(0.0008,t+dur);o.start(t);o.stop(t+dur+0.03);
@@ -6687,7 +6690,7 @@ function makeDuSound(ctx,dest){
       brass(t0+4*Q,52,1.6,0.1);brass(t0+4*Q,40,1.6,0.12);[40,47,52,55].forEach(m=>brass(t0+4*Q,m,1.6,0.04));tone(t0+4*Q,1.8,'sine',41.2,41.2,0.4,jng,0.02);}
     else{/* 引き分け・中断 */crash(tt,0.5,jng);brass(tt+0.05,69,0.25,0.1);brass(tt+0.35,64,0.7,0.1);}}
   return {count,tick,climax,lead,end,press,pulse,hit,
-    setBgm:f=>{bgmOn=!!f;bgm.gain.value=f?VOL:0;if(proOut)proOut.gain.value=f?0.8:0;},setRank:r=>{rank=r|0;},
+    setBgm:f=>{bgmOn=!!f;bgm.gain.value=f?VOL:0;if(proOut)proOut.gain.value=f?0.76:0;},setRank:r=>{rank=r|0;},
     stop:t=>{if(V||on)end('draw',t);},get busy(){return on;},BAR,S16};
 }
 /* バトルの相手の車種。自車の車種ごとに「同じ格の 3〜4 車種＋ひとつ上の格の 1 車種」が出てくる（DU_POOL）。
@@ -6778,9 +6781,9 @@ function duFit(e,lv){const fit=()=>{let f=13.5;e.style.fontSize='';while(e.scrol
 function duSnd(){if(!DUI.snd&&actx){try{DUI.snd=makeDuSound(actx,actx.destination);DUI.snd.setBgm(DUI.bgm);}catch(e){DUI.snd=null;}}return DUI.snd;}
 function duGo(){if(S.ign&&scene.duel.start()){const sn=duSnd();if(sn)sn.press(actx.currentTime+0.01);}}
 function duMk(){const e=DUI.el=document.createElement('div');e.className='duel';e.innerHTML=
-    '<div class="du-hud" id="duHud" hidden><div class="du-p l" id="duP0"><div class="du-tag"><b>YOU</b></div><div class="du-bar"><s id="duG0"></s><i id="duB0"></i></div><span class="du-dm" id="duDm"></span></div>'+
+    '<div class="du-hud" id="duHud" hidden><div class="du-p l" id="duP0"><div class="du-tag"><b>YOU</b></div><div class="du-bar"><i id="duB0"></i></div><span class="du-dm" id="duDm"></span></div>'+
     '<div class="du-mid" id="duGap"><b id="duGv"></b><small>m</small></div>'+
-    '<div class="du-p r" id="duP1"><div class="du-tag"><em id="duLv"></em><b id="duNm"></b></div><div class="du-bar"><s id="duG1"></s><i id="duB1"></i></div></div>'+
+    '<div class="du-p r" id="duP1"><div class="du-tag"><em id="duLv"></em><b id="duNm"></b></div><div class="du-bar"><i id="duB1"></i></div></div>'+
     '<button type="button" class="du-x" id="duX" aria-label="バトルをやめる"></button></div>'+
     '<div class="du-cnt" id="duCnt" hidden></div><div class="du-res" id="duRes" hidden></div>';
   document.body.appendChild(e);$('duX').addEventListener('click',()=>scene.duel.stop());addEventListener('scroll',duPos,{passive:true});addEventListener('resize',duPos);duRvAll();}
@@ -6795,13 +6798,13 @@ function duUI(now){if(!DUI.el)duMk();
     if(I.st===1){const lv=$('duLv'),nm=$('duNm');lv.textContent=DU_RK[I.rk];lv.className='rk'+I.rk;nm.textContent=duName(I.m);duFit(nm,lv);DUI.a=DUI.b=-1;DUI.g='';DUI.ph=-1;DUI.cn='';DUI.pT=0;DUI.ld=0;DUI.hn=0;$('duP0').classList.remove('hit');}}
   if(I.st!==1)return;
   const sn=DUI.snd,a=Math.ceil(I.hp[0]),b=Math.ceil(I.hp[1]);
-  if(a!==DUI.a){DUI.a=a;$('duB0').style.width=$('duG0').style.width=a+'%';$('duP0').classList.toggle('low',a<30);}
-  if(b!==DUI.b){DUI.b=b;$('duB1').style.width=$('duG1').style.width=b+'%';$('duP1').classList.toggle('low',b<30);}
+  if(a!==DUI.a){DUI.a=a;$('duB0').style.width=a+'%';$('duP0').classList.toggle('low',a<30);}
+  if(b!==DUI.b){DUI.b=b;$('duB1').style.width=b+'%';$('duP1').classList.toggle('low',b<30);}
   if(I.hn!==DUI.hn){DUI.hn=I.hn;if(I.hn>0){const p=$('duP0');$('duDm').textContent='−'+Math.round(I.hd);p.classList.remove('hit');void p.offsetWidth;p.classList.add('hit');if(sn)sn.hit(I.hk,actx.currentTime+0.005);}}      /* 当たった：バーが揺れて、減った量が出る */
   const g=Math.round(-I.gap),tx=(g>0?'+':g<0?'−':'')+Math.abs(g);      /* ＋＝自分が前 */
   if(tx!==DUI.g){DUI.g=tx;$('duGv').textContent=tx;$('duGap').className='du-mid'+(g>3?' a':g<-3?' b':'');}
   /* 進み具合：位置合わせ → カウントダウン → 勝負 */
-  if(I.ph!==DUI.ph){DUI.ph=I.ph;if(I.ph===1&&sn){sn.setRank(I.rk);sn.count(actx.currentTime+0.03);}}      /* 相手が PRO なら、曲は PRO 用（ZENITH） */
+  if(I.ph!==DUI.ph){DUI.ph=I.ph;if(I.ph===1&&sn){sn.setRank(I.rk);sn.count(actx.currentTime+0.03);}}      /* 相手が PRO なら、曲は PRO 用（SERAPH） */
   if(I.ph===0){if(sn&&now-DUI.pT>620){DUI.pT=now;sn.pulse(actx.currentTime+0.02);}}else if(sn)sn.tick();
   {const cn=I.ph===0?'READY':I.ph===1?String(Math.max(1,Math.ceil(I.cd))):I.tr<0.9?'GO!':'',e=$('duCnt');if(cn!==DUI.cn){DUI.cn=cn;e.hidden=!cn;e.textContent=cn;e.className='du-cnt'+(I.ph===0?' r':cn==='GO!'?' g':'');void e.offsetWidth;e.classList.add('p');}}
   if(I.ph<2){/* 公平に始めるため、GO までは自車の速さを 100km/h に寄せる。回りすぎるギアなら上げる */
