@@ -1688,7 +1688,7 @@ const scene=(function(){
   }
   /* 天候の時間割：[秒, 雲量, 雨量] */
   const WXS=[[0.06,0,0.1],[0.38,0,0.2],[0.82,0,0.32],[0.92,0.22,0.45],[1,0.55,0.65],[1,1,1]];      /* 天気ごとの［雲の量, 雨の強さ, 風の強さ］ */
-  {const p=Math.random();wxI=p<0.3?0:p<0.55?1:p<0.75?2:p<0.86?3:p<0.96?4:5;cloud=WXS[wxI][0];rain=WXS[wxI][1];wind=WXS[wxI][2];wet=rain>0?0.9:0;}      /* 走り出しの天気も毎回ランダム（晴天30%・少し曇り25%・曇り20%・小雨11%・雨10%・大雨4%） */
+  {const p=Math.random();wxI=p<0.4?0:p<0.67?1:p<0.85?2:p<0.93?3:p<0.98?4:5;cloud=WXS[wxI][0];rain=WXS[wxI][1];wind=WXS[wxI][2];wet=rain>0?0.9:0;}      /* 走り出しの天気も毎回ランダム（晴天40%・少し曇り27%・曇り18%・小雨8%・雨5%・大雨2%） */
   const WX=[[0,0.1,0],[240,0.15,0],[300,0.75,0],[450,0.85,0],[490,1,0.8],[650,1,0.9],[700,0.9,0],[790,0.5,0],[860,0.15,0],[960,0.1,0]];
   const clouds=[];for(let i=0;i<26;i++)clouds.push({x:hash(i*2.7+3),y:hash(i*4.3+8),r:0.12+0.2*hash(i*6.1),a:0.5+0.4*hash(i*8.9)});
   const drops=[];for(let i=0;i<170;i++)drops.push({x:(Math.random()-0.5)*26,y:Math.random()*7,z:2+Math.random()*40});
@@ -3374,7 +3374,7 @@ const scene=(function(){
     simT+=dt;emaDt+=(dt-emaDt)*0.04;if(emaDt>slowT&&q>1.01&&simT>4){q-=0.25;emaDt=slowT*0.53;}
     const hour=(12+simT/30)%24;envHour=hour;
     /* 天候：晴天・少し曇り・曇り・小雨・雨・大雨。となり合う天気へランダムに移り変わる（1つの天気は45〜110秒、切り替わりは20秒ほどかけてなめらかに）。雨が強いほど風も強い */
-    {wxT-=dt;if(wxT<=0){const p=Math.random(),n=wxI;wxI=n===0?(p<0.72?1:0):n===5?4:(p<[0,0.42,0.45,0.45,0.5][n]?n-1:n+1);wxT=45+65*Math.random();}
+    {wxT-=dt;if(wxT<=0){const p=Math.random(),n=wxI;wxI=n===0?(p<0.35?1:0):n===5?4:(p<[0,0.5185,0.7222,0.625,0.6][n]?n-1:n+1);wxT=45+65*Math.random();}
       const tg=WXS[wxI],kw=1-Math.exp(-dt/8);cloud+=(tg[0]-cloud)*kw;rain+=(tg[1]-rain)*kw;wind+=(tg[2]-wind)*kw;if(tg[1]===0&&rain<0.01)rain=0;windT+=dt*(0.4+3.2*wind);}
     wet=clamp(wet+(rain>0.05?dt*rain/22:-dt/150),0,1);
     const inTun=sec(Math.floor(pos/4));rainAud=inTun?0:rain;tunG=inTun?1:0;
