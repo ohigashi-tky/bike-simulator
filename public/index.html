@@ -774,10 +774,13 @@ main .setup #btnSet::after{content:"SET";margin-right:-2.2px}
   main .ops.xc .lane-main{height:100%;min-height:clamp(150px,calc(100dvh - 574px),230px);box-sizing:border-box}
   main .ops.xc .xp-track{min-height:clamp(150px,calc(100dvh - 574px),230px)}
   main .setup{margin-top:14px}
-  main .setup .shift-top{flex:0 0 auto}
-  main .setup #ign{flex:0 0 76px}
-  main .setup #btnN{flex:0 0 52px;border-right:1px solid var(--hl)}
-  main .setup #btnN.btl{flex-basis:84px}
+  /* 幅は決め打ち（入れ子の伸縮に任せると、ブラウザによって IGN・N の枠が縮んで車種の選択が上に重なる） */
+  main .setup .shift-top{flex:0 0 132px;width:132px;display:grid;grid-template-columns:72px 60px;gap:0}
+  main .setup .shift-top:has(#btnN.btl){flex-basis:156px;width:156px;grid-template-columns:72px 84px}
+  main .setup #ign,main .setup #btnN{flex:none;width:auto;min-width:0}
+  main .setup #btnN{border-right:1px solid var(--hl)}
+  main .setup .pick{position:relative;z-index:0}
+  main .setup .shift-top{position:relative;z-index:1}
 }
 /* PC の並び：IGN・N はステアの上、車種と SET は左 */
 @media (min-width:1024px) and (min-height:600px){
@@ -2008,6 +2011,12 @@ function strDrop(){STR.l=STR.r=STR.kl=STR.kr=0;STR.a=STR.u=0;STR.id=null;STRP.cl
 {const mq=matchMedia('(min-width:1024px) and (min-height:600px)'),st=document.querySelector('.shift-top'),sh=document.querySelector('.shift'),su=document.querySelector('.setup');
   const put=()=>{if(mq.matches){if(st.parentNode!==sh)sh.insertBefore(st,sh.firstChild);}else if(st.parentNode!==su)su.insertBefore(st,su.firstChild);};
   put();if(mq.addEventListener)mq.addEventListener('change',put);else if(mq.addListener)mq.addListener(put);}
+/* N・IGN を押した指で、となりの車種の選択が開かないようにする：N は押した瞬間に効くので、指を離したあとのクリックは作らせない。
+   さらに、N・IGN に触れてから 0.6 秒は車種の選択への操作を受けない */
+{let tp=-1e9;for(const id of ['ign','btnN'])$(id).addEventListener('pointerdown',()=>{tp=performance.now();},true);
+  $('btnN').addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
+  const sl=$('bikeSel'),blk=e=>{if(performance.now()-tp<600){if(e.cancelable)e.preventDefault();e.stopPropagation();try{sl.blur();}catch(_){}}};
+  for(const ev of ['touchstart','touchend','pointerdown','mousedown','click','focus'])sl.addEventListener(ev,blk,{capture:true,passive:false});}
 addEventListener('blur',strDrop);addEventListener('pagehide',strDrop);document.addEventListener('visibilitychange',()=>{if(document.hidden)strDrop();});
 /* 試験の操作：まとめた操作面。
    上下：面の中央が 0。初期は下へ行くほどアクセル・上へ行くほどブレーキ（設定「アクセルの向き」で逆にできる）（中央の ±9% は遊び、端の少し手前で 100%）。指を離すと 0 に戻る。
