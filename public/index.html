@@ -530,8 +530,8 @@ td{font-variant-numeric:tabular-nums}
     if(save){try{localStorage.setItem('sndOn',on?'1':'0');}catch(e){}
       if(window.__snd)window.__snd.set(on);if(window.__stSnd)window.__stSnd(on);}}
   /* 背景の動画（SPLIT LANE の案だけ）：データはページの最後に届く（window.TTL_VID）。音のない動画なので、開いた時点で自動で回せる。
-     省電力モードなどで止められたら、最初に画面へ触れたときに回す。動きを減らす設定の端末では、静止画のままにする */
-  var VV=T.querySelector('.tt-vv'),vU=null,vS=-1,vRM=false;try{vRM=matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
+     省電力モードなどで止められたら、最初に画面へ触れたときに回す */
+  var VV=T.querySelector('.tt-vv'),vU=null,vS=-1;      /* 「視差効果を減らす」の端末でも動画は回す（背景の動画はこの画面の主役なので。止めていたら、その設定の端末では静止画のままになっていた） */
   /* 動画の置き場所を順に試す：0＝別ファイル（公開サイト。高画質。window.TTL_VSRC）、1＝ページに埋め込んだもの（Blob）、2＝同じものをデータ URI で */
   function vnext(){for(vS++;vS<3;vS++){
       if(vS===0&&typeof window.TTL_VSRC==='string'&&window.TTL_VSRC)return window.TTL_VSRC;
@@ -540,7 +540,7 @@ td{font-variant-numeric:tabular-nums}
     return null;}
   function vsrc(){if(vU||vS>=3)return;if(!window.TTL_VSRC&&!window.TTL_VID)return;vU=vnext();if(!vU)return;
     VV.muted=true;VV.defaultMuted=true;VV.loop=true;VV.setAttribute('muted','');VV.setAttribute('playsinline','');VV.setAttribute('webkit-playsinline','');VV.src=vU;}
-  function vid(){if(!VV||vRM)return;if(gone||T.hidden||ds[n].dataset.k!=='10'){try{VV.pause();}catch(e){}return;}
+  function vid(){if(!VV)return;if(gone||T.hidden||ds[n].dataset.k!=='10'){try{VV.pause();}catch(e){}return;}
     vsrc();if(!vU)return;try{var p=VV.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
   /* 輪の頭 0.4 秒は「最後の場面（雨）→最初の場面（昼）」の溶かしなので、開いて最初の 1 回だけはそこを飛ばして昼から始める */
   if(VV){var vJ=0;VV.addEventListener('loadedmetadata',function(){if(!vJ){vJ=1;try{VV.currentTime=0.47;}catch(e){}}});VV.addEventListener('playing',function(){VV.parentNode.classList.add('on');});
