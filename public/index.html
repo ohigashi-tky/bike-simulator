@@ -700,7 +700,7 @@ main .ops.xc .lane-main .key.down::after{color:var(--lime)}
 main .ops.xc .lane-main .key.edge::after{opacity:.35}
 main .hl-lab{position:absolute;left:12px;top:11px;font:500 11px/1 var(--f-display);letter-spacing:1.6px;color:var(--hlt);pointer-events:none}
 main .hl-val{position:absolute;right:13px;top:7px;font:500 19px/1 var(--f-display);letter-spacing:1px;color:#fff;font-variant-numeric:tabular-nums;pointer-events:none}
-main .hl-val.z,main .hl-v.z{color:rgba(255,255,255,.42)}
+main .hl-val.z{color:rgba(255,255,255,.42)}
 main .st-rail{left:13px;right:13px;height:48px;margin-top:-24px;border-radius:0;background:none;box-shadow:none}
 main .st-dash{left:27px;right:27px;top:50%;height:9px;margin-top:-9px;border-radius:0;background:repeating-linear-gradient(90deg,var(--hl2) 0 1px,rgba(255,255,255,0) 1px calc((100% - 1px)/8))}
 main .st-dash::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--hl2)}
@@ -718,7 +718,7 @@ main .ops.xc .xp-zone svg{width:20px;height:20px;stroke:#fff;stroke-width:1.5;st
 main .ops.xc .xp-zone.down{background:rgba(255,255,255,.09)}
 main .ops.xc .xp-zone.down svg{stroke:var(--lime)}
 main .ops.xc .xp-bar{margin:14px 0;border:0;border-radius:0;overflow:visible;background:none;box-shadow:none}
-main .ops.xc .xp-bar::before{left:calc(50% - 9px);right:auto;width:9px;top:0;bottom:0;background:repeating-linear-gradient(180deg,var(--hl2) 0 1px,rgba(255,255,255,0) 1px calc((100% - 1px)/10))}
+main .ops.xc .xp-bar::before{left:calc(50% - 9px);right:auto;width:9px;top:0;bottom:0;background:repeating-linear-gradient(180deg,var(--hl2) 0 1px,rgba(255,255,255,0) 1px calc((100% - 1px)/8))}
 main .ops.xc .xp-bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--hl2);pointer-events:none}
 main .ops.xc .xp-mid{left:calc(50% - 21px);right:auto;width:22px;height:1px;margin-top:0;border-radius:0;background:#fff;opacity:1}
 main .ops.xc .xp-fill,main .ops.xc #padX.fl .xp-fill{left:50%;right:auto;width:3px;margin-left:-1px;border:0;border-radius:0;overflow:visible;opacity:1}
@@ -738,9 +738,6 @@ main .ops.xc .xp-lab.t{top:-3px}
 main .ops.xc .xp-lab.b{bottom:-3px}
 main .ops.xc .xp-lab.t::after,main .ops.xc #padX.fl .xp-lab.b::after{content:"THROTTLE"}
 main .ops.xc .xp-lab.b::after,main .ops.xc #padX.fl .xp-lab.t::after{content:"BRAKE"}
-main .hl-v{position:absolute;right:calc(-86.2% + 12px);font:500 19px/1 var(--f-display);letter-spacing:1px;color:#fff;font-variant-numeric:tabular-nums;pointer-events:none}
-main #hlT,main #padX.fl #hlB{top:-7px;bottom:auto}
-main #hlB,main #padX.fl #hlT{top:auto;bottom:-7px}
 /* IGN・N・車種・SET：1 本の帯 */
 main .shift-top,main .ops.xc .shift-top{display:flex;gap:0}
 main #ign,main #btnN,main .ops.xc .shift-top .key{min-height:0;height:46px;flex:1 1 0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:7px;border:0;border-top:1px solid var(--hl);border-bottom:1px solid var(--hl);background:none;
@@ -771,8 +768,8 @@ main .setup #btnSet::after{content:"SET";margin-right:-2.2px}
   html,body{background:#000}
   main .wrap{background:#000;border-top:1px solid var(--hl)}
   main .ops.xc .shift{display:block}
-  main .ops.xc .lane-main{height:100%;min-height:clamp(150px,calc(100dvh - 574px),230px);box-sizing:border-box}
-  main .ops.xc .xp-track{min-height:clamp(150px,calc(100dvh - 574px),230px)}
+  main .ops.xc .lane-main{height:100%;min-height:clamp(150px,calc(100dvh - 574px),190px);box-sizing:border-box}
+  main .ops.xc .xp-track{min-height:clamp(150px,calc(100dvh - 574px),190px)}
   main .setup{margin-top:14px}
   /* 幅は決め打ち（入れ子の伸縮に任せると、ブラウザによって IGN・N の枠が縮んで車種の選択が上に重なる） */
   main .setup .shift-top{flex:0 0 132px;width:132px;display:grid;grid-template-columns:72px 60px;gap:0}
@@ -788,8 +785,6 @@ main .setup #btnSet::after{content:"SET";margin-right:-2.2px}
   main .ops.xc .xp-bar{margin:12px 0}
   main .ops.xc .xp-lab.t{top:-2px}
   main .ops.xc .xp-lab.b{bottom:-2px}
-  main #hlT,main #padX.fl #hlB{top:-6px}
-  main #hlB,main #padX.fl #hlT{bottom:-6px}
 }
 </style>
 <main>
@@ -843,7 +838,7 @@ main .setup #btnSet::after{content:"SET";margin-right:-2.2px}
     <div class="pad" id="padX">
       <div class="xp-track" id="xpTrack" role="group" aria-label="アクセル・ブレーキ・シフト">
         <div class="xp-zone" id="xpDn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></div>
-        <div class="xp-bar" id="xpBar"><div class="xp-fill xp-thr" id="xpThr"></div><div class="xp-fill xp-brk" id="xpBrk"></div><i class="xp-mid"></i><span class="xp-lab t" id="xpLabT">ブレーキ</span><span class="xp-lab b" id="xpLabB">アクセル</span><b class="hl-v z" id="hlT" aria-hidden="true">0</b><b class="hl-v z" id="hlB" aria-hidden="true">0</b></div>
+        <div class="xp-bar" id="xpBar"><div class="xp-fill xp-thr" id="xpThr"></div><div class="xp-fill xp-brk" id="xpBrk"></div><i class="xp-mid"></i><span class="xp-lab t" id="xpLabT">ブレーキ</span><span class="xp-lab b" id="xpLabB">アクセル</span></div>
         <div class="xp-zone" id="xpUp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></div>
       </div>
     </div>
@@ -6787,8 +6782,8 @@ function render(dt){
   put('lO',S.ign&&S.rpm<700,v=>E.lampOil.classList.toggle('on',v));
   put('ign',S.ign,v=>{E.ign.classList.toggle('live',v);E.ign.setAttribute('aria-pressed',v);});
   const tp=Math.round(S.thrDisp*100),bp=Math.round(S.brake*100);      /* クラッチを切って変速する車種は、変速の一瞬アクセル表示も0%に戻る */
-  put('tp',tp,v=>{E.fillThr.style.height=v+'%';E.trThr.setAttribute('aria-valuenow',v);E.xThr.style.height=(v/2)+'%';E.xThr.classList.toggle('go',v>0);{const q=$('hlT');if(q){q.textContent=Math.round(v);q.classList.toggle('z',!(v>0));}}});
-  put('bp',bp,v=>{E.fillBrk.style.height=v+'%';E.trBrk.setAttribute('aria-valuenow',v);E.xBrk.style.height=(v/2)+'%';E.xBrk.classList.toggle('go',v>0);{const q=$('hlB');if(q){q.textContent=Math.round(v);q.classList.toggle('z',!(v>0));}}});
+  put('tp',tp,v=>{E.fillThr.style.height=v+'%';E.trThr.setAttribute('aria-valuenow',v);E.xThr.style.height=(v/2)+'%';E.xThr.classList.toggle('go',v>0);});
+  put('bp',bp,v=>{E.fillBrk.style.height=v+'%';E.trBrk.setAttribute('aria-valuenow',v);E.xBrk.style.height=(v/2)+'%';E.xBrk.classList.toggle('go',v>0);});
   if(XC)put('ln',(x=>x>4.5?1:x<-4.5?-1:0)(scene.lcInfo().x),v=>{$('btnLL').classList.toggle('edge',v<0);$('btnLR').classList.toggle('edge',v>0);});      /* 端（外側の白線）まで行ったら、それ以上行けない側のボタンを薄くする */
 }
 /* 加速タイム：止まった状態から走り出して 100／200／300km/h に届くまでの秒数。届いた瞬間は前のコマとの間を補って出す。
