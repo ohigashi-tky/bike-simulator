@@ -572,6 +572,87 @@ td{font-variant-numeric:tabular-nums}
 })();
 </script>
 
+<style>
+/* ===== 操作パネル：タイトル（SPLIT LANE）と同じ面・差し色でそろえる ===== */
+main{--lime:#C8FF3E;--card:#15161a;--card-hi:#202227;--groove:#08090b;--hair:rgba(255,255,255,.085);--hair2:rgba(255,255,255,.2);--brk:#ff4d3d;--pap:#F2F2F0}
+:focus-visible{outline-color:rgba(200,255,62,.85)}
+.ops.xc{grid-template-columns:minmax(0,1fr) minmax(0,1.07fr);gap:10px}
+.ops.xc .shift,.ops.xc .shift-top{gap:10px}
+.ops.xc .key{border:1px solid var(--hair);background:var(--card);border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.045);transition:background .12s,border-color .12s,box-shadow .2s,transform .08s}
+.ops.xc .shift-top .key{min-height:56px}
+.ops.xc .shift-top .key:active,.ops.xc .shift-top .key.down,.ops.xc #btnN.down{background:var(--card-hi);border-color:var(--hair2);transform:scale(.97)}
+.ops.xc #btnN:not(.btl) b{font:400 22px/1 'Bungee','Arial Black',var(--f-display);letter-spacing:0}
+.ops.xc .ign svg{width:25px;height:25px;stroke:var(--lime);stroke-width:2.3;opacity:.92}
+.ops.xc .ign.live{border-color:rgba(200,255,62,.55);background:linear-gradient(180deg,rgba(200,255,62,.17),rgba(200,255,62,.05));box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 22px -6px rgba(200,255,62,.6)}
+.ops.xc .ign.live svg{opacity:1}
+.ops.xc #btnN.btl{border-color:rgba(200,255,62,.6);background:linear-gradient(180deg,rgba(200,255,62,.17),rgba(200,255,62,.05));box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 22px -6px rgba(200,255,62,.6)}
+.ops.xc #btnN.btl b{color:var(--lime)}
+/* 左右のスティック */
+.ops.xc .lane-main{position:relative;display:block;min-height:132px;border:1px solid var(--hair);border-radius:20px;background:var(--card);box-shadow:inset 0 1px 0 rgba(255,255,255,.045);overflow:hidden;cursor:grab}
+.ops.xc .lane-main .key,.ops.xc .lane-main .key:active,.ops.xc .lane-main .key.down{position:absolute;top:0;bottom:0;width:50%;min-height:0;border:0;border-radius:0;background:none;box-shadow:none;transform:none;display:flex;flex-direction:row;align-items:center;gap:0;pointer-events:none;z-index:1}
+.ops.xc #btnLL{left:0;justify-content:flex-start;padding:0 0 0 21px}
+.ops.xc #btnLR{right:0;justify-content:flex-end;padding:0 21px 0 0}
+.ops.xc .lane-main .key svg{width:15px;height:15px;stroke-width:3.2;opacity:.34;transition:opacity .12s,color .12s}
+.ops.xc .lane-main .key.down svg{opacity:1;color:var(--lime)}
+.ops.xc .lane-main .key.edge svg{opacity:.1}
+.lane-main .ln-n{display:none!important}
+.st-rail{position:absolute;left:6px;right:6px;top:50%;height:62px;margin-top:-31px;border-radius:31px;background:var(--groove);box-shadow:inset 0 2px 7px rgba(0,0,0,.85),inset 0 0 0 1px rgba(255,255,255,.055),0 1px 0 rgba(255,255,255,.04);pointer-events:none}
+.st-dash{position:absolute;left:38px;right:38px;top:50%;height:2px;margin-top:-1px;border-radius:1px;background:repeating-linear-gradient(90deg,rgba(242,242,240,.2) 0 5px,rgba(242,242,240,0) 5px 11px)}
+.st-c{position:absolute;left:50%;top:50%;width:2px;height:20px;margin:-10px 0 0 -1px;border-radius:1px;background:rgba(242,242,240,.6)}
+.st-m{position:absolute;left:22px;right:22px;top:16px;height:3px;border-radius:2px;background:linear-gradient(90deg,rgba(242,242,240,.1) 0,rgba(242,242,240,.1) calc(50% - 2px),rgba(242,242,240,0) calc(50% - 2px),rgba(242,242,240,0) calc(50% + 2px),rgba(242,242,240,.1) calc(50% + 2px));pointer-events:none}
+.st-f{position:absolute;top:0;height:100%;width:calc(50% - 2px);border-radius:2px;background:var(--lime);box-shadow:0 0 9px rgba(200,255,62,.7);transform:scaleX(0);transition:transform .17s cubic-bezier(.2,.9,.3,1.15)}
+.st-f.r{right:0;transform-origin:0 50%}
+.st-f.l{left:0;transform-origin:100% 50%}
+.st-knob{position:absolute;left:50%;top:50%;z-index:2;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;display:grid;place-items:center;pointer-events:none;will-change:transform;
+  background:radial-gradient(circle at 50% 30%,#3d4047,#24262b 72%);border:1px solid rgba(255,255,255,.22);box-shadow:0 5px 12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2);
+  transition:transform .17s cubic-bezier(.2,.9,.3,1.15),border-color .12s,box-shadow .12s,background .12s}
+.st-knob i{width:14px;height:17px;background:repeating-linear-gradient(90deg,rgba(242,242,240,.55) 0 2px,rgba(242,242,240,0) 2px 6px)}
+.lane-main.on .st-knob{transition:border-color .12s,box-shadow .12s}
+.lane-main.on .st-f{transition:none}
+.lane-main.on{cursor:grabbing}
+.lane-main.nz .st-knob{border-color:var(--lime);box-shadow:0 5px 12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2),0 0 0 3px rgba(200,255,62,.16)}
+.lane-main.nz .st-c{background:var(--lime)}
+.lane-main.act:not(.nz) .st-knob{border-color:#e6ff9c;background:radial-gradient(circle at 50% 30%,#dcff7a,#b6ee26 72%);box-shadow:0 5px 14px rgba(0,0,0,.55),0 0 calc(10px + 16px*var(--a,0)) rgba(200,255,62,calc(.28 + .42*var(--a,0)))}
+.lane-main.act:not(.nz) .st-knob i{background:repeating-linear-gradient(90deg,rgba(18,20,10,.78) 0 2px,rgba(18,20,10,0) 2px 6px)}
+@media (prefers-reduced-motion:reduce){.st-knob,.st-f{transition:none}}
+/* アクセル・ブレーキ・シフト */
+.ops.xc .xp-track{min-height:200px;grid-template-columns:1fr 1.16fr 1fr;border:1px solid var(--hair);border-radius:20px;background:var(--card);box-shadow:inset 0 1px 0 rgba(255,255,255,.045)}
+.ops.xc .xp-zone{background:none;transition:background .16s}
+.ops.xc .xp-zone svg{width:25px;height:25px;fill:none;stroke:var(--pap);stroke-width:2.9;stroke-linecap:round;opacity:.92;transition:stroke .16s}
+.ops.xc .xp-zone.down{background:rgba(200,255,62,.13)}
+.ops.xc .xp-zone.down svg{stroke:var(--lime);opacity:1}
+.ops.xc .xp-bar{margin:9px 0;border:0;border-radius:17px;overflow:hidden;background:var(--groove);box-shadow:inset 0 2px 7px rgba(0,0,0,.85),inset 0 0 0 1px rgba(255,255,255,.055),0 1px 0 rgba(255,255,255,.04)}
+.ops.xc .xp-bar::before{content:"";position:absolute;left:0;right:0;top:0;bottom:0;background:repeating-linear-gradient(180deg,rgba(242,242,240,.09) 0 1px,rgba(242,242,240,0) 1px 11px);pointer-events:none}
+.ops.xc .xp-fill{opacity:1;border:0;overflow:hidden}
+.ops.xc .xp-fill::after{content:"";position:absolute;left:0;right:0;height:2px}
+.ops.xc .xp-thr{background:linear-gradient(0deg,rgba(200,255,62,.14),rgba(200,255,62,.88))}
+.ops.xc .xp-thr::after{top:0;background:#f1ffc8;box-shadow:0 0 10px rgba(200,255,62,.9)}
+.ops.xc .xp-brk{background:linear-gradient(180deg,rgba(255,77,61,.14),rgba(255,77,61,.9))}
+.ops.xc .xp-brk::after{bottom:0;background:#ffd2cc;box-shadow:0 0 10px rgba(255,77,61,.9)}
+.ops.xc #padX.fl .xp-thr{border:0;background:linear-gradient(180deg,rgba(200,255,62,.14),rgba(200,255,62,.88))}
+.ops.xc #padX.fl .xp-thr::after{top:auto;bottom:0}
+.ops.xc #padX.fl .xp-brk{border:0;background:linear-gradient(0deg,rgba(255,77,61,.14),rgba(255,77,61,.9))}
+.ops.xc #padX.fl .xp-brk::after{bottom:auto;top:0}
+.ops.xc .xp-mid{left:10px;right:10px;height:2px;margin-top:-1px;border-radius:1px;background:var(--pap);opacity:.78}
+.ops.xc .xp-lab{font-size:10.5px;letter-spacing:.16em;color:rgba(242,242,240,.62);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.ops.xc .xp-lab.t{top:11px}
+.ops.xc .xp-lab.b{bottom:11px}
+/* 車種と設定 */
+.setup{gap:10px}
+.pick select{height:50px;padding:0 42px 0 17px;border:1px solid var(--hair);border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.045);color:var(--pap);font:600 18px/1.2 var(--f-display);letter-spacing:.05em;
+  background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F2F2F0' stroke-opacity='.6' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 15px center/15px}
+#bikeSel:focus,#bikeSel:focus-visible{outline:none}
+.setup #btnSet{min-width:50px;height:50px;border:1px solid var(--hair);border-radius:16px;background:var(--card);box-shadow:inset 0 1px 0 rgba(255,255,255,.045);color:var(--pap)}
+.setup #btnSet:active{background:var(--card-hi);border-color:var(--hair2)}
+/* 設定と初回の案内も、差し色をライムにそろえる */
+.set{--amber:#C8FF3E;border-color:rgba(255,255,255,.1);border-radius:22px;background:#15161a}
+.set-ok{border-radius:24px;color:#12140a}
+.tut-box{border-color:#C8FF3E;box-shadow:0 0 0 3px rgba(200,255,62,.22),0 0 18px rgba(200,255,62,.5)}
+.tut-msg{border-color:#C8FF3E}
+.tut-sub{border-color:rgba(200,255,62,.75)}
+.tut-gh{border-bottom-color:#C8FF3E;background:linear-gradient(180deg,rgba(200,255,62,.08),rgba(200,255,62,.4))}
+.tut-gh.up{border-top-color:#C8FF3E;background:linear-gradient(0deg,rgba(200,255,62,.08),rgba(200,255,62,.4))}
+</style>
 <main>
   <section class="cockpit" aria-label="走行ビューとメーター">
     <canvas id="road" class="road" aria-hidden="true"></canvas>
@@ -606,9 +687,10 @@ td{font-variant-numeric:tabular-nums}
         <button class="key" id="btnUp" type="button" aria-label="シフトアップ"><b>+</b></button>
       </div>
       <div class="shift-main lane-main">
-        <button class="key" id="btnLL" type="button" aria-label="左へ寄る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5M11 6l-6 6 6 6"/></svg></button>
+        <button class="key" id="btnLL" type="button" tabindex="-1" aria-label="左へ寄る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
         <span class="ln-n" aria-hidden="true"></span>
-        <button class="key" id="btnLR" type="button" aria-label="右へ寄る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13.5M13 6l6 6-6 6"/></svg></button>
+        <button class="key" id="btnLR" type="button" tabindex="-1" aria-label="右へ寄る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <i class="st-m" aria-hidden="true"><i class="st-f l"></i><i class="st-f r"></i></i><i class="st-rail" aria-hidden="true"><i class="st-dash"></i><i class="st-c"></i></i><i class="st-knob" aria-hidden="true"><i></i></i>
       </div>
     </div>
     <div class="pad" id="padBrk">
@@ -621,15 +703,15 @@ td{font-variant-numeric:tabular-nums}
     </div>
     <div class="pad" id="padX">
       <div class="xp-track" id="xpTrack" role="group" aria-label="アクセル・ブレーキ・シフト">
-        <div class="xp-zone" id="xpDn"><b>−</b></div>
+        <div class="xp-zone" id="xpDn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></div>
         <div class="xp-bar" id="xpBar"><div class="xp-fill xp-thr" id="xpThr"></div><div class="xp-fill xp-brk" id="xpBrk"></div><i class="xp-mid"></i><span class="xp-lab t" id="xpLabT">ブレーキ</span><span class="xp-lab b" id="xpLabB">アクセル</span></div>
-        <div class="xp-zone" id="xpUp"><b>+</b></div>
+        <div class="xp-zone" id="xpUp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></div>
       </div>
     </div>
   </section>
 
   <section class="setup">
-    <label class="pick"><span>車種</span><select id="bikeSel" aria-label="車種"></select></label>
+    <label class="pick"><select id="bikeSel" aria-label="車種"></select></label>
     <div class="under">
       <button type="button" class="tog" id="btnSet" aria-label="設定" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.07 9.81 L21.86 10.31 L21.86 13.69 L19.07 14.19 L18.55 15.45 L20.17 17.77 L17.77 20.17 L15.45 18.55 L14.19 19.07 L13.69 21.86 L10.31 21.86 L9.81 19.07 L8.55 18.55 L6.23 20.17 L3.83 17.77 L5.45 15.45 L4.93 14.19 L2.14 13.69 L2.14 10.31 L4.93 9.81 L5.45 8.55 L3.83 6.23 L6.23 3.83 L8.55 5.45 L9.81 4.93 L10.31 2.14 L13.69 2.14 L14.19 4.93 L15.45 5.45 L17.77 3.83 L20.17 6.23 L18.55 8.55 Z" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.1"/></svg></button></div>
   </section>
@@ -1745,23 +1827,26 @@ function bindPad(id,key,invert){
 bindPad('padThr','padThr',true);bindPad('padBrk','padBrk',true);
 /* 左右の移動：押しているあいだ、その向きへ動く（画面のボタンは指を離すまで。キーは離すまで）。左右を同時に押したら動かない。
    指やキーを離したことを取りこぼしても動き続けないよう、画面が隠れた・ウィンドウが外れた・指が取り消されたときは、すべて離した扱いにする */
-const STR={l:0,r:0,kl:0,kr:0},STRP=new Map();
-function strUp(){const L=STR.l||STR.kl,Rr=STR.r||STR.kr;$('btnLL').classList.toggle('down',!!L);$('btnLR').classList.toggle('down',!!Rr);scene.steer((Rr?1:0)-(L?1:0));}
-function strDrop(){STR.l=STR.r=STR.kl=STR.kr=0;STRP.clear();{const b=document.querySelector('.lane-main');if(b)b.classList.remove('nz');}strUp();}
-/* 左右のボタン：2 つをひとまとまりで受ける。押したまま指を隣のボタンへ滑らせたら、そのまま向きが切り替わる（離して押し直さなくていい）。
-   指ごとに、いまどちら側にいるかを追う。境目の近くでばたつかないよう、切り替えは境目を少し越えてから */
-{const box=document.querySelector('.lane-main'),bL=$('btnLL'),bR=$('btnLR');
-  const side=(e,cur)=>{const q=box.getBoundingClientRect(),m=q.left+q.width/2,hw=Math.max(18,q.width*0.14),x=e.clientX,hy=5;
-    if(cur==='l')return x>m+hw+hy?'r':x>m-hw+hy?'n':'l';if(cur==='r')return x<m-hw-hy?'l':x<m+hw-hy?'n':'r';if(cur==='n')return x<m-hw-hy?'l':x>m+hw+hy?'r':'n';return x<m-hw?'l':x>m+hw?'r':'n';};
-  const sync=()=>{let l=0,r=0,n=0;for(const v of STRP.values()){if(v==='l')l=1;else if(v==='r')r=1;else n=1;}STR.l=l;STR.r=r;box.classList.toggle('nz',!!n&&!l&&!r);strUp();};
-  box.addEventListener('pointerdown',e=>{e.preventDefault();try{box.setPointerCapture(e.pointerId);}catch(_){}STRP.clear();STRP.set(e.pointerId,side(e,''));sync();});
-  box.addEventListener('pointermove',e=>{const c=STRP.get(e.pointerId);if(!c)return;const s2=side(e,c);if(s2!==c){STRP.set(e.pointerId,s2);sync();}});
-  const up=e=>{if(STRP.delete(e.pointerId))sync();};
-  for(const ev of ['pointerup','pointercancel','lostpointercapture'])box.addEventListener(ev,up);
+const STR={l:0,r:0,kl:0,kr:0,a:0,u:0,id:null},STRP=new Map();      /* a：寄る強さ（−1〜1）、u：つまみの位置（−1〜1）、id：いま操作している指 */
+function strUp(){const k=(STR.kr?1:0)-(STR.kl?1:0),v=k||STR.a,u=k||STR.u;$('btnLL').classList.toggle('down',v<-0.01);$('btnLR').classList.toggle('down',v>0.01);scene.steer(v);if(window.__strDraw)window.__strDraw(u,Math.abs(v),STR.id!==null?1:k?2:0);}
+function strDrop(){STR.l=STR.r=STR.kl=STR.kr=0;STR.a=STR.u=0;STR.id=null;STRP.clear();strUp();}
+/* 左右のスティック：面の真ん中が 0。指を置いた位置までつまみが動き、真ん中からの離れ具合が「寄る強さ」になる（左右だけ。上下は見ない）。
+   真ん中の ±16% は遊び（指を置いたままでも動かない）。そこから先は 1.6 乗で立ち上がるので、少しだけ寄せる操作がしやすい。端まで倒すと今までのボタンと同じ速さ。
+   指を離すと真ん中へ戻る。操作するのは、いちばん新しく触れた指 1 本だけ。指が離れた合図を取りこぼしても残らないよう、画面から指が離れるたびに確かめる */
+{const box=document.querySelector('.lane-main'),rail=box.querySelector('.st-rail'),knob=box.querySelector('.st-knob'),fL=box.querySelector('.st-f.l'),fR=box.querySelector('.st-f.r'),DZ=0.16,EX=1.6;let R=40;
+  const geo=()=>{const q=rail.getBoundingClientRect();R=Math.max(22,q.width/2-(knob.offsetWidth||46)/2-3);return q.left+q.width/2;};
+  window.__strDraw=(u,a,m)=>{knob.style.transform='translate3d('+(u*R).toFixed(1)+'px,0,0)';fL.style.transform='scaleX('+(u<0?a:0).toFixed(3)+')';fR.style.transform='scaleX('+(u>0?a:0).toFixed(3)+')';
+    box.style.setProperty('--a',a.toFixed(3));box.classList.toggle('on',m===1);box.classList.toggle('act',m>0);box.classList.toggle('nz',m>0&&a===0);};
+  const set=e=>{const cx=geo(),u=clamp((e.clientX-cx)/R,-1,1),m=Math.abs(u);STR.u=u;STR.a=m<=DZ?0:(u<0?-1:1)*Math.pow((m-DZ)/(1-DZ),EX);strUp();};
+  const rel=()=>{STR.id=null;STR.a=STR.u=0;strUp();};
+  box.addEventListener('pointerdown',e=>{e.preventDefault();try{box.setPointerCapture(e.pointerId);}catch(_){}STR.id=e.pointerId;set(e);});
+  box.addEventListener('pointermove',e=>{if(e.pointerId===STR.id)set(e);});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])box.addEventListener(ev,e=>{if(e.pointerId===STR.id)rel();});
   box.addEventListener('contextmenu',e=>e.preventDefault());
-  const chk=e=>{if(!STRP.size)return;let any=false;for(const t of e.touches)if(box.contains(t.target)){any=true;break;}if(!any){STRP.clear();sync();}};
+  const chk=e=>{if(STR.id===null)return;for(const t of e.touches)if(box.contains(t.target))return;rel();};
   document.addEventListener('touchend',chk,true);document.addEventListener('touchcancel',chk,true);
-  addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&STRP.delete(e.pointerId))sync();},true);}
+  addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&e.pointerId===STR.id)rel();},true);
+  addEventListener('resize',()=>{geo();strUp();});geo();}
 addEventListener('blur',strDrop);addEventListener('pagehide',strDrop);document.addEventListener('visibilitychange',()=>{if(document.hidden)strDrop();});
 /* 試験の操作：まとめた操作面。
    上下：面の中央が 0。初期は下へ行くほどアクセル・上へ行くほどブレーキ（設定「アクセルの向き」で逆にできる）（中央の ±9% は遊び、端の少し手前で 100%）。指を離すと 0 に戻る。
@@ -2225,18 +2310,18 @@ const scene=(function(){
   function cvLim(s,al,b){let m=1e9;al*=1-0.35*wet;for(let d=0;d<=420;d+=35){const K=Math.abs(curv(s+d));if(K<2e-5)continue;const R=1/K,q=(al+G0*clamp(30/R,0.02,0.07))*R+2*b*d;if(q<m)m=q;}return Math.sqrt(m);}
   function lcLim(dir){let lim=dir>0?(LC.xr||LXM):-LXM;for(const c of cars){if(c.off||c.lane===-9||c.z+c.t.L<-1.45||c.z>1.05)continue;const m=c.t.w/2+(c.t.bike?0.32:0.38);
       if(dir>0&&c.x>LC.x)lim=Math.min(lim,c.x-m);else if(dir<0&&c.x<LC.x)lim=Math.max(lim,c.x+m);}return lim;}
-  function lcSteer(d){LC.in=d<0?-1:d>0?1:0;return LC.on?1:0;}
+  function lcSteer(d){LC.in=clamp(+d||0,-1,1);return LC.on?1:0;}
   function lcReq(dir){return 0;}      /* 以前の「タップで隣の車線へ」。いまは使わない */
   function lcSet(on){LC.on=!!on;if(!LC.on){LC.x=3.5;LC.tgt=1;LC.c=null;LC.in=0;LC.vx=LC.ax=LC.rl=LC.yaw=LC.jr=LC.jw=0;LC.inv=0;LC.fl=0;CAMX=3.5;}}
   function lcStep(dt,v){LC.v=v;const td=tollD(pos),toll=td!==null&&td>-230&&td<300,k=clamp(v/16,0,1);
     if(toll){const h=dt*k,w=4.5,X=LC.tgt*3.5,d=LC.x-X,e=Math.exp(-w*h),q=(LC.vx+w*d)*h;let nx=X+(d+q)*e;LC.vx=(LC.vx-w*q)*e;LC.lim=0;if(nx>LC.x){const lm=lcLim(1);if(nx>lm){nx=Math.max(LC.x,lm);LC.vx=0;}}else if(nx<LC.x){const lm=lcLim(-1);if(nx<lm){nx=Math.min(LC.x,lm);LC.vx=0;}}LC.x=nx;LC.c=null;}
     else{const on=LC.inv>2.2?0:(LC.in||0),K=curv(pos),KA=Math.abs(K),sg=K>0?1:-1,need=KA>2e-5?Math.max(0,KA*v*v-G0*clamp(30*KA,0.02,0.07)):0,amax=(8.8-3.1*wet)*k,a0=Math.min(amax,CVP[CVA]),def=Math.max(0,need-a0);
-      LC.xr=lcXR();if(LC.x<LC.xr-0.3)LC.wo=1;if(on!==LC.inP){LC.inP=on;LC.th=0;}else LC.th=(LC.th||0)+dt;if(LC.wh>0)LC.wh-=dt;
+      LC.xr=lcXR();if(LC.x<LC.xr-0.3)LC.wo=1;{const sn=on>0?1:on<0?-1:0;if(sn!==LC.inP){LC.inP=sn;LC.th=0;}else LC.th=(LC.th||0)+dt;}if(LC.wh>0)LC.wh-=dt;
       {const e=LC.vx-(LC.vxo||0);if(e){if(!LC.vx)LC.vc=LC.vd=0;else LC.vd=(LC.vd||0)+e;}}      /* ほかの処理（事故など）が横の速さを書き換えたとき */
       /* 自分で動かすぶん vc：ボタンを押した向きへ 4.2m/s まで（立ち上がり 0.16 秒、止まるのは 0.09 秒）。v227 までと同じ動き。カーブの内側へは、足りないぶんが大きいほど、まず流れを止めてからゆっくり寄る */
       {const w=on*sg>0&&def>0.3?clamp(def/4,0,1):0,vt=on*4.2*k*(1-w+w*0.45*clamp((LC.th-0.12)/0.6,0,1)),c0=LC.vc||0,tau=(on&&vt*c0>=0&&Math.abs(vt)>Math.abs(c0))?0.16:0.09;LC.vc=c0+(vt-c0)*(1-Math.exp(-dt/tau));if(!on&&Math.abs(LC.vc)<0.02)LC.vc=0;}
-      /* カーブで流されるぶん vd：倒し足りない横の加速度 dE のぶんだけ外へ速くなっていく。内側を押しているあいだは限界まで倒すので、限界を超えたぶんだけ。足りていれば 0.14 秒でおさまる */
-      const dE=on*sg>0?Math.max(0,need-amax):def;{let d=LC.vd||0;if(dE>0.02)d=clamp(d-sg*dE*dt,-9,9);else{d*=Math.exp(-dt/0.14);if(Math.abs(d)<0.02)d=0;}LC.vd=d;}
+      /* カーブで流されるぶん vd：倒し足りない横の加速度 dE のぶんだけ外へ速くなっていく。内側を押しているあいだは限界まで倒すので、限界を超えたぶんだけ。足りていれば 0.14 秒でおさまる。入力は −1〜1 の強さ（スティックの倒し具合）：内側へ 8 割以上倒すと限界まで、それより浅いと倒し具合に応じて */
+      const dE=on*sg>0?def-(def-Math.max(0,need-amax))*Math.min(1,Math.abs(on)*1.25):def;{let d=LC.vd||0;if(dE>0.02)d=clamp(d-sg*dE*dt,-9,9);else{d*=Math.exp(-dt/0.14);if(Math.abs(d)<0.02)d=0;}LC.vd=d;}
       LC.xa=dE>0.02?-sg*dE:0;LC.ac=clamp(K*v*v-sg*dE,-9.6,9.6);LC.vx=LC.vc+LC.vd;LC.def=def;      /* ac：実際に出している横の加速度（視点の傾きに使う） */
       let nx=LC.x+LC.vx*dt;LC.lim=0;LC.sc=0;
       if(LC.vx>0){const lm=lcLim(1);if(nx>lm){const vi=LC.vx,wl=lm>=LC.xr-1e-6;if(wl){if(vi>0.45&&!(LC.wh>0)&&LC.wo!==0){wallHit(vi,v);LC.wo=0;}}else if(vi>1.6&&duHit(2,0,999))LC.jw=-1.2;nx=Math.max(LC.x,Math.min(nx,lm));LC.vx=wl&&vi>0.45?-0.25*vi:0;LC.lim=wl?1:2;}}
