@@ -478,7 +478,28 @@ td{font-variant-numeric:tabular-nums}
 #ttl .tt-b{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;filter:var(--sh,drop-shadow(0 1px 3px rgba(0,0,0,.6)))}
 #ttl[data-snd="0"] .tt-son,#ttl:not([data-snd="0"]) .tt-sof{display:none}
 .tt-pr{position:absolute;left:0;top:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden}
-@media (prefers-reduced-motion:reduce){#ttl,.tt-st{transition:none}}
+/* 入口（開いて最初だけ）：動画を出す前の暗い地に「TAP TO ENTER」。触れた瞬間に動画と音楽が始まる（音は最初の操作のあとでしか鳴らせないため、その 1 回をここで受ける） */
+.tt-vd,.tt-ov{transition:opacity 1s ease}
+#ttl.tt-gate .tt-vd,#ttl.tt-gate .tt-ov{opacity:0}
+#ttl .tt-go{transition:opacity .6s ease .3s,transform .6s cubic-bezier(.2,.8,.2,1) .3s}
+#ttl.tt-gate .tt-go{opacity:0;transform:translateY(10px);pointer-events:none;transition:none}
+.tt-bar{transition:opacity .6s ease .3s}
+#ttl.tt-gate .tt-bar{opacity:0;transition:none}
+#ttl.tt-gate .tt-bar>div{pointer-events:none}
+#ttl .tt-tap{position:absolute;left:0;right:0;bottom:calc(56px + var(--lift,0)*1px);height:56px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;letter-spacing:5px;opacity:0;pointer-events:none;transition:opacity .3s ease}
+#ttl .tt-tap span{padding:7px 5px 7px 10px;background:#17181c;color:#F2F2F0}
+#ttl .tt-tap i{width:22px;height:3px;border-radius:2px;background:#C8FF3E}
+#ttl.tt-gate .tt-tap{opacity:1;pointer-events:auto}
+#ttl.tt-gate .tt-tap span{animation:ttTapC 2.2s ease-in-out infinite}
+#ttl.tt-gate .tt-tap i{animation:ttTap 2.2s ease-in-out infinite}
+@keyframes ttTap{0%,100%{opacity:.36}50%{opacity:1}}
+@keyframes ttTapC{0%,100%{color:rgba(242,242,240,.36)}50%{color:#F2F2F0}}
+.tt-rip{position:absolute;left:195px;top:219px;width:0;height:0;pointer-events:none}
+.tt-rip::before,.tt-rip::after{content:"";position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:1.5px solid #C8FF3E;opacity:0}
+#ttl.tt-gate .tt-rip::before{animation:ttRip 2.4s ease-out infinite}
+#ttl.tt-gate .tt-rip::after{animation:ttRip 2.4s ease-out 1.2s infinite}
+@keyframes ttRip{0%{transform:scale(.5);opacity:.7}100%{transform:scale(2.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){#ttl,.tt-st{transition:none}#ttl.tt-gate .tt-rip::before,#ttl.tt-gate .tt-rip::after{animation:none}}
 </style>
 <div id="ttl" role="dialog" aria-modal="true" aria-label="タイトル">
 <div class="tt-st">
@@ -491,6 +512,8 @@ td{font-variant-numeric:tabular-nums}
 <div aria-hidden="true" style="position:absolute;left:186px;top:196px;width:18px;height:46px;border-radius:9px;background:#C8FF3E;box-shadow:0 0 22px 4px rgba(200,255,62,.45)"></div>
 <div aria-hidden="true" style="position:absolute;left:181px;top:208px;width:28px;height:4px;border-radius:2px;background:#C8FF3E"></div>
 <h1 style="font-size:0;line-height:0;font-weight:400"><span style="position:absolute;left:calc(93px - var(--fs)/2);bottom:calc(150px + var(--lift,0)*1px);width:var(--fs);writing-mode:vertical-rl;font-size:var(--fs);line-height:var(--fs);white-space:nowrap">SPLIT</span><span style="position:absolute;right:calc(93px - var(--fs)/2);top:calc(128px + var(--sat,0)*1px);width:var(--fs);writing-mode:vertical-rl;transform:rotate(180deg);font-size:var(--fs);line-height:var(--fs);white-space:nowrap">LANE</span></h1>
+<i class="tt-rip" aria-hidden="true"></i>
+<button type="button" class="tt-tap"><i aria-hidden="true"></i><span>TAP TO ENTER</span><i aria-hidden="true"></i></button>
 <button type="button" class="tt-go" style="position:absolute;left:105px;bottom:calc(56px + var(--lift,0)*1px);width:180px;height:56px;border-radius:28px;background:#C8FF3E;color:#12140a;font-size:20px;letter-spacing:3px;text-indent:3px">START</button>
 </section>
 
@@ -513,7 +536,7 @@ td{font-variant-numeric:tabular-nums}
     if(window.__ttSA){sa=window.__ttSA[0];sb=window.__ttSA[1];}var sab=sb/s,lift=sab+Math.max(0,Math.min(56,(h/s-640-sab)*0.3));T.style.setProperty('--sab',sab.toFixed(2));T.style.setProperty('--lift',lift.toFixed(2));
     T.style.setProperty('--s',s.toFixed(4));T.style.setProperty('--H',(h/s).toFixed(2));T.style.setProperty('--sat',(sa/s).toFixed(2));T.style.setProperty('--fxs',Math.max(1,h/s/844).toFixed(4));T.classList.toggle('tt-wide',w/s>394);}
   /* 書体は Google Fonts から、使う字だけに絞って読む（text=）。案ごとに必要なものだけ、スタイルシートが届いてから字の読み込みを待つ */
-  var TX='AEILNPRST',LK={};
+  var TX='ACEIKLNOPRST',LK={};
   function gf(spec){if(LK[spec])return LK[spec];
     return LK[spec]=new Promise(function(r){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+spec+'&display=swap&text='+TX;l.onload=l.onerror=function(){r();};document.head.appendChild(l);setTimeout(r,4000);});}
   function fonts(d){var f=(d.dataset.f||'').split('|'),g=(d.dataset.g||'').split('|').filter(Boolean),t=d.textContent.replace(/\s+/g,'')||'A';
@@ -546,11 +569,16 @@ td{font-variant-numeric:tabular-nums}
   if(VV){var vJ=0;VV.addEventListener('loadedmetadata',function(){if(!vJ){vJ=1;try{VV.currentTime=0.47;}catch(e){}}});VV.addEventListener('playing',function(){VV.parentNode.classList.add('on');});
     VV.addEventListener('error',function(){VV.parentNode.classList.remove('on');vU=null;if(vS===0&&!window.TTL_VID)vS=3;vid();});
     document.addEventListener('visibilitychange',function(){if(!document.hidden)vid();});}
+  /* 入口：開いて最初の 1 回だけ。どこかに触れる（またはキーを押す）と開く。その操作の中で音楽を鳴らし始めるので、ブラウザに止められない */
+  var gate=true,gT=0,TP=T.querySelector('.tt-tap');T.classList.add('tt-gate');
+  try{if(TP&&window.matchMedia&&!matchMedia('(pointer:coarse)').matches&&!('ontouchstart' in window))TP.querySelector('span').textContent='CLICK TO ENTER';}catch(e){}
+  function open(){if(!gate)return;gate=false;gT=Date.now();T.classList.remove('tt-gate');if(TP){TP.tabIndex=-1;try{TP.blur();}catch(e){}setTimeout(function(){TP.style.visibility='hidden';},400);}bgm();}
   var went=0;
-  function go(){if(gone)return;gone=true;T.classList.add('tt-out');{var f1=!went;went=1;setTimeout(function(){if(window.__onStart)window.__onStart(f1);},360);}      /* 走行画面へ：エンジンを自動でかける。最初の 1 回は、いちばん左の車線の左寄りから */
+  function go(){if(gone)return;if(gate){gate=false;T.classList.remove('tt-gate');if(TP)TP.style.visibility='hidden';}gone=true;T.classList.add('tt-out');{var f1=!went;went=1;setTimeout(function(){if(window.__onStart)window.__onStart(f1);},360);}      /* 走行画面へ：エンジンを自動でかける。最初の 1 回は、いちばん左の車線の左寄りから */
     removeEventListener('keydown',key,true);if(window.__tb)window.__tb.stop();if(window.__snd&&window.__snd.hold)window.__snd.hold(false);
     setTimeout(function(){T.hidden=true;vid();},430);}
   function key(e){if(gone||e.metaKey||e.ctrlKey||e.altKey)return;
+    if(gate){if(!/^(Shift|Control|Alt|Meta|Tab|Escape|CapsLock)$/.test(e.key)){open();e.preventDefault();e.stopImmediatePropagation();}return;}
     if(document.querySelector('dialog[open]'))return;
     var b=e.target&&e.target.closest&&e.target.closest('button');
     if((e.key==='Enter'||e.key===' ')&&!b){go();e.preventDefault();}
@@ -560,14 +588,14 @@ td{font-variant-numeric:tabular-nums}
   addEventListener('keydown',key,true);
   document.getElementById('ttSnd').addEventListener('click',function(){snd(!on,true);});
   document.getElementById('ttSet').addEventListener('click',function(){var b=document.getElementById('btnSet');if(b)b.click();});
-  T.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.tt-go'))go();else bgm();});
+  T.addEventListener('click',function(e){if(gate){open();return;}if(Date.now()-gT<450)return;if(e.target.closest&&e.target.closest('.tt-go'))go();else bgm();});
   /* 音楽：ページを開いた時点で鳴らしてみる（ブラウザが許す環境ではそのまま鳴る）。止められた場合は、画面のどこかに最初に触れた瞬間から鳴らす（START は除く） */
-  ['pointerup','touchend'].forEach(function(t){addEventListener(t,function(e){if(gone)return;if(e.target&&e.target.closest&&e.target.closest('.tt-go'))return;bgm();},true);});
-  function bgm(){if(!gone&&window.__tb)window.__tb.start();vid();}
+  ['pointerup','touchend'].forEach(function(t){addEventListener(t,function(e){if(gone)return;if(gate){open();return;}if(e.target&&e.target.closest&&e.target.closest('.tt-go'))return;bgm();},true);});
+  function bgm(){if(gate){vid();return;}if(!gone&&window.__tb)window.__tb.start();vid();}
   /* 設定の家のボタン：タイトルへ戻る。走行は止めたまま待ち（音も止める）、START でその場から再開する */
   function back(){if(!gone)return;gone=false;T.hidden=false;void T.offsetWidth;T.classList.remove('tt-out');addEventListener('keydown',key,true);fit();
     if(window.__rb)window.__rb.stop();if(window.__snd&&window.__snd.hold)window.__snd.hold(true);bgm();vid();}
-  window.__ttl={show:show,go:go,back:back,on:function(){return !gone;},auto:function(){bgm();},vid:function(){vid();return VV?{src:!!vU,k:vS,w:VV.videoWidth,paused:VV.paused,t:+VV.currentTime.toFixed(2),rs:VV.readyState,err:VV.error?VV.error.code:0,on:VV.parentNode.classList.contains('on')}:null;},snd:function(v){snd(v,false);},n:function(){return n;}};
+  window.__ttl={show:show,go:go,back:back,open:open,gate:function(){return gate;},on:function(){return !gone;},auto:function(){bgm();},vid:function(){vid();return VV?{src:!!vU,k:vS,w:VV.videoWidth,paused:VV.paused,t:+VV.currentTime.toFixed(2),rs:VV.readyState,err:VV.error?VV.error.code:0,on:VV.parentNode.classList.contains('on')}:null;},snd:function(v){snd(v,false);},n:function(){return n;}};
   /* 最初の案の字が読めてから出す（待つのは 1.5 秒まで）。そのあと残りの案の字も先に読んでおく */
   var rdy=function(){T.classList.add('tt-rdy');ds.forEach(function(d,k){if(k!==n)fonts(d);});};
   Promise.race([fonts(ds[n]),new Promise(function(r){setTimeout(r,1500);})]).then(rdy,rdy);
