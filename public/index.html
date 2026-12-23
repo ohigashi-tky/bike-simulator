@@ -787,6 +787,71 @@ main .setup #btnSet::after{content:"SET";margin-right:-2.2px}
   main .ops.xc .xp-lab.b{bottom:-2px}
 }
 </style>
+<style>
+/* ===== 全面ビュー（スマホの並び。html.fv のときだけ） ===== */
+.hm-btn,.smap,.hm-row{display:none}
+html.fv{--fvt:max(14px,calc(env(safe-area-inset-top,0px) + 6px));--fvb:env(safe-area-inset-bottom,0px)}
+html.fv,html.fv body{height:100%;overflow:hidden;background:#000;overscroll-behavior:none}
+html.fv main .cockpit{position:fixed;left:0;top:0;right:0;bottom:0;z-index:0;max-width:none;margin:0;background:#000}
+html.fv main .road{width:100vw;height:100vh;height:100dvh}
+html.fv main #cluster{display:none}
+html.fv main .wrap{position:static;max-width:none;margin:0;padding:0;border:0;background:none}
+html.fv main .ops.xc,html.fv main .ops.xc .shift,html.fv main .ops.xc #padX{display:contents}
+html.fv main{--hl2:rgba(255,255,255,.8)}
+/* ステア */
+html.fv main .ops.xc .lane-main{position:fixed;z-index:2;left:max(8px,env(safe-area-inset-left,0px));bottom:calc(30px + var(--fvb));width:176px;height:100px;min-height:0;border:0;border-radius:50px;
+  background:radial-gradient(closest-side,rgba(0,0,0,.4),rgba(0,0,0,0));box-shadow:none;overflow:visible;filter:drop-shadow(0 0 3px rgba(0,0,0,.85));opacity:.62;transition:opacity .15s}
+html.fv main .ops.xc .lane-main.act{opacity:1}
+html.fv main .hl-lab,html.fv main .ops.xc .lane-main .key::after{display:none}
+html.fv main .hl-val{top:0;right:16px;font-size:18px;transition:opacity .15s}
+html.fv main .hl-val.z{opacity:0}
+/* アクセル・ブレーキ・シフト */
+html.fv main .ops.xc .xp-track{position:fixed;z-index:2;right:0;bottom:calc(34px + var(--fvb));width:132px;height:190px;min-height:0;border:0;border-radius:0;
+  background:radial-gradient(closest-side,rgba(0,0,0,.4),rgba(0,0,0,0));box-shadow:none;overflow:visible;filter:drop-shadow(0 0 3px rgba(0,0,0,.85));opacity:.62;transition:opacity .15s}
+html.fv main .ops.xc .xp-track:has(.xp-fill.go),html.fv main .ops.xc .xp-track:has(.xp-zone.down){opacity:1}
+html.fv main .ops.xc .xp-lab{display:none}
+html.fv main .ops.xc .xp-zone.down{background:none}
+/* バトルのボタン：押せるときだけ、ステアとアクセルの間に */
+html.fv main #btnN{display:none}
+html.fv main #btnN.btl{display:flex;position:fixed;z-index:2;left:calc((184px + 100vw - 132px)/2);bottom:calc(56px + var(--fvb));transform:translateX(-50%);width:68px;height:58px;flex:none;flex-direction:column;gap:4px;
+  border:1px solid var(--lime);border-radius:3px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 0 16px -4px rgba(200,255,62,.75)}
+html.fv main #btnN.btl:active,html.fv main #btnN.btl.down{background:rgba(200,255,62,.22);transform:translateX(-50%)}
+/* ≡ とメニュー */
+html.fv .hm-btn{display:flex;position:fixed;z-index:4;right:max(14px,env(safe-area-inset-right,0px));top:var(--fvt);width:44px;height:44px;box-sizing:border-box;padding:0;align-items:center;justify-content:center;
+  border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(12,14,18,.2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;cursor:pointer}
+html.fv .hm-btn svg{fill:none;stroke:currentColor;stroke-width:1.3}
+html.fv .hm-btn .hm-b,html.fv.hm-open .hm-btn .hm-a{display:none}
+html.fv.hm-open .hm-btn .hm-b{display:inline}
+html.fv.hm-open .hm-btn{border-color:rgba(255,255,255,.2);border-radius:3px 3px 0 0;border-bottom-color:transparent;background:rgba(0,0,0,.86)}
+html.fv main .setup{position:fixed;z-index:4;right:max(14px,env(safe-area-inset-right,0px));top:calc(var(--fvt) + 43px);width:236px;margin:0;padding:0;display:none;flex-direction:column;align-items:stretch;
+  border:1px solid rgba(255,255,255,.2);border-radius:3px 0 3px 3px;background:rgba(0,0,0,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html.fv.hm-open main .setup{display:flex}
+html.fv main .setup>*{height:auto}
+html.fv main .setup .shift-top{display:flex;flex-direction:column;flex:none;width:auto;position:static}
+html.fv main .setup .pick,html.fv main .setup .under{display:flex;flex:none}
+html.fv main .setup #ign,html.fv main .setup .hm-row,html.fv main .setup #btnSet,html.fv main .setup .pick select{display:flex;flex:none;align-items:center;justify-content:space-between;gap:10px;width:100%;min-width:0;height:50px;min-height:0;box-sizing:border-box;margin:0;padding:0 16px;
+  border:0;border-bottom:1px solid var(--hl);border-radius:0;background-color:transparent;box-shadow:none;color:#fff;font:500 15px/1 var(--f-display);letter-spacing:2.2px;text-align:left;text-align-last:left;text-transform:uppercase;cursor:pointer;-webkit-appearance:none;appearance:none}
+html.fv main .setup #ign:active,html.fv main .setup .hm-row:active,html.fv main .setup #btnSet:active{background-color:rgba(255,255,255,.09)}
+html.fv main .setup #ign::before{content:"IGN";width:auto;height:auto;padding-left:16px;border:0;border-radius:0;box-shadow:none;background:radial-gradient(circle at 4px 50%,rgba(255,255,255,.55) 3px,rgba(255,255,255,0) 3.6px)}
+html.fv main .setup #ign.live::before{background:radial-gradient(circle at 4px 50%,var(--lime) 3.5px,rgba(200,255,62,0) 4.1px)}
+html.fv main .setup #ign::after{content:"OFF";margin:0;color:rgba(255,255,255,.6)}
+html.fv main .setup #ign.live::after{content:"ON";color:var(--lime)}
+html.fv main .setup #hmG{font:500 15px/1 var(--f-display);letter-spacing:1px}
+html.fv main .setup #hmG.n{color:var(--lime)}
+html.fv main .setup .pick select{padding-right:34px;background-position:right 16px center;background-size:11px}
+html.fv main .setup #btnSet::before{content:"SETTINGS"}
+html.fv main .setup #btnSet::after,html.fv main .setup #hmTitle::after{content:"";width:7px;height:7px;margin:0 2px 0 0;border-top:1.3px solid rgba(255,255,255,.7);border-right:1.3px solid rgba(255,255,255,.7);transform:rotate(45deg)}
+html.fv main .setup #hmTitle{border-bottom:0}
+/* 地図 */
+html.fv .smap{display:block;position:fixed;z-index:2;left:max(14px,env(safe-area-inset-left,0px));top:var(--fvt);width:128px;height:156px;box-sizing:border-box;border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;
+  background:rgba(12,14,18,.2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:none;transition:opacity .3s}
+html.fv .smap canvas{display:block}
+html.fv body:has(#duHud:not([hidden])) .smap{opacity:0}
+/* バトルの表示は ≡ の下から。負荷の表示は地図の下 */
+html.fv .duel{padding-top:calc(var(--fvt) + 52px)}
+html.fv .perf{left:14px!important;right:auto!important;top:calc(var(--fvt) + 164px)!important}
+@media (max-height:560px){html.fv .smap{height:112px}}
+</style>
 <main>
   <section class="cockpit" aria-label="走行ビューとメーター">
     <canvas id="road" class="road" aria-hidden="true"></canvas>
@@ -815,6 +880,7 @@ main .setup #btnSet::after{content:"SET";margin-right:-2.2px}
           <svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(125 12 12.5)"><path d="M18.3 9.4A7 7 0 1 1 14.4 6.2"/><path d="M11.3 3l3.6 3.2-4.1 2.3" stroke-linejoin="round"/></g></svg>
         </button>
         <button class="key" id="btnN" type="button" aria-label="ニュートラル"><b>N</b></button>
+        <button type="button" id="hmN" class="hm-row"><span>NEUTRAL</span><b id="hmG"></b></button>
       </div>
       <div class="shift-main shift-cl">
         <button class="key" id="btnDown" type="button" aria-label="シフトダウン"><b>−</b></button>
@@ -844,10 +910,13 @@ main .setup #btnSet::after{content:"SET";margin-right:-2.2px}
     </div>
   </section>
 
+  <button type="button" id="hmBtn" class="hm-btn" aria-label="メニュー" aria-expanded="false"><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path class="hm-a" d="M2 5h14M2 9h14M2 13h14"/><path class="hm-b" d="M4 4l10 10M14 4L4 14"/></svg></button>
+  <div id="smap" class="smap" aria-hidden="true"><canvas></canvas></div>
   <section class="setup">
     <label class="pick"><select id="bikeSel" aria-label="車種"></select></label>
     <div class="under">
       <button type="button" class="tog" id="btnSet" aria-label="設定" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.07 9.81 L21.86 10.31 L21.86 13.69 L19.07 14.19 L18.55 15.45 L20.17 17.77 L17.77 20.17 L15.45 18.55 L14.19 19.07 L13.69 21.86 L10.31 21.86 L9.81 19.07 L8.55 18.55 L6.23 20.17 L3.83 17.77 L5.45 15.45 L4.93 14.19 L2.14 13.69 L2.14 10.31 L4.93 9.81 L5.45 8.55 L3.83 6.23 L6.23 3.83 L8.55 5.45 L9.81 4.93 L10.31 2.14 L13.69 2.14 L14.19 4.93 L15.45 5.45 L17.77 3.83 L20.17 6.23 L18.55 8.55 Z" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.1"/></svg></button></div>
+    <button type="button" id="hmTitle" class="hm-row"><span>TITLE</span></button>
   </section>
 
   <dialog id="dlgSet" class="set" aria-labelledby="setT"><div class="set-in">
@@ -2012,6 +2081,39 @@ function strDrop(){STR.l=STR.r=STR.kl=STR.kr=0;STR.a=STR.u=0;STR.id=null;STRP.cl
   $('btnN').addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
   const sl=$('bikeSel'),blk=e=>{if(performance.now()-tp<600){if(e.cancelable)e.preventDefault();e.stopPropagation();try{sl.blur();}catch(_){}}};
   for(const ev of ['touchstart','touchend','pointerdown','mousedown','click','focus'])sl.addEventListener(ev,blk,{capture:true,passive:false});}
+/* 全面ビュー（スマホの並び）：html に .fv を付ける。バトルのボタン（#btnN）は操作部の列へ出し、メニュー（.setup）は ≡ で開く */
+{const mq=matchMedia('(min-width:1024px) and (min-height:600px)'),root=document.documentElement,st=document.querySelector('.shift-top'),wrap=document.querySelector('.wrap'),su=document.querySelector('.setup'),bN=$('btnN'),hb=$('hmBtn'),hG=$('hmG');let tm=0;
+  const gear=()=>{const g=S.gear;hG.textContent=g?String(g):'N';hG.classList.toggle('n',!g);};
+  const menu=on=>{root.classList.toggle('hm-open',!!on);hb.setAttribute('aria-expanded',String(!!on));clearInterval(tm);if(on){gear();tm=setInterval(gear,150);}};
+  const put=()=>{const fv=!mq.matches;root.classList.toggle('fv',fv);window.__fv=fv?1:0;
+    if(fv){if(bN.parentNode!==wrap)wrap.appendChild(bN);}else{if(bN.parentNode!==st)st.insertBefore(bN,$('hmN'));menu(false);}};
+  put();if(mq.addEventListener)mq.addEventListener('change',put);else if(mq.addListener)mq.addListener(put);
+  hb.addEventListener('click',()=>menu(!root.classList.contains('hm-open')));
+  document.addEventListener('pointerdown',e=>{if(!root.classList.contains('hm-open'))return;const t=e.target;if(su.contains(t)||hb.contains(t))return;menu(false);},true);
+  $('hmN').addEventListener('click',()=>{sim.neutral();gear();});
+  $('hmTitle').addEventListener('click',()=>{menu(false);if(window.__ttl&&window.__ttl.back)window.__ttl.back();});
+  $('btnSet').addEventListener('click',()=>menu(false));
+  addEventListener('keydown',e=>{if(e.key==='Escape')menu(false);});
+  window.__hm=menu;}
+/* 左上の地図：この先の道の線（進む向きが上。手前 0.4km〜先 4.4km）と、施設の名前・距離だけ */
+const SM={t:0,w:0};
+function smapDraw(now){if(!window.__fv||now-SM.t<160)return;SM.t=now;const bx=$('smap'),cv=bx.firstChild,cw=bx.clientWidth,ch=bx.clientHeight;if(cw<40||ch<40)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1);if(SM.w!==cw*1000+ch){SM.w=cw*1000+ch;cv.width=cw*dpr;cv.height=ch*dpr;cv.style.width=cw+'px';cv.style.height=ch+'px';}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cw,ch);let R,Wh;try{R=scene.route;Wh=R.where();}catch(e){return;}
+  const X=R.X,Y=R.Y,n=X.length,d=Wh.d||SM.d||1;SM.d=d;const P=r=>{const x=Math.max(0,Math.min(n-1.001,r/100)),i=Math.floor(x),f=x-i;return [X[i]+(X[i+1]-X[i])*f,Y[i]+(Y[i+1]-Y[i])*f];};
+  const o=P(Wh.r),cs=Math.cos(Wh.head),sn=Math.sin(Wh.head),mx=cw/2,my=ch-18,k=(ch-34)/4400,pj=r=>{const q=P(r),dx=q[0]-o[0],dy=q[1]-o[1];return [mx+(dx*cs-dy*sn)*k,my-(dx*sn+dy*cs)*k];};
+  g.lineJoin=g.lineCap='round';
+  const path=()=>{g.beginPath();for(let a=-400;a<=4700;a+=100){const q=pj(Wh.r+a*d);if(a===-400)g.moveTo(q[0],q[1]);else g.lineTo(q[0],q[1]);}};
+  path();g.lineWidth=5;g.strokeStyle='rgba(0,0,0,.35)';g.stroke();path();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke();
+  /* 施設：先の 2 つまで。範囲より先のときは、上の端に名前と距離だけ */
+  const FF='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",system-ui,sans-serif',km=m=>m<950?Math.max(50,Math.round(m/50)*50)+' m':m<9950?(Math.round(m/100)/10).toFixed(1)+' km':Math.round(m/1000)+' km';
+  const ah=R.places.map(p=>({p:p,a:(p.r-Wh.r)*d})).filter(e=>e.a>120).sort((a,b)=>a.a-b.a).slice(0,2);let far=0;
+  g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=3;g.shadowOffsetY=1;g.textBaseline='alphabetic';
+  for(const e of ah){let q,pin=e.a>4350;if(pin){if(far++)continue;q=[mx,13];}else{q=pj(e.p.r);g.fillStyle='#fff';g.beginPath();g.arc(q[0],q[1],3.5,0,6.283);g.fill();}
+    const left=!pin&&q[0]>cw*0.52,tx=pin?10:left?q[0]-8:q[0]+8,ty=pin?16:Math.max(14,Math.min(ch-22,q[1]-1));g.textAlign=pin?'left':left?'right':'left';g.fillStyle='#fff';
+    g.font='500 11px '+FF;g.fillText(e.p.n,tx,ty);g.font='500 12px "Barlow Condensed","Arial Narrow",sans-serif';g.fillText(km(e.a),tx,ty+13);}
+  g.shadowBlur=0;g.shadowOffsetY=0;g.shadowColor='transparent';
+  g.fillStyle='#C8FF3E';g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=1;g.beginPath();g.moveTo(mx,my-10);g.lineTo(mx+7,my+5);g.lineTo(mx,my+1);g.lineTo(mx-7,my+5);g.closePath();g.fill();g.stroke();}
 addEventListener('blur',strDrop);addEventListener('pagehide',strDrop);document.addEventListener('visibilitychange',()=>{if(document.hidden)strDrop();});
 /* 試験の操作：まとめた操作面。
    上下：面の中央が 0。初期は下へ行くほどアクセル・上へ行くほどブレーキ（設定「アクセルの向き」で逆にできる）（中央の ±9% は遊び、端の少し手前で 100%）。指を離すと 0 に戻る。
@@ -2448,7 +2550,7 @@ const scene=(function(){
   const BNS=window.__bn||(window.__bn={});      /* 負荷計測用（?bench=1 のときだけ値が入る） */
   function resize(){
     const r=(gfx?glcv:cv).getBoundingClientRect(),d=Math.min(q,gfx?[1.5,1.75,9,9][QL]:9,window.devicePixelRatio||1)*(BNS.rs||1);
-    const w=Math.max(2,Math.round(r.width*d)),h=Math.max(2,Math.round(r.height*d));
+    const d2=window.__fv?Math.min(d,Math.max(1,Math.sqrt([0.75e6,1.0e6,1.5e6,2.0e6][QL]/Math.max(1,r.width*r.height)))):d,w=Math.max(2,Math.round(r.width*d2)),h=Math.max(2,Math.round(r.height*d2));
     if(w!==W||h!==H){W=cv.width=w;H=cv.height=h;}
     WB=W/H>1.62?Math.round(H*1.5625):W;      /* 横長の画面では、視野と車体の大きさを高さ基準にして左右の景色を広げる */
   }
@@ -3567,7 +3669,7 @@ const scene=(function(){
     for(let i=0;i<8;i++){ctx.fillStyle=i<D.fuel?(D.fuel<=2?'#ffb326':'#d3d8de'):'#30343a';ctx.fillRect(X(287+i*10),Yy(184),8.4*u,12*u);}
   }
   function drawBike(){
-    const SCY=0.875,CBY=0.965,MTY=0.9,R1Y=0.93,ka=0.00077*WB,vw=bike.view||{},tw=vw.dash==='twin',kc=0.001005*WB,km=0.00083*WB,scr=vw.dash==='screen',nk=!tw&&!scr,chrome=vw.mirror==='rect'||!!vw.chrome,stc=chrome?amb([56,60,66],[186,192,200]):'#0a0b0d';mSt=vw.mirror||'angular';
+    const SCY=0.875,CBY=0.965,MTY=0.9,vw=bike.view||{},tw=vw.dash==='twin',scr=vw.dash==='screen',FVK=(window.__fv&&scr&&WB===W)?1.15:1,ka=0.00077*WB*FVK,R1Y=FVK>1?Math.min(0.93,1-271.7*ka/H):0.93,kc=0.001005*WB,km=0.00083*WB,nk=!tw&&!scr,chrome=vw.mirror==='rect'||!!vw.chrome,stc=chrome?amb([56,60,66],[186,192,200]):'#0a0b0d';mSt=vw.mirror||'angular';
     /* 車体はエンジンと路面の振動で小さく震え、継ぎ目の突き上げにも少し遅れて揺れる */
     ctx.save();ctx.translate((Math.sin(tt*17)+Math.sin(tt*29.3))*vibA*0.5,(Math.sin(tt*21.7)+Math.sin(tt*12.1))*vibA*0.5-bY*0.35);
     /* 車体はスマホと同じ縦横比の枠の中に描き、横長の画面ではその枠を中央に置く */
@@ -6807,7 +6909,7 @@ const MAP={on:false,el:null,t:0,w:0,d:1,f:null,zm:0,zu:0};
 function mapPos(){}
 function mapSet(on){MAP.on=!!on;const cl=$('cluster');if(on&&!MAP.el){const e=MAP.el=document.createElement('div');e.className='navslot';e.setAttribute('aria-hidden','true');e.innerHTML='<canvas></canvas>';cl.insertBefore(e,cl.firstChild);addEventListener('resize',()=>{MAP.w=0;});}
   if(MAP.el)MAP.el.hidden=!on;cl.classList.toggle('has-nav',MAP.on);if(cl.parentNode)cl.parentNode.classList.toggle('with-nav',MAP.on);MAP.t=0;MAP.w=0;}
-function mapDraw(now){if(!MAP.on||!MAP.el||now-MAP.t<110)return;MAP.t=now;const cv=MAP.el.firstChild,sh=MAP.el.clientHeight;if(sh<60)return;
+function mapDraw(now){smapDraw(now);if(!MAP.on||!MAP.el||now-MAP.t<110)return;MAP.t=now;const cv=MAP.el.firstChild,sh=MAP.el.clientHeight;if(sh<60)return;
   const mg=4,PH=sh-mg*2,PW=Math.round(PH/2.08),u=PW/160,cw=PW+mg*2,dpr=Math.min(2,window.devicePixelRatio||1);
   if(MAP.w!==PW||MAP.h!==sh){MAP.w=PW;MAP.h=sh;cv.width=cw*dpr;cv.height=sh*dpr;cv.style.width=cw+'px';cv.style.height=sh+'px';}
   const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cw,sh);g.lineJoin=g.lineCap='round';g.setLineDash([]);navPhone(g,mg,mg,PW,PH,u);}
@@ -7229,7 +7331,7 @@ let tutTick=null;
   const mk=c=>{const d=document.createElement('div');d.className=c;return d;},box=mk('tut-box'),sub=mk('tut-sub'),msg=mk('tut-msg'),gh=mk('tut-gh');
   msg.setAttribute('role','status');msg.setAttribute('aria-live','polite');box.appendChild(gh);document.body.append(sub,box,msg);
   const STEPS=[{el:()=>$('ign'),t:'バイクを起動しましょう'},
-    {el:()=>XC?$('xpDn'):$('btnDown'),ar:()=>XC?$('xpTrack'):document.querySelector('.shift-main'),an:()=>XC?$('padX'):document.querySelector('.shift'),t:'ギアはこちらで操作します。1速にしましょう'},   /* ニュートラルからは DOWN で1速 */
+    {el:()=>XC?$('xpDn'):$('btnDown'),ar:()=>XC?$('xpTrack'):document.querySelector('.shift-main'),an:()=>XC?(window.__fv?$('xpTrack'):$('padX')):document.querySelector('.shift'),t:'ギアはこちらで操作します。1速にしましょう'},   /* ニュートラルからは DOWN で1速 */
     {el:()=>XC?$('xpBar'):E.trThr,t:'アクセルを回しましょう',gh:1}];
   let cur=-1,endT=0;
   const place=(d,q,pad)=>{d.style.left=(q.left-pad)+'px';d.style.top=(q.top-pad)+'px';d.style.width=(q.width+pad*2)+'px';d.style.height=(q.height+pad*2)+'px';};
