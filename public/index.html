@@ -3325,7 +3325,7 @@ const scene=(function(){
     /* 夜の街灯：近い灯具ほど明るい。通り過ぎるにつれて光が上から下へ動く */
     const sp=lampSp(pos);if(sp>0&&lampLv>0.02&&open>0.05){const d=sp-(((pos%sp)+sp)%sp),I=1/(1+Math.pow(d/13,2))+1/(1+Math.pow((sp-d)/13,2));CKL.lamp=lampLv*open*Math.min(1,I);CKL.lph=1-d/sp;}else CKL.lamp=0;
     CKL.sky=E.cTop||CKL.sky;CKL.hor=E.cHor||CKL.hor;
-    CKL.dy=(CKL.dy+(2+spd*0.25)*dtt)%256;CKL.spd=spd;CKL.dtt=dtt;CKL.fy=(CKL.fy+spd*16*dtt)%512;
+    CKL.dy=(CKL.dy+(2+spd*0.25)*dtt)%256;CKL.spd=spd;CKL.dtt=dtt;CKL.fy=(CKL.fy+spd*16*dtt)%512;CKL.cy=((CKL.cy||0)+(1.1+spd*0.03)*dtt)%512;CKL.cx=((wh*81.487)%256+256)%256;
     /* 流れる映り込みの濃さ：そばに物が多いほど（街・森・トンネル・陸橋）はっきり流れる */
     CKL.fd=clamp(0.34+0.42*urb(pos)+(zone(pos)===2?0.45:0)+0.9*CKL.tn+0.5*uc,0,1.25);
     CKL.ae=clamp(((M[0]+M[1]+M[2])/3-0.34)/0.66,0,1);
@@ -3342,6 +3342,26 @@ const scene=(function(){
     return CKL.drop=c;
   }
   /* 流れる映り込みの模様（縦にくり返し）：明るい帯と暗い帯。通り過ぎる空・壁・柱・木の映り込みに見立てる */
+  /* 昼の流れる陰の模様：暗い帯が主。明るい帯は少しだけ（白い壁や標識の照り返し） */
+  function ckFlowS(){
+    if(CKL.flowS)return CKL.flowS;const c=document.createElement('canvas');c.width=256;c.height=512;const g=c.getContext('2d');let s=23;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+    for(let i=0;i<46;i++){const x=rnd()*256,y=rnd()*512,rx=14+rnd()*46,ry=26+rnd()*120,lt=rnd()<0.16,a=(0.20+0.34*rnd())*(lt?0.5:1);
+      for(let ox=-256;ox<=256;ox+=256)for(let oy=-512;oy<=512;oy+=512){const X=x+ox,Y2=y+oy;if(X<-rx||X>256+rx||Y2<-ry||Y2>512+ry)continue;
+        const gr=g.createRadialGradient(0,0,0,0,0,1),cc=lt?'255,255,255':'0,0,0';gr.addColorStop(0,'rgba('+cc+','+a.toFixed(3)+')');gr.addColorStop(0.6,'rgba('+cc+','+(a*0.45).toFixed(3)+')');gr.addColorStop(1,'rgba('+cc+',0)');
+        g.save();g.translate(X,Y2);g.rotate((rnd()-0.5)*0.3);g.scale(rx,ry);g.fillStyle=gr;g.fillRect(-1,-1,2,2);g.restore();}}
+    return CKL.flowS=c;
+  }
+  /* 雲の映り込みの模様：横に長いかたまり。段階 1＝快晴（ぽつぽつ）、2＝晴れ、3＝雲が多い。上の段階は下の段階の雲をそのまま含む */
+  function ckCloud(lv){
+    if(!CKL.cl)CKL.cl=[];if(CKL.cl[lv])return CKL.cl[lv];const c=document.createElement('canvas');c.width=256;c.height=512;const g=c.getContext('2d');let s=41;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+    const N=[0,3,9,19][lv]||0,soft=lv>=3?0.72:1;
+    for(let i=0;i<19;i++){const x=rnd()*256,y=rnd()*512,rx=26+rnd()*50,ry=11+rnd()*20,a=(0.34+0.3*rnd())*soft,P=[];for(let j=0;j<4;j++)P.push([(rnd()-0.5)*rx*1.1,(rnd()-0.5)*ry*0.9,0.45+0.4*rnd()]);
+      if(i>=N)continue;
+      for(let ox=-256;ox<=256;ox+=256)for(let oy=-512;oy<=512;oy+=512)for(const q of P){const X=x+ox+q[0],Y2=y+oy+q[1],ax=rx*q[2],ay=ry*(0.6+q[2]*0.6);if(X<-ax||X>256+ax||Y2<-ay||Y2>512+ay)continue;
+        const gr=g.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,'rgba(255,255,255,'+(a*0.7).toFixed(3)+')');gr.addColorStop(0.55,'rgba(255,255,255,'+(a*0.36).toFixed(3)+')');gr.addColorStop(1,'rgba(255,255,255,0)');
+        g.save();g.translate(X,Y2);g.scale(ax,ay);g.fillStyle=gr;g.fillRect(-1,-1,2,2);g.restore();}}
+    return CKL.cl[lv]=c;
+  }
   function ckFlow(){
     if(CKL.flow)return CKL.flow;const c=document.createElement('canvas');c.width=256;c.height=512;const g=c.getContext('2d');let s=23;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647;};
     for(let i=0;i<46;i++){const x=rnd()*256,y=rnd()*512,rx=14+rnd()*46,ry=26+rnd()*120,lt=rnd()<0.55,a=0.20+0.34*rnd();
@@ -3394,15 +3414,18 @@ const scene=(function(){
     const T=S.T,t=T?T.getContext('2d'):null,sc0=cw/1150;
     if(t&&BNS.ckf!==0){
       /* 流れる映り込み：つやのある面（タンク・塗装・スクリーン・金属の照り）には、通り過ぎる景色の明暗が速さに応じて上から下へ流れる */
-      const fl=ckFlow(),dk=clamp(0.62*L.fd*(0.25+0.75*A)*(1-0.35*cloud),0,0.8),nk=clamp(Math.max(0.16*(L.lamp>0?lampLv*(1-L.tn):0),0.4*L.tn)*L.fd,0,0.5);
-      if(dk>0.02||nk>0.02){t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='copy';t.globalAlpha=1;t.setTransform(sc0,0,0,sc0,0,L.fy*sc0);t.fillStyle=t.createPattern(fl,'repeat');t.fillRect(0,-L.fy,cw/sc0,ch/sc0);
-        t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='destination-in';t.drawImage(S.gl,0,0);
-        /* 明るい帯は光を足し（黒い塗装にも映る）、暗い帯は影として引く */
-        if(dk>0.02){g.globalCompositeOperation='screen';g.globalAlpha=dk*0.62;g.drawImage(T,0,0);g.globalCompositeOperation='multiply';g.globalAlpha=dk*0.8;g.drawImage(T,0,0);}
-        if(nk>0.02){g.globalCompositeOperation='screen';g.globalAlpha=nk;g.drawImage(T,0,0);}
+      const fl=ckFlow(),fs=ckFlowS(),dk=clamp(0.62*L.fd*(0.25+0.75*A)*(1-0.35*cloud),0,0.8),nk=clamp(Math.max(0.16*(L.lamp>0?lampLv*(1-L.tn):0),0.4*L.tn)*L.fd,0,0.5),
+        lvC=cloud<0.03?0:cloud<0.2?1:cloud<0.55?2:3,ck=lvC?clamp(0.66*(0.25+0.75*A)*(1-L.tn)*(1-0.7*L.uc)*(1-0.5*rain)*(1-ss(0.86,0.97,cloud)),0,0.7):0,
+        flT=(pt,sc,oy,ox)=>{t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='copy';t.globalAlpha=1;t.setTransform(sc,0,0,sc,ox*sc,oy*sc);t.fillStyle=t.createPattern(pt,'repeat');t.fillRect(-ox,-oy,cw/sc,ch/sc);t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='destination-in';t.drawImage(S.gl,0,0);};
+      if(dk>0.02||nk>0.02||ck>0.02){
+        /* 通り過ぎる物の陰：暗い帯は影として引き、わずかな明るい帯は光を足す */
+        if(dk>0.02){flT(fs,sc0,L.fy,0);g.globalCompositeOperation='screen';g.globalAlpha=dk*0.62;g.drawImage(T,0,0);g.globalCompositeOperation='multiply';g.globalAlpha=dk*0.8;g.drawImage(T,0,0);}
+        if(nk>0.02){flT(fl,sc0,L.fy,0);g.globalCompositeOperation='screen';g.globalAlpha=nk;g.drawImage(T,0,0);}
+        /* 空の雲：数は雲の量どおり。ゆっくり動く */
+        if(ck>0.02){flT(ckCloud(lvC),sc0*2.3,L.cy||0,L.cx||0);g.globalCompositeOperation='screen';g.globalAlpha=ck;g.drawImage(T,0,0);}
         /* つやのない面（ハンドル・ミラー・スイッチ）も、光と影がうっすら移り変わる */
         const mk=clamp(0.30*L.fd*(0.25+0.75*A)*(1-0.35*cloud),0,0.4),mn=0.1*nk*L.tn;
-        if(mk>0.01||mn>0.01){const s2=sc0*1.7,oy=(L.fy*0.6)%512,pt=g.createPattern(fl,'repeat');g.save();g.setTransform(s2,0,0,s2,0,oy*s2);g.fillStyle=pt;
+        if(mk>0.01||mn>0.01){const s2=sc0*1.7,oy=(L.fy*0.6)%512,pt=g.createPattern(mn>0.01?fl:fs,'repeat');g.save();g.setTransform(s2,0,0,s2,0,oy*s2);g.fillStyle=pt;
           g.globalCompositeOperation='screen';g.globalAlpha=mk*0.3+mn;g.fillRect(0,-oy,cw/s2,ch/s2);g.globalCompositeOperation='multiply';g.globalAlpha=mk;g.fillRect(0,-oy,cw/s2,ch/s2);g.restore();}
         g.globalAlpha=1;}
       /* スクリーンに陽が当たる：太陽の側が白っぽく光る（逆光ほど強い）。曇りや陰では出ない */
