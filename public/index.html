@@ -1904,11 +1904,14 @@ function strDrop(){STR.l=STR.r=STR.kl=STR.kr=0;STRP.clear();{const b=document.qu
   const side=(e,cur)=>{const q=box.getBoundingClientRect(),m=q.left+q.width/2,hw=Math.max(18,q.width*0.14),x=e.clientX,hy=5;
     if(cur==='l')return x>m+hw+hy?'r':x>m-hw+hy?'n':'l';if(cur==='r')return x<m-hw-hy?'l':x<m+hw-hy?'n':'r';if(cur==='n')return x<m-hw-hy?'l':x>m+hw+hy?'r':'n';return x<m-hw?'l':x>m+hw?'r':'n';};
   const sync=()=>{let l=0,r=0,n=0;for(const v of STRP.values()){if(v==='l')l=1;else if(v==='r')r=1;else n=1;}STR.l=l;STR.r=r;box.classList.toggle('nz',!!n&&!l&&!r);strUp();};
-  box.addEventListener('pointerdown',e=>{e.preventDefault();try{box.setPointerCapture(e.pointerId);}catch(_){}STRP.set(e.pointerId,side(e,''));sync();});
+  box.addEventListener('pointerdown',e=>{e.preventDefault();try{box.setPointerCapture(e.pointerId);}catch(_){}STRP.clear();STRP.set(e.pointerId,side(e,''));sync();});
   box.addEventListener('pointermove',e=>{const c=STRP.get(e.pointerId);if(!c)return;const s2=side(e,c);if(s2!==c){STRP.set(e.pointerId,s2);sync();}});
   const up=e=>{if(STRP.delete(e.pointerId))sync();};
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])box.addEventListener(ev,up);
-  box.addEventListener('contextmenu',e=>e.preventDefault());}
+  box.addEventListener('contextmenu',e=>e.preventDefault());
+  const chk=e=>{if(!STRP.size)return;let any=false;for(const t of e.touches)if(box.contains(t.target)){any=true;break;}if(!any){STRP.clear();sync();}};
+  document.addEventListener('touchend',chk,true);document.addEventListener('touchcancel',chk,true);
+  addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&STRP.delete(e.pointerId))sync();},true);}
 addEventListener('blur',strDrop);addEventListener('pagehide',strDrop);document.addEventListener('visibilitychange',()=>{if(document.hidden)strDrop();});
 /* 試験の操作：まとめた操作面。
    上下：面の中央が 0。初期は下へ行くほどアクセル・上へ行くほどブレーキ（設定「アクセルの向き」で逆にできる）（中央の ±9% は遊び、端の少し手前で 100%）。指を離すと 0 に戻る。
