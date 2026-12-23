@@ -793,8 +793,6 @@ td{font-variant-numeric:tabular-nums}
     <div class="set-row"><span>端末負荷表示</span><div class="seg" role="group" aria-label="端末負荷表示" data-k="perf"><button type="button" data-v="1">表示</button><button type="button" data-v="0">非表示</button></div></div>
     <hr class="set-sep">
     <div class="set-row"><span>カーブの補助</span><div class="seg seg3" role="group" aria-label="カーブの補助" data-k="cv"><button type="button" data-v="0">なし</button><button type="button" data-v="1">弱</button><button type="button" data-v="2">強</button></div></div>
-    <div class="set-row"><span>加速タイム</span><div class="seg" role="group" aria-label="加速タイム" data-k="acc"><button type="button" data-v="1">表示</button><button type="button" data-v="0">非表示</button></div></div>
-    <div class="set-row"><span>追越し車線の車</span><div class="seg" role="group" aria-label="追越し車線の車" data-k="fast"><button type="button" data-v="1">表示</button><button type="button" data-v="0">非表示</button></div></div>
     <hr class="set-sep">
     <div class="set-row"><span>スタート地点</span><div class="st-pick"><select id="stDir" aria-label="方向"><option value="1">上り（東京方面）</option><option value="-1">下り（西宮方面）</option></select><select id="stPl" aria-label="スタート地点"></select></div></div>
     <div class="set-ft"><button type="button" class="set-ok" id="setOK">OK</button></div>
@@ -1504,7 +1502,7 @@ function silentLoop(){
   /* iPhoneの消音スイッチでWeb Audioが鳴らないのを避けるための無音ループ */
   try{
     const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform||''));
-    if(!ios||keepAlive)return;
+    if(!ios||keepAlive||navigator.audioSession)return;
     const sr=8000,n=2000,buf=new ArrayBuffer(44+n),dv=new DataView(buf);
     const str=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i));};
     str(0,'RIFF');dv.setUint32(4,36+n,true);str(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
@@ -1522,19 +1520,21 @@ function aOut(){if(!aMst){aMst=actx.createGain();aMst.gain.value=aMute||aHold?0:
 function aGain(){const g=aMute||aHold?0:1;if(aMst){try{aMst.gain.cancelScheduledValues(actx.currentTime);aMst.gain.setTargetAtTime(g,actx.currentTime,0.03);}catch(e){aMst.gain.value=g;}}tbGain(0.05);}
 function sndSet(on){aMute=!on;aGain();if(on&&window.__ttl&&window.__ttl.on&&window.__ttl.on())tbStart();}      /* タイトル画面でサウンドを入れたら、音楽も鳴らす */
 window.__snd={set:sndSet,get:()=>!aMute,hold:b=>{aHold=!!b;aGain();},gain:()=>aMst?aMst.gain.value:null};      /* hold：タイトル画面を出しているあいだ、走行の音を止める */
-/* タイトル画面の音楽（RIVIERA FM）：ページ末尾に埋め込んだ MP3 を、<audio> で繰り返し流す（2 分ぶんを丸ごと展開しないので、メモリを食わない）。
-   音量は Web Audio のゲインで決める（iPhone は audio.volume が効かないため）。曲は −14.4 LUFS、ここで 0.6 倍＝約 −19 LUFS（バトルの音楽 −15.7 LUFS より少し控えめ）。
-   鳴らし始めは利用者の操作が要るので、タイトル画面に最初に触れたとき（START 以外）から。サウンドを切ってあれば鳴らない */
-const TB={el:null,g:null,on:false,V:0.6};
-function tbGain(tc){const v=TB.on&&!aMute?TB.V:0;if(TB.g&&actx){try{TB.g.gain.cancelScheduledValues(actx.currentTime);TB.g.gain.setTargetAtTime(v,actx.currentTime,tc||0.05);}catch(e){TB.g.gain.value=v;}}else if(TB.el)TB.el.muted=!v;}
-function tbStart(){if(aMute||(TB.on&&TB.el&&!TB.el.paused))return;try{if(typeof window.TTL_BGM!=='string')return;startAudio();TB.on=true;
-    if(!TB.el){const b=atob(window.TTL_BGM),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
-      TB.el=new Audio(URL.createObjectURL(new Blob([u],{type:'audio/mpeg'})));TB.el.loop=true;TB.el.preload='auto';
-      try{TB.g=actx.createGain();TB.g.gain.value=0;actx.createMediaElementSource(TB.el).connect(TB.g);TB.g.connect(actx['destination']);}catch(e){TB.g=null;}}
-    tbGain(0.5);const p=TB.el.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
-function tbStop(){if(!TB.on)return;TB.on=false;tbGain(0.16);const el=TB.el;if(el)setTimeout(()=>{if(!TB.on){try{el.pause();el.currentTime=0;}catch(e){}}},TB.g?700:0);}
-document.addEventListener('visibilitychange',()=>{if(!TB.el)return;if(document.hidden)TB.el.pause();else if(TB.on){const p=TB.el.play();if(p&&p.catch)p.catch(()=>{});}});
-window.__tb={start:tbStart,stop:tbStop,info:()=>({on:TB.on,el:!!TB.el,paused:TB.el?TB.el.paused:null,g:TB.g?+TB.g.gain.value.toFixed(3):null,t:TB.el?+TB.el.currentTime.toFixed(2):0})};
+/* タイトル画面の音楽（RIVIERA FM）：ページ末尾に埋め込んだ MP3 を Web Audio で展開して繰り返し流す。
+   <audio> 要素は使わない（iPhone では <audio> の再生が「音楽の再生」とみなされ、画面上部に再生中の表示が出るため。ゲームの音として鳴らす）。
+   曲は −14.4 LUFS、ここで 0.6 倍＝約 −19 LUFS（バトルの音楽 −15.7 LUFS より少し控えめ）。
+   ページを開いた時点で用意して鳴らし始める。ブラウザが操作を待たせる環境（iPhone など）では、最初に触れた瞬間に音が出る。サウンドを切ってあれば鳴らさない。
+   START で止めたら、展開した波形（約 45MB）は手放す */
+const TB={buf:null,src:null,g:null,on:false,V:0.6,ld:0};
+function tbGain(tc){const v=TB.on&&!aMute?TB.V:0;if(TB.g&&actx){try{TB.g.gain.cancelScheduledValues(actx.currentTime);TB.g.gain.setTargetAtTime(v,actx.currentTime,tc||0.05);}catch(e){TB.g.gain.value=v;}}}
+function tbPlay(){if(!TB.on||!TB.buf||TB.src||!actx)return;try{if(!TB.g){TB.g=actx.createGain();TB.g.gain.value=0;TB.g.connect(actx['destination']);}
+    const s=actx.createBufferSource();s.buffer=TB.buf;s.loop=true;s.connect(TB.g);s.start();TB.src=s;TB.t0=actx.currentTime;tbGain(0.5);}catch(e){}}
+function tbStart(){if(aMute)return;try{if(typeof window.TTL_BGM!=='string')return;startAudio();if(!actx)return;TB.on=true;
+    if(TB.src){tbGain(0.5);return;}if(TB.buf){tbPlay();return;}if(TB.ld)return;TB.ld=1;
+    const b=atob(window.TTL_BGM),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+    const ok=buf=>{TB.ld=0;if(TB.on){TB.buf=buf;tbPlay();}},ng=()=>{TB.ld=0;},pr=actx.decodeAudioData(u.buffer,ok,ng);if(pr&&pr.catch)pr.catch(()=>{});}catch(e){TB.ld=0;}}
+function tbStop(){if(!TB.on)return;TB.on=false;tbGain(0.16);const s=TB.src;TB.src=null;TB.buf=null;if(s)setTimeout(()=>{try{s.stop();s.disconnect();}catch(e){}},700);}
+window.__tb={start:tbStart,stop:tbStop,info:()=>({on:TB.on,el:!!TB.buf,paused:!TB.src,g:TB.g?+TB.g.gain.value.toFixed(3):null,t:TB.src&&actx?+(actx.currentTime-TB.t0).toFixed(2):0,st:actx?actx.state:''})};
 function startAudio(){
   try{
     if(!actx){
@@ -2165,7 +2165,7 @@ const scene=(function(){
   const rvOf=c=>RVT[c.rm]||RVT[POOL.u],mbPick=()=>Math.random()<0.22?POOL.u:POOL.s[(Math.random()*POOL.s.length)|0];
   function rvA(c,v){const R=rvOf(c);v/=Math.max(1,DKV[clamp(c.rk|0,0,2)])*(c.dq>0.005?Math.pow(1-c.dq,-0.3333):1);if(v>=R.vm)return 0;const i=v/2,k=Math.max(0,Math.min(R.a.length-2,i|0));return Math.max(0,R.a[k]+(R.a[k+1]-R.a[k])*clamp(i-k,0,1));}
   /* 乗り手の腕前（c.rk）：0 AMA／1 SEMI-PRO／2 PRO。上ほど、最高速まで引っ張り・加速を使い切り・車の間を速いまま抜け・先を読んで早く動く。PRO は車の性能をほんの少し超える（最高速 +1%、加速 +3%） */
-  const DKV=[0.97,1,1.01],DKA=[0.95,1.02,1.03],DKD=[52,66,120],DKH=[8,8,8],DKR=[2,1.5,1.2],DKW=[1.6,1.2,0.9],DKP=[0.85,0.72,0.62],DKS=[[0.15,0.12],[0.10,0.08],[0.07,0.05]],DKC=[36,46,58],DKG=[0.84,1,1.15],DKB=[7.5,9,10.5],DKT=[0.4,0.3,0.24],DKQ=[9,2,1.2];      /* DKQ：まだブレーキが要らなくても、これだけ（秒ぶん）得なら先に動く（AMA は動かない） */
+  const DKV=[0.97,1,1.01],DKA=[0.95,1.02,1.03],DKD=[52,66,120],DKH=[8,8,8],DKR=[2,1.5,1.2],DKW=[1.6,1.2,0.9],DKP=[0.85,0.72,0.62],DKS=[[0.15,0.12],[0.08,0.07],[0.05,0.04]],DKG=[0.84,1,1.15],DKB=[7.5,9,10.5],DKT=[0.4,0.3,0.24],DKQ=[9,2,1.2];      /* DKQ：まだブレーキが要らなくても、これだけ（秒ぶん）得なら先に動く（AMA は動かない） */
   /* 一騎打ちの相手の横の動き：走る位置は 5 つ（s＝−2…2。偶数＝3 車線の中央、奇数＝車線の境目）。半車線ずつ、なめらかな S 字で移る */
   function duMove(c,s,pT){const x=s*1.75;c.ps=[c.lane,c.spl||0];c.lcd=x>c.x?1:-1;c.px0=c.x;c.pt=0;c.pT=pT*clamp(Math.abs(x-c.x)/1.75,0.6,1.6);c.xt=x;c.lcm=2;c.hs=1;c.stk=0;c.sgN=0;c.blk=0;c.hold=0;
     if(s&1){c.lane=(s-1)/2;c.spl=1.75;}else{c.lane=s/2;c.spl=0;}}
@@ -2176,7 +2176,7 @@ const scene=(function(){
   /* 一騎打ちの相手が出す速さ：道が空いていれば自分の最高速まで。近くに車がいるあいだは「その車より どれだけ速く抜くか」に腕前ごとの上限がある（うまい人ほど速いまま抜ける）。
      大きく離されたら少し無理をし、大きく離したら少し緩める */
   function duV(c,vmax,rk){const z=c.z;let vt=vmax;const dl=DKD[rk]*(z<-60?1.25:z>100?0.8:1),win=2*c.v+20;
-    mbEach(o=>{if(o===c||o.me)return;const dz=o.z-c.z;if(dz>-2&&dz<win&&Math.abs(o.x-c.x)<5.3){const m=(o.t.w+c.t.w)/2+0.9,cl=dz<1.2*c.v+12&&(Math.abs(o.x-c.x)<m||(c.xt!==undefined&&Math.abs(o.x-c.xt)<m));vt=Math.min(vt,o.v+(cl?Math.min(dl,DKC[rk]):dl));}});return vt;}      /* 車のすぐ脇をすり抜けるあいだは、速度差を少し抑える */
+    mbEach(o=>{if(o===c||o.me)return;const dz=o.z-c.z;if(dz>-2&&dz<win&&Math.abs(o.x-c.x)<5.3)vt=Math.min(vt,o.v+dl);});return vt;}
   /* st：0 なし／1 対戦中／2 勝ち／3 負け／4 引き分け（中断）。hp：[自分, 相手]。gap：相手が前なら＋（m） */
   /* ph：0 位置合わせ（並んで 100km/h にそろえる）／1 カウントダウン（3 秒）／2 勝負。tg：GO の時刻 */
   const DU={c:null,st:0,hp:[100,100],t:0,gap:0,rt:0,cd:0,lv:0,k:0,p:0,ph:0,tg:1e9,al:0,hn:0,hd:0,hk:0,hc:0,m:'',rk:0},DUV0=27.78,DUG0=6.3;      /* DUG0：始めるときの差（相手が前。車体 3 台ぶん） */
@@ -7103,7 +7103,7 @@ function perfTick(now,pT0){const t1=performance.now(),tg=fpsT||1000/60;PF.cpu+=t
     perfEl.lastChild.innerHTML='CPU '+c+' ＋ <u>GPU '+g+'</u>';perfLabel();
     PF.n=0;PF.cpu=0;PF.t0=now;PF.sync=true;perfPos();}}
 {const dlg=$('dlgSet'),rd=(k,dv)=>{try{const v=localStorage.getItem(k);return v===null?dv:v;}catch(e){return dv;}},wr=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
- const g0=rd('gfx5',rd('gfx4','2')),f0=rd('fps2','30'),ST={fast:rd('fastCars','1')!=='0',acc:rd('accHud','1')!=='0',perf:rd('perfHud','0')==='1',bgm:true,snd:rd('sndOn','1')!=='0',cv:(q=>q==='0'?0:q==='2'?2:1)(rd('cvAssist','1')),map:true,ctl:1,thd:1,gfx:g0==='0'?0:g0==='1'?1:g0==='3'?3:2,fps:f0==='60'?60:30},KEY={fast:'fastCars',acc:'accHud',gfx:'gfx5',fps:'fps2',perf:'perfHud',bgm:'duBgm',snd:'sndOn',cv:'cvAssist',map:'mapHud',ctl:'ctlX',thd:'thrDn'};      /* 画質：0 低／1 中／2 高（初期設定）／3 最高 */
+ const g0=rd('gfx5',rd('gfx4','2')),f0=rd('fps2','30'),ST={fast:true,acc:false,perf:rd('perfHud','0')==='1',bgm:true,snd:rd('sndOn','1')!=='0',cv:(q=>q==='0'?0:q==='2'?2:1)(rd('cvAssist','1')),map:true,ctl:1,thd:1,gfx:g0==='0'?0:g0==='1'?1:g0==='3'?3:2,fps:f0==='60'?60:30},KEY={fast:'fastCars',acc:'accHud',gfx:'gfx5',fps:'fps2',perf:'perfHud',bgm:'duBgm',snd:'sndOn',cv:'cvAssist',map:'mapHud',ctl:'ctlX',thd:'thrDn'};      /* 画質：0 低／1 中／2 高（初期設定）／3 最高 */
  const act={snd:()=>{sndSet(ST.snd);if(window.__ttl)window.__ttl.snd(ST.snd);},cv:()=>scene.cvSet(ST.cv),bgm:()=>{DUI.bgm=ST.bgm;if(DUI.snd)DUI.snd.setBgm(ST.bgm);},ctl:()=>ctlSet(ST.ctl),thd:()=>thrSet(ST.thd),map:()=>mapSet(ST.map),perf:()=>perfSet(ST.perf),acc:()=>accSet(ST.acc),fast:()=>scene.setFast(ST.fast),gfx:()=>{scene.setLvl(ST.gfx);scene.setGfx(true);},fps:()=>{fpsT=ST.fps>=60?0:1000/ST.fps;nextF=0;scene.setSlow(ST.fps===30?0.047:0.03);}};
  window.__stSnd=v=>{ST.snd=!!v;};
  let pend=null;const segs=[...dlg.querySelectorAll('.seg')],show=()=>segs.forEach(s=>{const v=String(+pend[s.dataset.k]);[...s.children].forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===v)));});
