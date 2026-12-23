@@ -504,6 +504,7 @@ td{font-variant-numeric:tabular-nums}
     <div class="set-row"><span>加速タイム</span><div class="seg" role="group" aria-label="加速タイム" data-k="acc"><button type="button" data-v="1">表示</button><button type="button" data-v="0">非表示</button></div></div>
     <div class="set-row"><span>追越し車線の車</span><div class="seg" role="group" aria-label="追越し車線の車" data-k="fast"><button type="button" data-v="1">表示</button><button type="button" data-v="0">非表示</button></div></div>
     <div class="set-row"><span>端末負荷表示</span><div class="seg" role="group" aria-label="端末負荷表示" data-k="perf"><button type="button" data-v="1">表示</button><button type="button" data-v="0">非表示</button></div></div>
+    <div class="set-row"><span>カーブの補助</span><div class="seg" role="group" aria-label="カーブの補助" data-k="cv"><button type="button" data-v="0">なし</button><button type="button" data-v="1">弱</button><button type="button" data-v="2">強</button></div></div>
     <div class="set-row"><span>バトルBGM</span><div class="seg" role="group" aria-label="バトルBGM" data-k="bgm"><button type="button" data-v="1">ON</button><button type="button" data-v="0">OFF</button></div></div>
     <div class="set-row"><span>スタート地点</span><div class="st-pick"><select id="stDir" aria-label="方向"><option value="1">上り（東京方面）</option><option value="-1">下り（西宮方面）</option></select><select id="stPl" aria-label="スタート地点"></select></div></div>
     <div class="set-ft"><button type="button" class="set-ok" id="setOK">OK</button></div>
@@ -1883,7 +1884,7 @@ const scene=(function(){
     if(DU.hp[0]<=0)duEnd(3);else if(DU.hp[1]<=0)duEnd(2);else if(DU.t-DU.tg>240)duEnd(DU.hp[0]>DU.hp[1]?2:DU.hp[0]<DU.hp[1]?3:4);
     else{const td=tollD(pos);if(!LC.on||(td!==null&&td>-120&&td<320))duEnd(4);}}      /* 料金所の手前・折り返しでは中断 */
   function mbMood(c,dt){const v=LC.v;
-    if(c.t.bike){const dz=c.z+c.t.L/2,rk=clamp(c.rk|0,0,2),lv=[2,4,5][rk],vmax=c.bt?rvOf(c).vm*DKV[rk]*(c.dq>0.005?Math.pow(1-c.dq,-0.3333):1):(c.t.kind===0?79:67)*c.sk,td=tollD(pos+c.z),nt=td!==null&&td>-300&&td<750;
+    if(c.t.bike){const dz=c.z+c.t.L/2,rk=clamp(c.rk|0,0,2),lv=[2,4,5][rk],vmax=Math.min(c.bt?rvOf(c).vm*DKV[rk]*(c.dq>0.005?Math.pow(1-c.dq,-0.3333):1):(c.t.kind===0?79:67)*c.sk,cvLim(pos+c.z+c.t.L,c.bt?[5.9,7.4,8.6][rk]:3.9,c.bt?5:3)),td=tollD(pos+c.z),nt=td!==null&&td>-300&&td<750;
       if(!c.bt){
         /* きっかけ：近くで自車が自分よりはっきり速く走っている（追い抜いていく・加速して離れていく）。挑発に乗らない人もいる */
         const tg=LC.on&&c.z>0&&c.z<16&&Math.abs(c.x-LC.x)<1.0&&v>27&&v>c.v-0.5;c.tgT=tg?(c.tgT||0)+dt:Math.max(0,(c.tgT||0)-dt*2);      /* 真後ろに付かれている時間 */
@@ -2054,23 +2055,33 @@ const scene=(function(){
      動ける範囲は 3 車線の中（外側の白線の内側。LC.x が ±4.55m）。速さは最大 4.2m/s（車線 1 本ぶんを約 0.9 秒）、遅いときはゆっくり、止まっていれば動かない。
      横に並んでいる車には、すき間 8cm を残して寄せられる所まで（横から押し込んでの事故は起きない。車と車の間は通れる）。前の車に追突したら事故。
      料金所の前後（230m 手前〜300m 先）は、車線が料金所のレーンへ広がるので、近い車線の中央へ自動で寄せ、横の操作は受け付けない */
-  const LXM=4.55;
-  function lcLim(dir){let lim=dir>0?LXM:-LXM;for(const c of cars){if(c.off||c.lane===-9||c.z+c.t.L<-1.45||c.z>1.05)continue;const m=c.t.w/2+(c.t.bike?0.32:0.38);
+  const LXM=4.55,G0=9.81,CVP=[0,2.45,99];let CVA=(()=>{try{const q=localStorage.getItem('cvAssist');return q===null?1:clamp(+q|0,0,2);}catch(e){return 1;}})();
+  const lcXR=()=>tunG?5.95:(m=>m===1||m===2?6.7:6.3)(medAt(pos));      /* 右へ寄れる限界：トンネルの壁／コンクリート防護柵／縁石つきのガードレール */
+  function wallHit(vi,v){const dv=clamp(2+5*vi,3,22);LC.wh=0.6;LC.jw=-1.4-0.3*vi;LC.fl=Math.min(0.5,0.12*vi);if(DU.st===1&&DU.ph===2&&DU.hc<=0){const d=clamp(3+3*vi,3,14);DU.hp[0]=Math.max(0,DU.hp[0]-d);DU.hn++;DU.hd=d;DU.hk=2;DU.hc=0.9;}BMP.n++;BMP.v=Math.max(8,v-dv);BMP.dv=dv;BMP.k=3;}
+  /* この先のカーブを、横の加速度 al（m/s²）までで回れる速さ。手前から b（m/s²）で減速して間に合う速さを返す */
+  function cvLim(s,al,b){let m=1e9;al*=1-0.35*wet;for(let d=0;d<=420;d+=35){const K=Math.abs(curv(s+d));if(K<2e-5)continue;const R=1/K,q=(al+G0*clamp(30/R,0.02,0.07))*R+2*b*d;if(q<m)m=q;}return Math.sqrt(m);}
+  function lcLim(dir){let lim=dir>0?(LC.xr||LXM):-LXM;for(const c of cars){if(c.off||c.lane===-9||c.z+c.t.L<-1.45||c.z>1.05)continue;const m=c.t.w/2+(c.t.bike?0.32:0.38);
       if(dir>0&&c.x>LC.x)lim=Math.min(lim,c.x-m);else if(dir<0&&c.x<LC.x)lim=Math.max(lim,c.x+m);}return lim;}
   function lcSteer(d){LC.in=d<0?-1:d>0?1:0;return LC.on?1:0;}
   function lcReq(dir){return 0;}      /* 以前の「タップで隣の車線へ」。いまは使わない */
   function lcSet(on){LC.on=!!on;if(!LC.on){LC.x=3.5;LC.tgt=1;LC.c=null;LC.in=0;LC.vx=LC.ax=LC.rl=LC.yaw=LC.jr=LC.jw=0;LC.inv=0;LC.fl=0;CAMX=3.5;}}
   function lcStep(dt,v){LC.v=v;const td=tollD(pos),toll=td!==null&&td>-230&&td<300,k=clamp(v/16,0,1);
     if(toll){const h=dt*k,w=4.5,X=LC.tgt*3.5,d=LC.x-X,e=Math.exp(-w*h),q=(LC.vx+w*d)*h;let nx=X+(d+q)*e;LC.vx=(LC.vx-w*q)*e;LC.lim=0;if(nx>LC.x){const lm=lcLim(1);if(nx>lm){nx=Math.max(LC.x,lm);LC.vx=0;}}else if(nx<LC.x){const lm=lcLim(-1);if(nx<lm){nx=Math.min(LC.x,lm);LC.vx=0;}}LC.x=nx;LC.c=null;}
-    else{const on=LC.inv>2.2?0:(LC.in||0),vt=on*4.2*k,tau=(on&&vt*LC.vx>=0&&Math.abs(vt)>Math.abs(LC.vx))?0.16:0.09;LC.vx+=(vt-LC.vx)*(1-Math.exp(-dt/tau));if(!on&&Math.abs(LC.vx)<0.02)LC.vx=0;
-      let nx=LC.x+LC.vx*dt;LC.lim=0;
-      if(LC.vx>0){const lm=lcLim(1);if(nx>lm){if(lm<LXM&&LC.vx>1.6&&duHit(2,0,999))LC.jw=-1.2;nx=Math.max(LC.x,Math.min(nx,lm));LC.vx=0;LC.lim=lm>=LXM?1:2;}}
+    else{const on=LC.inv>2.2?0:(LC.in||0),K=curv(pos),KA=Math.abs(K),sg=K>0?1:-1,need=KA>2e-5?Math.max(0,KA*v*v-G0*clamp(30*KA,0.02,0.07)):0,amax=(8.8-3.1*wet)*k,a0=Math.min(amax,CVP[CVA]),def=Math.max(0,need-a0);
+      LC.xr=lcXR();if(on!==LC.inP){LC.inP=on;LC.th=0;}else LC.th=(LC.th||0)+dt;if(LC.wh>0)LC.wh-=dt;
+      let cmd;if(on){const w=on*sg>0&&def>0.3?clamp(def/4,0,1):0,vt=on*4.2*k*(1-w+w*0.45*clamp((LC.th-0.12)/0.6,0,1));cmd=sg*need+(vt-LC.vx)/0.14;}
+      else if(def>0.02)cmd=sg*a0+(LC.vx*sg>0?-LC.vx/0.14:0);else cmd=sg*need-LC.vx/0.11;
+      cmd=clamp(cmd,-amax,amax);{const a=LC.ac||0,jk=G0*(1+a*a/(G0*G0))*(!on&&def>0.02&&Math.abs(cmd)<Math.abs(a)?0.8:2.2)*dt;LC.ac=a+clamp(cmd-a,-jk,jk);}      /* 倒し込みは毎秒 約 125°まで。カーブの途中で手を離したときは、ゆっくり（毎秒 約 45°）起きてくる */
+      LC.xa=LC.ac-sg*need;LC.vx=clamp(LC.vx+LC.xa*dt,-9,9);LC.def=def;if(!on&&def<=0.02&&Math.abs(LC.vx)<0.02)LC.vx=0;
+      let nx=LC.x+LC.vx*dt;LC.lim=0;LC.sc=0;
+      if(LC.vx>0){const lm=lcLim(1);if(nx>lm){const vi=LC.vx,wl=lm>=LC.xr-1e-6;if(wl){if(vi>0.45&&!(LC.wh>0))wallHit(vi,v);}else if(vi>1.6&&duHit(2,0,999))LC.jw=-1.2;nx=Math.max(LC.x,Math.min(nx,lm));LC.vx=wl&&vi>0.45?-0.25*vi:0;LC.lim=wl?1:2;}}
       else if(LC.vx<0){const lm=lcLim(-1);if(nx<lm){if(lm>-LXM&&LC.vx<-1.6&&duHit(2,0,999))LC.jw=1.2;nx=Math.min(LC.x,Math.max(nx,lm));LC.vx=0;LC.lim=lm<=-LXM?-1:-2;}}
+      if(nx>=LC.xr-0.02&&(on>0||LC.xa>0.3))LC.sc=3+0.5*Math.max(0,LC.xa);else if(nx<=-LXM+0.02&&sg>0&&def>0.02&&LC.xa<-0.3)LC.sc=2.5+0.5*-LC.xa;      /* 分離帯にこすっている／カーブで左の端へ押し出されている */
       LC.x=nx;LC.tgt=clamp(Math.round(LC.x/3.5),-1,1);LC.c=null;}
     LC.vk=LC.vx;
     /* 車体の傾きと向き：横へ動く速さに合わせて、動く向きへ倒し（4.2m/s で約 8.5°、最大 11°）、視点もわずかにそちらへ向ける（最大 2.3°）。
        倒し込みは速く（0.06秒）、起き上がりはゆっくり（0.17秒）＝移り終わってから少し遅れてまっすぐに戻る。反対側へは倒れない */
-    {const tr=-clamp(LC.vk*0.036,-0.19,0.19),ty=clamp(Math.atan2(LC.vk,Math.max(v,12))*0.3,-0.04,0.04),ka=1-Math.exp(-dt/(tr*LC.rl<0||Math.abs(tr)>Math.abs(LC.rl)?0.06:0.17));
+    {const tr=0,ty=clamp(Math.atan2(LC.vk,Math.max(v,12))*0.3,-0.04,0.04),ka=1-Math.exp(-dt/(tr*LC.rl<0||Math.abs(tr)>Math.abs(LC.rl)?0.06:0.17));
       LC.rl+=(tr-LC.rl)*ka;LC.yaw+=(ty-LC.yaw)*ka;if(Math.abs(LC.yaw)<1e-4&&!ty)LC.yaw=0;}
     LC.jw+=(-140*LC.jr-9*LC.jw)*dt;LC.jr+=LC.jw*dt;
     if(LC.inv>0)LC.inv-=dt;if(LC.fl>0)LC.fl=Math.max(0,LC.fl-dt/1.3);if(LC.blk>0)LC.blk-=dt;}
@@ -3530,7 +3541,7 @@ const scene=(function(){
     let yo=0;const g0=grade(pos);
     for(let i=0;i<NZ;i++){off[i]=xo;hd+=curv(pos+i*DZ)*DZ;xo+=hd*DZ;offY[i]=yo;yo+=(grade(pos+i*DZ)-g0)*DZ;}
     const sp=Math.min(1,v/75);
-    roll+=((reduce?0:-Math.atan(v*v*c0/9.81)*0.9)-roll)*(1-Math.exp(-dt/0.25));
+    roll+=((reduce?0:-Math.atan(LC.on?(LC.ac||0)/9.81:v*v*c0/9.81)*0.9)-roll)*(1-Math.exp(-dt/(LC.on?0.1:0.25)));
     const buf=reduce?0:Math.sin(tt*2.3)*0.004*sp*sp;                 /* 高速域の風によるふらつき */
     /* 速度が上がると視野がわずかに広がる。加減速のたびに景色が左右へ寄ったり離れたりして見えないよう、変化は小さく・ゆっくりにする */
     fK+=(sp-fK)*(1-Math.exp(-dt/3));f=WB*(0.95-0.06*fK);
@@ -6293,7 +6304,7 @@ U.uHl.value=o.ign?NL:0;U.uNl.value=NL;
     gfxApply();return gfxWant;
   }
   function setFast(on){fastOn=!!on;if(!fastOn)for(const c of cars)if(c.fast&&!c.off&&(c.fs<3||c.fs===5)){c.off=true;c.z=1e6;c.lane=-9;c.blk=0;}}
-  return {route:RTAPI,draw:draw,sync:()=>{if(G3)G3.sync();},g3info:()=>G3?G3.info():null,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setLvl:n=>{QL=n<0?0:n>3?3:n|0;eco=QL<3;lite=QL<1;W=H=2;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead,crashN:LC.crashN,crashV:LC.crashV,bumpN:BMP.n,bumpV:BMP.v,bumpDv:BMP.dv,bumpK:BMP.k,draft:dftMe()}),lane:lcReq,steer:lcSteer,lcSet:lcSet,lcInfo:()=>({on:LC.on,lane:LC.tgt,x:LC.x,moving:Math.abs(LC.vx)>0.05,inv:LC.inv,fl:LC.fl,lim:LC.lim,vx:LC.vx}),lcCars:()=>cars.filter(c=>!c.off&&c.lane!==-9).map(c=>[+c.z.toFixed(2),+c.x.toFixed(2),+c.v.toFixed(2),c.t.L]),mbInfo:()=>({n:mbN,t:mbT,list:cars.filter(c=>!c.off&&(c.lane!==-9||c.rp)).map(c=>({b:c.t.bike?1:0,k:c.t.bike?c.t.kind:c.t.truck?9:8,z:+c.z.toFixed(2),x:+c.x.toFixed(2),v:+c.v.toFixed(2),vc:+c.vc.toFixed(2),L:c.t.L,w:c.t.w,ln:c.lane,lcm:c.lcm||0,bt:c.bt||0,tk:+(c.tk||0).toFixed(2),rl:+(c.rl||0).toFixed(3),rp:c.rp?1:0,fs:c.fast?c.fs:-1,agg:+(c.agg||0).toFixed(2)}))}),duel:{cand:()=>{const c=duCand();return c?{z:c.z+c.t.L/2+0.2,k:c.t.kind,p:c.pal,lv:c.lv||3,m:c.rm,rk:c.rk|0}:null;},start:duStart,stop:()=>{if(DU.st===1)duEnd(4);},prof:o=>{if(o&&o.vm>20){PF.vm=o.vm;PF.a0=clamp(o.a0||8,3,14);}return {vm:PF.vm,a0:PF.a0};},rv:(id,o)=>{if(o&&o.vm>20&&o.a&&o.a.length>6)RVT[id]=rvFix(id,{k:o.k!==undefined?o.k:RVT[id]?RVT[id].k:0,vm:o.vm,a:o.a});return RVT[id];},pool:o=>{if(o&&o.s&&o.s.length&&o.s.every(i=>RVT[i])&&RVT[o.u]&&(o.u!==POOL.u||o.s.join()!==POOL.s.join())){POOL.s=o.s.slice();POOL.u=o.u;if(DU.st===1)duEnd(4);for(const c of cars)if(c.t.bike&&!c.off){c.off=true;c.z=1e6;c.lane=-9;c.rp=null;c.bt=0;c.spl=0;}}return POOL;},info:()=>({st:DU.st,hp:DU.hp,m:DU.m,rk:DU.rk,hn:DU.hn,hd:DU.hd,hk:DU.hk,gap:DU.gap,t:DU.t,ph:DU.ph,cd:DU.ph===1?DU.tg-DU.t:0,tr:DU.ph===2?DU.t-DU.tg:0,v0:DUV0,lv:DU.lv,k:DU.k,p:DU.p,v:DU.c?DU.c.v:0,ln:DU.c?DU.c.lane:0,spl:DU.c?(DU.c.spl||0):0,vc:DU.c?DU.c.vc:0,lg:DU.c&&DU.c.ld?DU.c.ld.g:-1,lv2:DU.c&&DU.c.ld?DU.c.ld.o.v:-1,lcm:DU.c?DU.c.lcm:0,x:DU.c?DU.c.x:0,lx:DU.c&&DU.c.ld?DU.c.ld.o.x:0,lme:DU.c&&DU.c.ld&&DU.c.ld.o.me?1:0,lb:DU.c&&DU.c.ld&&DU.c.ld.o.t.bike?1:0,esc:DU.c&&DU.c.esc?1:0})},mbNear:()=>{let b=null,bd=135;for(const c of cars)if(c.t.bike&&!c.off&&c.lane!==-9){const d=Math.abs(c.z+c.t.L*0.4);if(d<bd){bd=d;b=c;}}return b?{z:b.z+b.t.L*0.4,x:b.x-LC.x,v:b.v,a:b.ac||0,k:b.t.kind,p:b.pal,bt:b.bt?1:0}:null;},mbCtl:o=>{if(o.on!==undefined)mbOn=!!o.on;if(o.t!==undefined)mbT=o.t;if(o.spawn){const fr=cars.filter(c=>c.t.bike&&c.off);if(fr.length){const r=mbSpawn(fr[0],o.spawn<0,null);if(r&&o.set){Object.assign(fr[0],o.set);if(o.set.rm&&RVT[o.set.rm]){fr[0].t=BT[RVT[o.set.rm].k];fr[0].col=MBCOL[fr[0].t.kind][fr[0].pal];}if(o.set.rk!==undefined)fr[0].lv=[2,4,5][o.set.rk];}return r;}return false;}}};
+  return {route:RTAPI,draw:draw,sync:()=>{if(G3)G3.sync();},g3info:()=>G3?G3.info():null,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setLvl:n=>{QL=n<0?0:n>3?3:n|0;eco=QL<3;lite=QL<1;W=H=2;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead,crashN:LC.crashN,crashV:LC.crashV,bumpN:BMP.n,bumpV:BMP.v,bumpDv:BMP.dv,bumpK:BMP.k,draft:dftMe(),scrub:LC.on?(LC.sc||0):0,cv:{need:LC.on?+(LC.def||0).toFixed(2):0,ac:LC.ac||0}}),cvSet:n=>{CVA=clamp(n|0,0,2);},cvInfo:()=>({a:CVA,ac:LC.ac||0,def:LC.def||0,xr:LC.xr||0,sc:LC.sc||0,k:curv(pos)}),lane:lcReq,steer:lcSteer,lcSet:lcSet,lcInfo:()=>({on:LC.on,lane:LC.tgt,x:LC.x,moving:Math.abs(LC.vx)>0.05,inv:LC.inv,fl:LC.fl,lim:LC.lim,vx:LC.vx}),lcCars:()=>cars.filter(c=>!c.off&&c.lane!==-9).map(c=>[+c.z.toFixed(2),+c.x.toFixed(2),+c.v.toFixed(2),c.t.L]),mbInfo:()=>({n:mbN,t:mbT,list:cars.filter(c=>!c.off&&(c.lane!==-9||c.rp)).map(c=>({b:c.t.bike?1:0,k:c.t.bike?c.t.kind:c.t.truck?9:8,z:+c.z.toFixed(2),x:+c.x.toFixed(2),v:+c.v.toFixed(2),vc:+c.vc.toFixed(2),L:c.t.L,w:c.t.w,ln:c.lane,lcm:c.lcm||0,bt:c.bt||0,tk:+(c.tk||0).toFixed(2),rl:+(c.rl||0).toFixed(3),rp:c.rp?1:0,fs:c.fast?c.fs:-1,agg:+(c.agg||0).toFixed(2)}))}),duel:{cand:()=>{const c=duCand();return c?{z:c.z+c.t.L/2+0.2,k:c.t.kind,p:c.pal,lv:c.lv||3,m:c.rm,rk:c.rk|0}:null;},start:duStart,stop:()=>{if(DU.st===1)duEnd(4);},prof:o=>{if(o&&o.vm>20){PF.vm=o.vm;PF.a0=clamp(o.a0||8,3,14);}return {vm:PF.vm,a0:PF.a0};},rv:(id,o)=>{if(o&&o.vm>20&&o.a&&o.a.length>6)RVT[id]=rvFix(id,{k:o.k!==undefined?o.k:RVT[id]?RVT[id].k:0,vm:o.vm,a:o.a});return RVT[id];},pool:o=>{if(o&&o.s&&o.s.length&&o.s.every(i=>RVT[i])&&RVT[o.u]&&(o.u!==POOL.u||o.s.join()!==POOL.s.join())){POOL.s=o.s.slice();POOL.u=o.u;if(DU.st===1)duEnd(4);for(const c of cars)if(c.t.bike&&!c.off){c.off=true;c.z=1e6;c.lane=-9;c.rp=null;c.bt=0;c.spl=0;}}return POOL;},info:()=>({st:DU.st,hp:DU.hp,m:DU.m,rk:DU.rk,hn:DU.hn,hd:DU.hd,hk:DU.hk,gap:DU.gap,t:DU.t,ph:DU.ph,cd:DU.ph===1?DU.tg-DU.t:0,tr:DU.ph===2?DU.t-DU.tg:0,v0:DUV0,lv:DU.lv,k:DU.k,p:DU.p,v:DU.c?DU.c.v:0,ln:DU.c?DU.c.lane:0,spl:DU.c?(DU.c.spl||0):0,vc:DU.c?DU.c.vc:0,lg:DU.c&&DU.c.ld?DU.c.ld.g:-1,lv2:DU.c&&DU.c.ld?DU.c.ld.o.v:-1,lcm:DU.c?DU.c.lcm:0,x:DU.c?DU.c.x:0,lx:DU.c&&DU.c.ld?DU.c.ld.o.x:0,lme:DU.c&&DU.c.ld&&DU.c.ld.o.me?1:0,lb:DU.c&&DU.c.ld&&DU.c.ld.o.t.bike?1:0,esc:DU.c&&DU.c.esc?1:0})},mbNear:()=>{let b=null,bd=135;for(const c of cars)if(c.t.bike&&!c.off&&c.lane!==-9){const d=Math.abs(c.z+c.t.L*0.4);if(d<bd){bd=d;b=c;}}return b?{z:b.z+b.t.L*0.4,x:b.x-LC.x,v:b.v,a:b.ac||0,k:b.t.kind,p:b.pal,bt:b.bt?1:0}:null;},mbCtl:o=>{if(o.on!==undefined)mbOn=!!o.on;if(o.t!==undefined)mbT=o.t;if(o.spawn){const fr=cars.filter(c=>c.t.bike&&c.off);if(fr.length){const r=mbSpawn(fr[0],o.spawn<0,null);if(r&&o.set){Object.assign(fr[0],o.set);if(o.set.rm&&RVT[o.set.rm]){fr[0].t=BT[RVT[o.set.rm].k];fr[0].col=MBCOL[fr[0].t.kind][fr[0].pal];}if(o.set.rk!==undefined)fr[0].lv=[2,4,5][o.set.rk];}return r;}return false;}}};
 })();
 
 /* ---------- 描画 ---------- */
@@ -6779,8 +6790,8 @@ function perfTick(now,pT0){const t1=performance.now(),tg=fpsT||1000/60;PF.cpu+=t
     perfEl.lastChild.innerHTML='CPU '+c+' ＋ <u>GPU '+g+'</u>';perfLabel();
     PF.n=0;PF.cpu=0;PF.t0=now;PF.sync=true;perfPos();}}
 {const dlg=$('dlgSet'),rd=(k,dv)=>{try{const v=localStorage.getItem(k);return v===null?dv:v;}catch(e){return dv;}},wr=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
- const g0=rd('gfx5',rd('gfx4','2')),f0=rd('fps2','30'),ST={fast:rd('fastCars','1')!=='0',acc:rd('accHud','1')!=='0',perf:rd('perfHud','0')==='1',bgm:rd('duBgm','1')!=='0',map:true,ctl:1,thd:1,gfx:g0==='0'?0:g0==='1'?1:g0==='3'?3:2,fps:f0==='60'?60:30},KEY={fast:'fastCars',acc:'accHud',gfx:'gfx5',fps:'fps2',perf:'perfHud',bgm:'duBgm',map:'mapHud',ctl:'ctlX',thd:'thrDn'};      /* 画質：0 低／1 中／2 高（初期設定）／3 最高 */
- const act={bgm:()=>{DUI.bgm=ST.bgm;if(DUI.snd)DUI.snd.setBgm(ST.bgm);},ctl:()=>ctlSet(ST.ctl),thd:()=>thrSet(ST.thd),map:()=>mapSet(ST.map),perf:()=>perfSet(ST.perf),acc:()=>accSet(ST.acc),fast:()=>scene.setFast(ST.fast),gfx:()=>{scene.setLvl(ST.gfx);scene.setGfx(true);},fps:()=>{fpsT=ST.fps>=60?0:1000/ST.fps;nextF=0;scene.setSlow(ST.fps===30?0.047:0.03);}};
+ const g0=rd('gfx5',rd('gfx4','2')),f0=rd('fps2','30'),ST={fast:rd('fastCars','1')!=='0',acc:rd('accHud','1')!=='0',perf:rd('perfHud','0')==='1',bgm:rd('duBgm','1')!=='0',cv:(q=>q==='0'?0:q==='2'?2:1)(rd('cvAssist','1')),map:true,ctl:1,thd:1,gfx:g0==='0'?0:g0==='1'?1:g0==='3'?3:2,fps:f0==='60'?60:30},KEY={fast:'fastCars',acc:'accHud',gfx:'gfx5',fps:'fps2',perf:'perfHud',bgm:'duBgm',cv:'cvAssist',map:'mapHud',ctl:'ctlX',thd:'thrDn'};      /* 画質：0 低／1 中／2 高（初期設定）／3 最高 */
+ const act={cv:()=>scene.cvSet(ST.cv),bgm:()=>{DUI.bgm=ST.bgm;if(DUI.snd)DUI.snd.setBgm(ST.bgm);},ctl:()=>ctlSet(ST.ctl),thd:()=>thrSet(ST.thd),map:()=>mapSet(ST.map),perf:()=>perfSet(ST.perf),acc:()=>accSet(ST.acc),fast:()=>scene.setFast(ST.fast),gfx:()=>{scene.setLvl(ST.gfx);scene.setGfx(true);},fps:()=>{fpsT=ST.fps>=60?0:1000/ST.fps;nextF=0;scene.setSlow(ST.fps===30?0.047:0.03);}};
  let pend=null;const segs=[...dlg.querySelectorAll('.seg')],show=()=>segs.forEach(s=>{const v=String(+pend[s.dataset.k]);[...s.children].forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===v)));});
  segs.forEach(s=>s.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const k=s.dataset.k;pend[k]=k==='fast'||k==='perf'||k==='acc'||k==='map'||k==='bgm'?x.dataset.v==='1':+x.dataset.v;show();}));
  /* スタート地点：方向（上り／下り）と場所（IC・JCT・SA・PA）を選んで OK を押すと、その 500m 手前へ移る。選んだ内容は覚えておき、次に開いたときもそこから走り出す */
@@ -6836,6 +6847,7 @@ function frame(now){
   /* 事故（試験の操作のときだけ起きる）：その場で止まり、ニュートラルへ。1.3秒は操作を受けつけない。そのあと 1速に入れて走り出す */
   if(E0.crashN!==crashSeen){crashSeen=E0.crashN;crashT=1.3;S.v=0;sim.neutral();crashSound(E0.crashV);try{if(navigator.vibrate)navigator.vibrate([70,40,140]);}catch(e){}}
   /* バトル中に当たった：止まらずに、当たった相手の速さまで落ちる（体力が減るのは走行画面側） */
+  if(E0.scrub>0){S.v=Math.max(0,S.v-E0.scrub*dt);const tn=performance.now();if(tn-(window.__scT||0)>180){window.__scT=tn;try{if(navigator.vibrate)navigator.vibrate(25);}catch(e){}}}
   S.draft=E0.draft||0;      /* スリップストリーム：前の車の真後ろにいるあいだ、空気抵抗が減る（割合は走行画面側が出す） */
   if(E0.bumpN!==bumpSeen){bumpSeen=E0.bumpN;if(E0.bumpV<S.v)S.v=E0.bumpV;try{if(navigator.vibrate)navigator.vibrate(E0.bumpK===2?30:[50,30,60]);}catch(e){}}
   if(crashT>0){crashT-=dt;S.thrIn=0;S.brake=1;}
