@@ -574,7 +574,7 @@ td{font-variant-numeric:tabular-nums}
   try{if(TP&&window.matchMedia&&!matchMedia('(pointer:coarse)').matches&&!('ontouchstart' in window))TP.querySelector('span').textContent='CLICK TO ENTER';}catch(e){}
   function open(){if(!gate)return;gate=false;gT=Date.now();T.classList.remove('tt-gate');if(TP){TP.tabIndex=-1;try{TP.blur();}catch(e){}setTimeout(function(){TP.style.visibility='hidden';},400);}bgm();}
   var went=0;
-  function go(){if(gone)return;if(gate){gate=false;T.classList.remove('tt-gate');if(TP)TP.style.visibility='hidden';}gone=true;T.classList.add('tt-out');{var f1=!went;went=1;setTimeout(function(){if(window.__onStart)window.__onStart(f1);},360);}      /* 走行画面へ：エンジンを自動でかける。最初の 1 回は、いちばん左の車線の左寄りから */
+  function go(){if(gone)return;if(gate){gate=false;T.classList.remove('tt-gate');if(TP)TP.style.visibility='hidden';}gone=true;T.classList.add('tt-out');{var f1=!went;went=1;if(f1&&window.__preStart){try{window.__preStart();}catch(e){}}setTimeout(function(){if(window.__onStart)window.__onStart(f1);},360);}      /* 最初の 1 回は、押した瞬間に位置を左の車線の左寄りへ（タイトルが消えていく間に、前の位置が一瞬見えないように） */      /* 走行画面へ：エンジンを自動でかける。最初の 1 回は、いちばん左の車線の左寄りから */
     removeEventListener('keydown',key,true);if(window.__tb)window.__tb.stop();if(window.__snd&&window.__snd.hold)window.__snd.hold(false);
     setTimeout(function(){T.hidden=true;vid();},430);}
   function key(e){if(gone||e.metaKey||e.ctrlKey||e.altKey)return;
@@ -683,6 +683,112 @@ main{--lime:#C8FF3E;--card:#15161a;--card-hi:#202227;--groove:#08090b;--hair:rgb
 .tut-gh{border-bottom-color:#C8FF3E;background:linear-gradient(180deg,rgba(200,255,62,.08),rgba(200,255,62,.4))}
 .tut-gh.up{border-top-color:#C8FF3E;background:linear-gradient(0deg,rgba(200,255,62,.08),rgba(200,255,62,.4))}
 </style>
+<style>
+/* ===== 操作パネル：HAIRLINE（線と数字だけ） ===== */
+main{--hl:rgba(255,255,255,.16);--hl2:rgba(255,255,255,.6);--hlt:rgba(255,255,255,.66);--hlbg:#000}
+main .wrap,main .ops.xc{--card:#000}
+main .ops.xc{grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:12px}
+main .ops.xc .key,main #ign,main #btnN{border-radius:0;box-shadow:none;transform:none}
+/* ステア */
+main .ops.xc .lane-main{border:1px solid var(--hl);border-radius:3px;background:var(--hlbg);box-shadow:none}
+main .ops.xc .lane-main .key,main .ops.xc .lane-main .key:active,main .ops.xc .lane-main .key.down{align-items:flex-end;padding:0 12px 10px;border:0;background:none}
+main .ops.xc .lane-main .key svg{display:none}
+main .ops.xc .lane-main .key::after{font:500 11px/1 var(--f-display);letter-spacing:1.6px;color:var(--hlt);transition:color .12s}
+main .ops.xc #btnLL::after{content:"L"}
+main .ops.xc #btnLR::after{content:"R"}
+main .ops.xc .lane-main .key.down::after{color:var(--lime)}
+main .ops.xc .lane-main .key.edge::after{opacity:.35}
+main .hl-lab{position:absolute;left:12px;top:11px;font:500 11px/1 var(--f-display);letter-spacing:1.6px;color:var(--hlt);pointer-events:none}
+main .hl-val{position:absolute;right:13px;top:7px;font:500 19px/1 var(--f-display);letter-spacing:1px;color:#fff;font-variant-numeric:tabular-nums;pointer-events:none}
+main .hl-val.z,main .hl-v.z{color:rgba(255,255,255,.42)}
+main .st-rail{left:13px;right:13px;height:48px;margin-top:-24px;border-radius:0;background:none;box-shadow:none}
+main .st-dash{left:27px;right:27px;top:50%;height:9px;margin-top:-9px;border-radius:0;background:repeating-linear-gradient(90deg,var(--hl2) 0 1px,rgba(255,255,255,0) 1px calc((100% - 1px)/8))}
+main .st-dash::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--hl2)}
+main .st-c{width:1px;height:22px;margin:-21px 0 0 0;border-radius:0;background:#fff}
+main .st-m{left:40px;right:40px;top:50%;height:3px;margin-top:-1px;border-radius:0;background:none}
+main .st-f{width:50%;border-radius:0;box-shadow:none}
+main .st-knob,main .lane-main.nz .st-knob,main .lane-main.act:not(.nz) .st-knob{width:48px;height:48px;margin:-24px 0 0 -24px;box-sizing:border-box;border:1px solid rgba(255,255,255,0);background:none;box-shadow:none}
+main .lane-main.on .st-knob,main .lane-main.on.nz .st-knob,main .lane-main.on.act:not(.nz) .st-knob{border-color:rgba(255,255,255,.55)}
+main .st-knob i,main .lane-main.act:not(.nz) .st-knob i{width:2px;height:46px;background:rgba(200,255,62,0)}
+main .lane-main.act .st-knob i,main .lane-main.act:not(.nz) .st-knob i{background:var(--lime)}
+main .lane-main.nz .st-c{background:#fff}
+/* アクセル・ブレーキ・シフト */
+main .ops.xc .xp-track{grid-template-columns:1fr 1.16fr 1fr;border:1px solid var(--hl);border-radius:3px;background:var(--hlbg);box-shadow:none;overflow:hidden}
+main .ops.xc .xp-zone svg{width:20px;height:20px;stroke:#fff;stroke-width:1.5;stroke-linecap:butt;opacity:1}
+main .ops.xc .xp-zone.down{background:rgba(255,255,255,.09)}
+main .ops.xc .xp-zone.down svg{stroke:var(--lime)}
+main .ops.xc .xp-bar{margin:14px 0;border:0;border-radius:0;overflow:visible;background:none;box-shadow:none}
+main .ops.xc .xp-bar::before{left:calc(50% - 9px);right:auto;width:9px;top:0;bottom:0;background:repeating-linear-gradient(180deg,var(--hl2) 0 1px,rgba(255,255,255,0) 1px calc((100% - 1px)/10))}
+main .ops.xc .xp-bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--hl2);pointer-events:none}
+main .ops.xc .xp-mid{left:calc(50% - 21px);right:auto;width:22px;height:1px;margin-top:0;border-radius:0;background:#fff;opacity:1}
+main .ops.xc .xp-fill,main .ops.xc #padX.fl .xp-fill{left:50%;right:auto;width:3px;margin-left:-1px;border:0;border-radius:0;overflow:visible;opacity:1}
+main .ops.xc .xp-thr,main .ops.xc #padX.fl .xp-thr{background:var(--lime)}
+main .ops.xc .xp-brk,main .ops.xc #padX.fl .xp-brk{background:var(--brk)}
+main .ops.xc .xp-fill::after{left:-23px;right:auto;width:48px;height:2px;box-shadow:none}
+main .ops.xc .xp-thr::after{background:var(--lime)}
+main .ops.xc .xp-brk::after{background:var(--brk)}
+main .ops.xc .xp-fill::before{content:"";position:absolute;left:-23px;width:48px;height:48px;box-sizing:border-box;border:1px solid rgba(255,255,255,.55);border-radius:50%}
+main .ops.xc .xp-thr::before,main .ops.xc #padX.fl .xp-brk::before{top:-23px}
+main .ops.xc .xp-brk::before,main .ops.xc #padX.fl .xp-thr::before{top:auto;bottom:-23px}
+main .ops.xc #padX.fl .xp-brk::before{bottom:auto}
+main .ops.xc .xp-fill:not(.go)::before,main .ops.xc .xp-fill:not(.go)::after{display:none}
+main .ops.xc .xp-lab{left:calc(-86.2% + 11px);right:auto;font-size:0;text-align:left;text-shadow:none;white-space:nowrap}
+main .ops.xc .xp-lab::after{font:500 11px/1 var(--f-display);letter-spacing:1.6px;color:var(--hlt)}
+main .ops.xc .xp-lab.t{top:-3px}
+main .ops.xc .xp-lab.b{bottom:-3px}
+main .ops.xc .xp-lab.t::after,main .ops.xc #padX.fl .xp-lab.b::after{content:"THROTTLE"}
+main .ops.xc .xp-lab.b::after,main .ops.xc #padX.fl .xp-lab.t::after{content:"BRAKE"}
+main .hl-v{position:absolute;right:calc(-86.2% + 12px);font:500 19px/1 var(--f-display);letter-spacing:1px;color:#fff;font-variant-numeric:tabular-nums;pointer-events:none}
+main #hlT,main #padX.fl #hlB{top:-7px;bottom:auto}
+main #hlB,main #padX.fl #hlT{top:auto;bottom:-7px}
+/* IGN・N・車種・SET：1 本の帯 */
+main .shift-top,main .ops.xc .shift-top{display:flex;gap:0}
+main #ign,main #btnN,main .ops.xc .shift-top .key{min-height:0;height:46px;flex:1 1 0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:7px;border:0;border-top:1px solid var(--hl);border-bottom:1px solid var(--hl);background:none;
+  color:#fff;font:500 14px/1 var(--f-display);letter-spacing:2.2px;cursor:pointer;transition:background .12s}
+main #ign{border-right:1px solid var(--hl)}
+main #ign:active,main #btnN:active,main #btnN.down,main .ops.xc .shift-top .key:active,main .ops.xc .shift-top .key.down{background:rgba(255,255,255,.09);border-color:var(--hl);transform:none}
+main #ign svg{display:none}
+main #ign::before{content:"";width:6px;height:6px;box-sizing:border-box;border-radius:50%;border:1px solid rgba(255,255,255,.6)}
+main #ign.live,main .ops.xc .ign.live{border-color:var(--hl);background:none;box-shadow:none}
+main #ign.live::before{border-color:var(--lime);background:var(--lime);box-shadow:0 0 6px rgba(200,255,62,.75)}
+main #ign::after{content:"IGN";margin-right:-2.2px}
+main #btnN b,main .ops.xc #btnN:not(.btl) b{font:500 14px/1 var(--f-display);letter-spacing:2.2px;margin-right:-2.2px}
+main #btnN.btl,main .ops.xc #btnN.btl{flex-direction:column;gap:3px;border-color:var(--hl);background:none;box-shadow:none}
+main #btnN.btl b{font:500 13px/1 var(--f-display);font-style:normal;letter-spacing:1.6px;color:var(--lime)}
+main #btnN.btl small{margin:0;font:500 10px/1 var(--f-display);font-style:normal;letter-spacing:1px}
+main .setup{display:flex;gap:0;align-items:stretch}
+main .setup>*{height:46px;box-sizing:border-box}
+main .setup .pick{flex:1 1 0;min-width:0;display:flex;gap:0}
+main .setup .under{display:flex}
+main .pick select{flex:1;height:46px;padding:0 30px 0 14px;border:0;border-top:1px solid var(--hl);border-bottom:1px solid var(--hl);border-right:1px solid var(--hl);border-radius:0;box-shadow:none;background-color:transparent;background-position:right 12px center;background-size:11px;
+  color:#fff;font:500 14px/1.2 var(--f-display);letter-spacing:2.2px;text-transform:uppercase;text-align:center;text-align-last:center}
+main .setup #btnSet{width:60px;min-width:60px;height:46px;min-height:0;padding:0;border:0;border-top:1px solid var(--hl);border-bottom:1px solid var(--hl);border-radius:0;background:none;box-shadow:none;color:#fff;font:500 14px/1 var(--f-display);letter-spacing:2.2px}
+main .setup #btnSet:active{background:rgba(255,255,255,.09);border-color:var(--hl)}
+main .setup #btnSet svg{display:none}
+main .setup #btnSet::after{content:"SET";margin-right:-2.2px}
+/* スマホの並び */
+@media not all and (min-width:1024px) and (min-height:600px){
+  html,body{background:#000}
+  main .wrap{background:#000;border-top:1px solid var(--hl)}
+  main .ops.xc .shift{display:block}
+  main .ops.xc .lane-main{height:100%;min-height:clamp(150px,calc(100dvh - 574px),230px);box-sizing:border-box}
+  main .ops.xc .xp-track{min-height:clamp(150px,calc(100dvh - 574px),230px)}
+  main .setup{margin-top:14px}
+  main .setup .shift-top{flex:0 0 auto}
+  main .setup #ign{flex:0 0 76px}
+  main .setup #btnN{flex:0 0 52px;border-right:1px solid var(--hl)}
+  main .setup #btnN.btl{flex-basis:84px}
+}
+/* PC の並び：IGN・N はステアの上、車種と SET は左 */
+@media (min-width:1024px) and (min-height:600px){
+  main .ops.xc .shift{grid-template-rows:auto 1fr;gap:10px}
+  main .ops.xc .xp-bar{margin:12px 0}
+  main .ops.xc .xp-lab.t{top:-2px}
+  main .ops.xc .xp-lab.b{bottom:-2px}
+  main #hlT,main #padX.fl #hlB{top:-6px}
+  main #hlB,main #padX.fl #hlT{bottom:-6px}
+}
+</style>
 <main>
   <section class="cockpit" aria-label="走行ビューとメーター">
     <canvas id="road" class="road" aria-hidden="true"></canvas>
@@ -720,7 +826,7 @@ main{--lime:#C8FF3E;--card:#15161a;--card-hi:#202227;--groove:#08090b;--hair:rgb
         <button class="key" id="btnLL" type="button" tabindex="-1" aria-label="左へ寄る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
         <span class="ln-n" aria-hidden="true"></span>
         <button class="key" id="btnLR" type="button" tabindex="-1" aria-label="右へ寄る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-        <i class="st-m" aria-hidden="true"><i class="st-f l"></i><i class="st-f r"></i></i><i class="st-rail" aria-hidden="true"><i class="st-dash"></i><i class="st-c"></i></i><i class="st-knob" aria-hidden="true"><i></i></i>
+        <i class="st-m" aria-hidden="true"><i class="st-f l"></i><i class="st-f r"></i></i><i class="st-rail" aria-hidden="true"><i class="st-dash"></i><i class="st-c"></i></i><i class="st-knob" aria-hidden="true"><i></i></i><span class="hl-lab" aria-hidden="true">STEER</span><b class="hl-val z" id="hlSt" aria-hidden="true">0</b>
       </div>
     </div>
     <div class="pad" id="padBrk">
@@ -734,7 +840,7 @@ main{--lime:#C8FF3E;--card:#15161a;--card-hi:#202227;--groove:#08090b;--hair:rgb
     <div class="pad" id="padX">
       <div class="xp-track" id="xpTrack" role="group" aria-label="アクセル・ブレーキ・シフト">
         <div class="xp-zone" id="xpDn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></div>
-        <div class="xp-bar" id="xpBar"><div class="xp-fill xp-thr" id="xpThr"></div><div class="xp-fill xp-brk" id="xpBrk"></div><i class="xp-mid"></i><span class="xp-lab t" id="xpLabT">ブレーキ</span><span class="xp-lab b" id="xpLabB">アクセル</span></div>
+        <div class="xp-bar" id="xpBar"><div class="xp-fill xp-thr" id="xpThr"></div><div class="xp-fill xp-brk" id="xpBrk"></div><i class="xp-mid"></i><span class="xp-lab t" id="xpLabT">ブレーキ</span><span class="xp-lab b" id="xpLabB">アクセル</span><b class="hl-v z" id="hlT" aria-hidden="true">0</b><b class="hl-v z" id="hlB" aria-hidden="true">0</b></div>
         <div class="xp-zone" id="xpUp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></div>
       </div>
     </div>
@@ -1875,6 +1981,7 @@ bindPad('padThr','padThr',true);bindPad('padBrk','padBrk',true);
    指やキーを離したことを取りこぼしても動き続けないよう、画面が隠れた・ウィンドウが外れた・指が取り消されたときは、すべて離した扱いにする */
 const STR={l:0,r:0,kl:0,kr:0,a:0,u:0,id:null},STRP=new Map();      /* a：寄る強さ（−1〜1）、u：つまみの位置（−1〜1）、id：いま操作している指 */
 function strUp(){const k=(STR.kr?1:0)-(STR.kl?1:0),v=k||STR.a,u=k||STR.u;$('btnLL').classList.toggle('down',v<-0.01);$('btnLR').classList.toggle('down',v>0.01);scene.steer(v);if(window.__strDraw)window.__strDraw(u,Math.abs(v),STR.id!==null?1:k?2:0);}
+window.__preStart=()=>{try{if(scene.lcPut)scene.lcPut(-4.4);}catch(e){}};
 window.__onStart=first=>{try{if(first&&scene.lcPut)scene.lcPut(-4.4);}catch(e){}try{const b=$('ign');if(b&&!S.ign)b.click();}catch(e){}try{rbStart();}catch(e){}};
 function strDrop(){STR.l=STR.r=STR.kl=STR.kr=0;STR.a=STR.u=0;STR.id=null;STRP.clear();strUp();}
 /* 左右のスティック：面の真ん中が 0。指を置いた位置までつまみが動き、真ん中からの離れ具合が「寄る強さ」になる（左右だけ。上下は見ない）。
@@ -1894,6 +2001,13 @@ function strDrop(){STR.l=STR.r=STR.kl=STR.kr=0;STR.a=STR.u=0;STR.id=null;STRP.cl
   document.addEventListener('touchend',chk,true);document.addEventListener('touchcancel',chk,true);
   addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&e.pointerId===STR.id)rel();},true);
   addEventListener('resize',()=>{geo();strUp();});geo();}
+{const o=window.__strDraw,bx=document.querySelector('.lane-main'),fL=bx.querySelector('.st-f.l'),fR=bx.querySelector('.st-f.r'),rv=$('hlSt');let last='';
+  window.__strDraw=(u,a,m)=>{o(u,a,m);const w=Math.abs(u);fL.style.transform='scaleX('+(u<0?w:0).toFixed(3)+')';fR.style.transform='scaleX('+(u>0?w:0).toFixed(3)+')';
+    const t=a>0.004?(u<0?'L ':'R ')+Math.round(a*100):'0';if(t!==last){last=t;rv.textContent=t;rv.classList.toggle('z',t==='0');}};window.__strDraw(0,0,0);}
+/* スマホでは IGN と N を下段（車種・設定の列）へ移す。PC の並び（横幅 1024 以上）では元の場所（ステアの上）へ戻す */
+{const mq=matchMedia('(min-width:1024px) and (min-height:600px)'),st=document.querySelector('.shift-top'),sh=document.querySelector('.shift'),su=document.querySelector('.setup');
+  const put=()=>{if(mq.matches){if(st.parentNode!==sh)sh.insertBefore(st,sh.firstChild);}else if(st.parentNode!==su)su.insertBefore(st,su.firstChild);};
+  put();if(mq.addEventListener)mq.addEventListener('change',put);else if(mq.addListener)mq.addListener(put);}
 addEventListener('blur',strDrop);addEventListener('pagehide',strDrop);document.addEventListener('visibilitychange',()=>{if(document.hidden)strDrop();});
 /* 試験の操作：まとめた操作面。
    上下：面の中央が 0。初期は下へ行くほどアクセル・上へ行くほどブレーキ（設定「アクセルの向き」で逆にできる）（中央の ±9% は遊び、端の少し手前で 100%）。指を離すと 0 に戻る。
@@ -6664,8 +6778,8 @@ function render(dt){
   put('lO',S.ign&&S.rpm<700,v=>E.lampOil.classList.toggle('on',v));
   put('ign',S.ign,v=>{E.ign.classList.toggle('live',v);E.ign.setAttribute('aria-pressed',v);});
   const tp=Math.round(S.thrDisp*100),bp=Math.round(S.brake*100);      /* クラッチを切って変速する車種は、変速の一瞬アクセル表示も0%に戻る */
-  put('tp',tp,v=>{E.fillThr.style.height=v+'%';E.trThr.setAttribute('aria-valuenow',v);E.xThr.style.height=(v/2)+'%';});
-  put('bp',bp,v=>{E.fillBrk.style.height=v+'%';E.trBrk.setAttribute('aria-valuenow',v);E.xBrk.style.height=(v/2)+'%';});
+  put('tp',tp,v=>{E.fillThr.style.height=v+'%';E.trThr.setAttribute('aria-valuenow',v);E.xThr.style.height=(v/2)+'%';E.xThr.classList.toggle('go',v>0);{const q=$('hlT');if(q){q.textContent=Math.round(v);q.classList.toggle('z',!(v>0));}}});
+  put('bp',bp,v=>{E.fillBrk.style.height=v+'%';E.trBrk.setAttribute('aria-valuenow',v);E.xBrk.style.height=(v/2)+'%';E.xBrk.classList.toggle('go',v>0);{const q=$('hlB');if(q){q.textContent=Math.round(v);q.classList.toggle('z',!(v>0));}}});
   if(XC)put('ln',(x=>x>4.5?1:x<-4.5?-1:0)(scene.lcInfo().x),v=>{$('btnLL').classList.toggle('edge',v<0);$('btnLR').classList.toggle('edge',v>0);});      /* 端（外側の白線）まで行ったら、それ以上行けない側のボタンを薄くする */
 }
 /* 加速タイム：止まった状態から走り出して 100／200／300km/h に届くまでの秒数。届いた瞬間は前のコマとの間を補って出す。
