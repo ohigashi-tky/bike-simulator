@@ -794,7 +794,7 @@ main .setup #btnSet::after{content:"SET";margin-right:-2.2px}
 <style>
 /* ===== 全面ビュー（スマホの並び。html.fv のときだけ） ===== */
 .hm-btn,.smap,.hm-row{display:none}
-html.fv{--fvt:max(14px,calc(env(safe-area-inset-top,0px) + 6px));--fvb:env(safe-area-inset-bottom,0px)}
+html.fv{--fvt:max(14px,calc(env(safe-area-inset-top,0px) + 6px));--fvb:env(safe-area-inset-bottom,0px);--cy:224px}      /* --cy：操作盤の中心線（＝手首の高さ）。画面の下からの距離 */
 html.fv,html.fv body{height:100%;overflow:hidden;background:#000;overscroll-behavior:none}
 html.fv main .cockpit{position:fixed;left:0;top:0;right:0;bottom:0;z-index:0;max-width:none;margin:0;background:#000}
 html.fv main .road{width:100vw;height:100vh;height:100dvh}
@@ -803,21 +803,21 @@ html.fv main .wrap{position:static;max-width:none;margin:0;padding:0;border:0;ba
 html.fv main .ops.xc,html.fv main .ops.xc .shift,html.fv main .ops.xc #padX{display:contents}
 html.fv main{--hl2:rgba(255,255,255,.8)}
 /* ステア */
-html.fv main .ops.xc .lane-main{position:fixed;z-index:2;left:max(8px,env(safe-area-inset-left,0px));bottom:calc(30px + var(--fvb));width:176px;height:100px;min-height:0;border:0;border-radius:50px;
+html.fv main .ops.xc .lane-main{position:fixed;z-index:2;left:max(8px,env(safe-area-inset-left,0px));bottom:calc(var(--cy) - 50px + var(--fvb));width:176px;height:100px;min-height:0;border:0;border-radius:50px;
   background:radial-gradient(closest-side,rgba(0,0,0,.4),rgba(0,0,0,0));box-shadow:none;overflow:visible;filter:drop-shadow(0 0 3px rgba(0,0,0,.85));opacity:.62;transition:opacity .15s}
 html.fv main .ops.xc .lane-main.act{opacity:1}
 html.fv main .hl-lab,html.fv main .ops.xc .lane-main .key::after{display:none}
 html.fv main .hl-val{top:0;right:16px;font-size:18px;transition:opacity .15s}
 html.fv main .hl-val.z{opacity:0}
 /* アクセル・ブレーキ・シフト */
-html.fv main .ops.xc .xp-track{position:fixed;z-index:2;right:0;bottom:calc(34px + var(--fvb));width:132px;height:190px;min-height:0;border:0;border-radius:0;
+html.fv main .ops.xc .xp-track{position:fixed;z-index:2;right:0;bottom:calc(var(--cy) - 95px + var(--fvb));width:132px;height:190px;min-height:0;border:0;border-radius:0;
   background:radial-gradient(closest-side,rgba(0,0,0,.4),rgba(0,0,0,0));box-shadow:none;overflow:visible;filter:drop-shadow(0 0 3px rgba(0,0,0,.85));opacity:.62;transition:opacity .15s}
 html.fv main .ops.xc .xp-track:has(.xp-fill.go),html.fv main .ops.xc .xp-track:has(.xp-zone.down){opacity:1}
 html.fv main .ops.xc .xp-lab{display:none}
 html.fv main .ops.xc .xp-zone.down{background:none}
 /* バトルのボタン：押せるときだけ、ステアとアクセルの間に */
 html.fv main #btnN{display:none}
-html.fv main #btnN.btl{display:flex;position:fixed;z-index:2;left:max(50vw,182px);bottom:calc(56px + var(--fvb));transform:translateX(-50%);width:68px;height:58px;flex:none;flex-direction:column;gap:4px;
+html.fv main #btnN.btl{display:flex;position:fixed;z-index:2;left:max(50vw,182px);bottom:calc(var(--cy) - 146px + var(--fvb));transform:translateX(-50%);width:68px;height:58px;flex:none;flex-direction:column;gap:4px;
   border:1px solid var(--lime);border-radius:3px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 0 16px -4px rgba(200,255,62,.75)}
 html.fv main #btnN.btl:active,html.fv main #btnN.btl.down{background:rgba(200,255,62,.22);transform:translateX(-50%)}
 /* ≡ とメニュー */
@@ -854,7 +854,8 @@ html.fv body:has(#duHud:not([hidden])) .smap{opacity:0}
 /* バトルの表示は ≡ の下から。負荷の表示は地図の下 */
 html.fv .duel{padding-top:calc(var(--fvt) + 52px)}
 html.fv .perf{left:14px!important;right:auto!important;top:calc(var(--fvt) + 164px)!important}
-@media (max-height:560px){html.fv .smap{height:112px}}
+@media (max-height:560px){html.fv .smap{height:112px}
+  html.fv main .ops.xc .lane-main{bottom:calc(30px + var(--fvb))}html.fv main .ops.xc .xp-track{bottom:calc(34px + var(--fvb))}html.fv main #btnN.btl{left:238px;bottom:calc(56px + var(--fvb))}}
 </style>
 <main>
   <section class="cockpit" aria-label="走行ビューとメーター">
@@ -3495,8 +3496,8 @@ const scene=(function(){
     const c=document.createElement('canvas');c.width=w;c.height=hh;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,w,hh);
     K.day=[c];K.ngt=null;K.am=null;return ckHl(sprNight(K,0.36),K.M);
   }
-  /* 操作盤（アクセル・ブレーキの枠）の上端。全面ビューでは、ここへ手首が来る高さに車体を置く */
-  function ck4PadTop(){const n=performance.now();if(!ck4PadTop.t||n-ck4PadTop.t>700){ck4PadTop.t=n;let v=0;try{const e=document.getElementById('xpTrack');if(e){const r=e.getBoundingClientRect();if(r.height>20&&r.top>window.innerHeight*0.4)v=r.top;}}catch(e){}ck4PadTop.v=v||(window.innerHeight-224);}return ck4PadTop.v;}
+  /* 手首を置く高さ（画面の上からの px）。全面ビューの縦画面では、操作盤（ステアとアクセル／ブレーキ）の中心線がこの高さに来る。横画面では操作盤の上端 */
+  function ck4PadTop(){const n=performance.now();if(!ck4PadTop.t||n-ck4PadTop.t>700){ck4PadTop.t=n;let v=0;try{const e=document.getElementById('xpTrack');if(e){const r=e.getBoundingClientRect();if(r.height>20&&r.top>window.innerHeight*0.4)v=window.innerHeight>560?r.top+r.height/2:r.top;}}catch(e){}ck4PadTop.v=v||(window.innerHeight-224);}return ck4PadTop.v;}
   const ck4Tab=(T,v)=>{if(v<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(v<=T[i][0]){const a=T[i-1],b=T[i];return a[1]+(b[1]-a[1])*(v-a[0])/(b[0]-a[0]);}const a=T[T.length-2],b=T[T.length-1];return b[1]+(b[1]-a[1])/(b[0]-a[0])*Math.min(v-b[0],(b[0]-a[0])*0.6);};
   function ck4Draw(K,fv){
     const Q=K.M,ku=WB*(fv?1:0.9)/1536,pw=1536*ku,ph=1024*ku;
@@ -3513,17 +3514,10 @@ const scene=(function(){
       ctx.restore();}
     const S=ck4Sprite(K,pw);
     ckLit(S,X(0),Y(0),pw,ph,Q.mx[0]/1536,Q.mx[1]/1024,Q);
-    /* 写真の下：腕とタンクをそのまま下へ延ばし、乗り手の体の陰として暗く落とす */
-    {const yb=Y(1024),c=S.lit||S.day[0];if(yb<H+2){const cw=c.width,k1=cw/1536,bd=Math.round(330*k1),eh=(H-yb)*1.3+24,ehp=Math.max(4,Math.ceil(eh*cw/pw)),th=bd+ehp;
-        if(!S.ex)S.ex=document.createElement('canvas');const e=S.ex;if(e.width!==cw||e.height!==th){e.width=cw;e.height=th;}
-        /* 上は写真の下の帯そのまま、その下は写真のいちばん下を引き延ばした帯。暗がりは写真の中から始めて、継ぎ目を目立たなくする */
-        const g=e.getContext('2d'),bs=Math.max(3,Math.round(44*k1)),fd=Math.min(th,bd+Math.round(300*k1));g.globalCompositeOperation='copy';g.drawImage(c,0,c.height-bd,cw,bd,0,0,cw,bd);
-        {if(!S.ex2){S.ex2=document.createElement('canvas');S.ex2.height=4;}const t2=S.ex2,tw=Math.max(8,Math.round(cw/7));if(t2.width!==tw)t2.width=tw;const q=t2.getContext('2d');q.globalCompositeOperation='copy';q.imageSmoothingQuality='high';q.drawImage(c,0,c.height-1-bs,cw,bs,0,0,tw,4);
-          g.globalCompositeOperation='source-over';g.imageSmoothingQuality='high';g.drawImage(t2,0,1,tw,2,0,bd-1,cw,ehp+1);}
-        const gr=g.createLinearGradient(0,0,0,fd);gr.addColorStop(0,'rgba(4,5,6,0)');gr.addColorStop(0.2,'rgba(4,5,6,0.07)');gr.addColorStop(0.38,'rgba(4,5,6,0.24)');gr.addColorStop(0.524,'rgba(4,5,6,0.5)');gr.addColorStop(0.76,'rgba(4,5,6,0.84)');gr.addColorStop(1,'rgba(4,5,6,0.96)');g.globalCompositeOperation='source-atop';g.fillStyle=gr;g.fillRect(0,0,cw,th);
-        /* 腕とタンクのあいだのすき間は、下へ行くほど体（腿）の陰で閉じる */
-        const g2=g.createLinearGradient(0,bd,0,fd);g2.addColorStop(0,'rgba(4,5,6,0)');g2.addColorStop(0.5,'rgba(4,5,6,0.7)');g2.addColorStop(0.9,'rgba(4,5,6,1)');g.globalCompositeOperation='destination-over';g.fillStyle=g2;g.fillRect(0,bd,cw,ehp);
-        ctx.drawImage(e,X(0),Y(1024-330),pw,th*pw/cw);}}
+    /* 写真の下の端：引き延ばしはせず、写真を路面へ溶かして終わらせる。全体は画面の下へ向かって暗く落とす（車体の陰） */
+    {const yb=Y(1024);if(yb<H+2){const y0=Y(1024-300),g3=ctx===ctxB&&G3,sm=(g,a,A)=>{for(let i=0;i<=8;i++){const t=i/8;g.addColorStop(t,a+(A*t*t*(3-2*t)).toFixed(3)+')');}};
+        if(g3){const y1=Y(1024-170),e=ctx.createLinearGradient(0,y1,0,yb);sm(e,'rgba(0,0,0,',1);ctx.globalCompositeOperation='destination-out';ctx.fillStyle=e;ctx.fillRect(0,y1,W,H-y1+2);ctx.globalCompositeOperation='source-over';}
+        const yv=g3?yb+(H-yb)*0.45:yb,gr=ctx.createLinearGradient(0,y0,0,yv);sm(gr,'rgba(4,5,6,',g3?0.9:1);ctx.fillStyle=gr;ctx.fillRect(0,y0,W,H-y0+2);}}
     const lamp=(p,on,rgbc)=>{if(!on||!p)return;const x=X(p[0]),y=Y(p[1]),r=Math.max(1,Q.lrad*ku);const hg=ctx.createRadialGradient(x,y,r*0.5,x,y,r*2.2);hg.addColorStop(0,'rgba('+rgbc+',0.4)');hg.addColorStop(1,'rgba('+rgbc+',0)');ctx.fillStyle=hg;ctx.beginPath();ctx.arc(x,y,r*2.2,0,6.283);ctx.fill();ctx.fillStyle='rgb('+rgbc+')';ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill();};
     const sheen=(x0,y0,dw,dh)=>{const gs=ctx.createLinearGradient(x0,y0,x0+dw*0.7,y0+dh);gs.addColorStop(0.15,'rgba(190,210,245,0)');gs.addColorStop(0.42,'rgba(190,210,245,'+(0.012+0.07*A).toFixed(3)+')');gs.addColorStop(0.5,'rgba(190,210,245,'+(0.006+0.02*A).toFixed(3)+')');gs.addColorStop(0.8,'rgba(190,210,245,0)');ctx.fillStyle=gs;ctx.fillRect(x0,y0,dw,dh);};
     /* 文字盤の照明：暗いときは、写真の文字盤（数字と目盛り）をもとの明るさで重ねる */
