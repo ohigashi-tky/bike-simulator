@@ -5581,10 +5581,10 @@ const scene=(function(){
         for(let j=0;j<R.length;j++){const a=R[j],b=R[(j+1)%R.length];if(fl)this.tri(c,b,a,n,n,n,sm);else this.tri(c,a,b,n,n,n,sm);}return this;};
       /* 折れ線に沿って管を通す。rad：半径（数、または点ごとの並び。要素は数か [横,縦]）。o.up：輪の「横」の向きの目安（既定は車体の左右方向）。o.k：道すじと半径をなめらかに補間して k 倍に増やす。
          輪の向きは前の輪から順に引き継ぐ（ねじれない）。o.sm(t,j,n)：t＝道のりの割合 0〜1 */
-      pp.tube=function(path,rad,n,o){o=o||{};let P=path.map((p,i)=>{const r=typeof rad==='number'?rad:rad[i],rx=typeof r==='number'?r:r[0],ry=typeof r==='number'?r:r[1];return [p[0],p[1],p[2],rx,ry];});
+      pp.tube=function(path,rad,n,o){o=o||{};let P=path.map((p,i)=>{const r=typeof rad==='number'?rad:rad[i],rx=typeof r==='number'?r:r[0],ry=typeof r==='number'?r:r[1],ry2=typeof r==='number'||r[2]===undefined?ry:r[2];return [p[0],p[1],p[2],rx,ry,ry2];});
         if(o.k&&o.k>1&&P.length>2)P=rsm(P,Math.max(1,Math.round(o.k*(q<1?0.5:1))));const np=P.length,G=[],e=o.e||1;let n1=null;
         for(let i=0;i<np;i++){const t=nrm(sub(P[Math.min(np-1,i+1)],P[Math.max(0,i-1)]));let b=n1||o.up||[1,0,0];b=sub(b,mul(t,dot(b,t)));if(Math.hypot(b[0],b[1],b[2])<1e-4)b=sub([0,1,0],mul(t,t[1]));n1=nrm(b);const n2=crs(t,n1),R=[];
-          for(let j=0;j<n;j++){const a=2*PI*j/n,c=pw(Math.cos(a),e),s=pw(Math.sin(a),e);R.push(add(P[i],add(mul(n1,P[i][3]*c),mul(n2,P[i][4]*s))));}G.push(R);}
+          for(let j=0;j<n;j++){const a=2*PI*j/n,c=pw(Math.cos(a),e),s=pw(Math.sin(a),e);R.push(add(P[i],add(mul(n1,P[i][3]*c),mul(n2,(s>=0?P[i][4]:P[i][5])*s))));}G.push(R);}
         const sm=o.sm;return this.grid(G,true,Object.assign({},o,{sm:sm?(i,j,nj)=>sm((i+0.5)/(np-1),j,nj):null}));};
       /* 回転体：左右方向（x）を軸に回す。prof＝[[x,半径],…]。中心は (cy,cu) */
       pp.lathe=function(prof,cy,cu,n,o){const G=[];for(const p of prof){const R=[];for(let j=0;j<n;j++){const a=2*PI*j/n;R.push(V(p[0],cy+p[1]*Math.cos(a),cu+p[1]*Math.sin(a)));}G.push(R);}return this.grid(G,true,o);};
@@ -5730,9 +5730,10 @@ const scene=(function(){
           B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.5,0.62,0.04,0.42,0.3),keys:s=>{const b=mix(-46,-22,sst(0.8,1.42,s[0]));return [-90,b,b+7,24,46,72,90];},subs:[3,1,3,2,2,2],cr:[1,5],capA:[C.dark,MATTE],capB:[C.dark,MATTE],
             col:(b,s)=>b===0?[C.p2,PAINT]:b===1?[C.p3,PAINT]:b===5?[C.dark,MATTE]:b===3&&s[0]>1.2&&s[0]<1.34?[C.dark,MATTE]:null});}
         /* 上のカウル（ノーズ）。前面に細いライト（つり上がった帯）と、先端の吸気口。ライトの帯は後ろへ差し色の線として続く */
-        {const ST=rsm([[1.34,0.68,0.93,0.2],[1.44,0.668,0.962,0.242],[1.56,0.665,0.968,0.256],[1.68,0.675,0.948,0.24],[1.78,0.7,0.912,0.2],[1.86,0.725,0.872,0.146],[1.915,0.752,0.842,0.092],[1.937,0.772,0.826,0.058]],KS);
-          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.62,0.7),keys:s=>{const f=sst(1.7,1.93,s[0]);return [-90,-60,mix(-14,-38,f),mix(-4,-20,f),60,90];},subs:[2,2,1,4,2],cr:[3],capA:[C.dark,MATTE],capB:[C.dark,[0.7,0.1,0,0.1]],
-            col:(b,s)=>b===2&&s[0]>1.74?[C.screen,GLASS]:b===0?[C.p2,PAINT]:b===1&&s[0]>1.84?[C.p2,PAINT]:b===4&&s[0]<1.74?[C.dark,MATTE]:null});}
+        {const ST=rsm([[1.34,0.66,0.935,0.205],[1.46,0.64,0.965,0.245],[1.58,0.635,0.965,0.255],[1.7,0.65,0.94,0.24],[1.79,0.668,0.915,0.22],[1.86,0.692,0.89,0.192],[1.9,0.714,0.872,0.158],[1.924,0.735,0.858,0.118],[1.937,0.752,0.846,0.078]],KS);
+          /* 角の立った断面。前の両わきに、つり上がった細いライトの窓（黒い枠の中にレンズ）。先端は吸気口。あごは第 2 色 */
+          B.mat(C.p1,PAINT).loft(ST,{pt:(s,a)=>rpt(s,a,0.5,0.56),keys:s=>{const f=sst(1.66,1.9,s[0]);return [-90,-58,mix(-16,-36,f),mix(-9,-5,f),58,90];},subs:[2,2,2,4,2],cr:[2,3],capA:[C.dark,MATTE],capB:[C.dark,[0.7,0.1,0,0.1]],
+            col:(b,s)=>b===2&&s[0]>1.75?[C.screen,GLASS]:b===2&&s[0]>1.68?[C.dark,MATTE]:b===0?[C.p2,PAINT]:b===1&&s[0]>1.8?[C.p2,PAINT]:b===4&&s[0]<1.74?[C.dark,MATTE]:null});}
         /* スクリーン（スモーク）：ノーズの上面から立ち上がる曲面 */
         {const G=[],nt=[5,6,8,9][q],nsx=[8,10,12,14][q];for(let i=0;i<=nt;i++){const t=i/nt,R=[];for(let j=0;j<=nsx;j++){const s=-1+2*j/nsx,sc=Math.sin(s*PI/2),k=1-Math.cos(s*PI/2),w=0.205-0.1*t;
               R.push(V(sc*w,0.872+0.262*t-(0.04+0.05*(1-t))*k+0.014*Math.sin(PI*t),1.868-0.262*t+0.034*Math.sin(PI*t)-(0.27-0.1*t)*k));}G.push(R);}
@@ -5807,52 +5808,87 @@ const scene=(function(){
       function rider(pose){const Rp=new Part(),t=pose;
         const hip=SS?[0.8-0.035*t,0.925-0.005*t]:[0.83-0.03*t,0.895],ang=(SS?42-22*t:66-28*t)*DG,hun=SS?0.045+0.02*t:0.03+0.03*t,d=[Math.cos(ang),Math.sin(ang)],nb=[-Math.sin(ang),Math.cos(ang)],
           sp=(Lk,c)=>[hip[0]+d[0]*Lk+nb[0]*c,hip[1]+d[1]*Lk+nb[1]*c],S2=(p,x)=>V(x||0,p[1],p[0]);
-        /* 胴：尻 → 腰 → 胸 → 肩 → 首。色は道のりで分ける：腰から下はパンツ、ベルト、上着（わきは切り替え）、えり */
-        const SPN=[[-0.1,0.04,0.165,0.1],[-0.03,0.03,0.186,0.126],[0.1,0.012+hun*0.3,0.164,0.112],[0.23,hun*0.8,0.172,0.12],[0.36,hun,0.196,0.13],[0.46,hun*0.95,0.205,0.116],[0.525,hun*0.75,0.16,0.1],[0.57,hun*0.5,0.095,0.086],[0.635,0.006,0.072,0.072]];
-        Rp.mat(C.sA,LEATHER).tube(SPN.map(s=>S2(sp(s[0],s[1]))),SPN.map(s=>[s[2],s[3]]),n2,{e:0.82,capA:true,capB:true,k:3,
-          sm:(tt,j,n)=>{const c=cs(j,n);if(tt>0.84)return [C.dark,CLOTH];if(tt<0.14)return [C.pants,LEATHER];if(tt<0.19)return [C.dark,LEATHER];if(Math.abs(c[0])>0.86&&tt<0.6&&c[1]<0.5)return [C.sB,LEATHER];if(SS&&c[1]<-0.55&&tt>0.24&&tt<0.5)return tt>0.44?[C.sC,LEATHER]:[C.sB,LEATHER];if(tt>0.66&&tt<0.74&&c[1]>0.2&&Math.abs(c[0])>0.35)return [C.sC,LEATHER];return null;}});
-        /* 背中のこぶ（レーシングスーツ）または背負いかばん */
-        if(SS){const G=[];for(const s of [[0.33,0.004,0.004],[0.36,0.03,0.045],[0.43,0.055,0.062],[0.5,0.055,0.058],[0.555,0.03,0.04],[0.585,0.004,0.004]]){const c=sp(s[0],hun+0.075+s[1]*0.4),R=[];for(let j=0;j<10;j++){const a=2*PI*j/10;R.push(V(s[2]*1.2*Math.cos(a),c[1]+nb[1]*s[1]*0.9*Math.sin(a),c[0]+nb[0]*s[1]*0.9*Math.sin(a)));}G.push(R);}
-          Rp.mat(C.sA,LEATHER).grid(G,true,{sm:(i,j,n)=>Math.abs(cs(j,n)[0])<0.45&&cs(j,n)[1]>0?[C.sC,LEATHER]:null});}
+        /* 当て物（肩・ひじ・ひざの硬い殻）：c を底の中心、ax を盛り上がる向きにした、平たいドーム */
+        const dome=(c,ax,r,h,up,sm)=>{if(q<1)return;const a=nrm(ax);Rp.tube([add(c,mul(a,-h*0.25)),c,add(c,mul(a,h*0.45)),add(c,mul(a,h*0.85)),add(c,mul(a,h))],[typeof r==='number'?r:[r[0],r[1]],typeof r==='number'?r:[r[0],r[1]],typeof r==='number'?r*0.86:[r[0]*0.86,r[1]*0.86],typeof r==='number'?r*0.5:[r[0]*0.5,r[1]*0.5],0.004],8,{capA:true,capB:true,up:up,e:0.85,sm:sm});};
+        /* 胴（体の寸法は身長 175cm の人から）：尻 → 骨盤 → 腰 → 肋骨 → 胸 → わき → 肩 → 僧帽筋 → 首。輪切りは [背骨に沿った位置, 背中側へのずれ, 半幅, 腹側の厚み, 背中側の厚み]。
+           色：腰から下はパンツ、腰のベルト、わきの切り替え、腰の後ろの蛇腹（伸縮する所）、背中上部の横帯、胸のファスナー、えり */
+        const SPN=[[-0.105,0.035,0.150,0.075,0.085],[-0.03,0.03,0.182,0.105,0.12],[0.07,0.016+hun*0.2,0.168,0.105,0.108],[0.16,0.008+hun*0.5,0.150,0.1,0.1],[0.27,hun*0.85,0.164,0.108,0.112],[0.37,hun,0.186,0.112,0.122],
+          [0.45,hun*0.97,0.198,0.102,0.118],[0.505,hun*0.85,0.19,0.088,0.105],[0.545,hun*0.68,0.13,0.078,0.09],[0.585,hun*0.45,0.078,0.07,0.074],[0.645,0.006,0.066,0.064,0.066]],NSP=SPN.length-1;
+        Rp.mat(C.sA,LEATHER).tube(SPN.map(s=>S2(sp(s[0],s[1]))),SPN.map(s=>[s[2],s[3],s[4]]),n2,{e:0.78,capA:true,capB:true,k:3,
+          sm:(tt,j,n)=>{const c=cs(j,n),st=tt*NSP;
+            if(st>9.15)return [C.dark,CLOTH];                                              /* えり */
+            if(st<1.9)return [C.pants,LEATHER];if(st<2.15)return [C.dark,LEATHER];          /* パンツ・ベルト */
+            if(c[1]<-0.45&&st>2.15&&st<3.6)return (Math.floor(st*5.2)&1)?[C.dark,[0.8,0,0,0.1]]:[C.sB,LEATHER];   /* 腰の後ろの蛇腹 */
+            if(c[1]>0.93&&st>2.2)return [C.dark,[0.5,0.3,0,0.1]];                           /* 胸のファスナー */
+            if(Math.abs(c[0])>0.84&&st<6.3)return [C.sB,LEATHER];                           /* わき */
+            if(c[1]<-0.25&&st>5.55&&st<6.45)return [C.sC,LEATHER];                          /* 背中上部の横帯 */
+            if(c[1]>0.3&&st>5.3&&st<6.3&&Math.abs(c[0])>0.25)return [C.sC,LEATHER];         /* 胸の左右の帯 */
+            return null;}});
+        /* 背中のこぶ（空気を整えるこぶ）：首の付け根で高く、背中の中ほどへ向かって細く低くなるしずく形。または背負いかばん */
+        if(SS){const HM=rsm([[0.26,0.002,0.004],[0.31,0.022,0.03],[0.39,0.05,0.052],[0.47,0.07,0.07],[0.54,0.082,0.075],[0.585,0.07,0.064],[0.612,0.04,0.045],[0.628,0.004,0.004]],2),G=[];
+          for(const s of HM){const hu=hun*(s[0]<0.37?0.85+0.15*(s[0]-0.27)/0.1:s[0]<0.45?1:s[0]<0.545?1-0.3*(s[0]-0.45)/0.095:0.6),c=sp(s[0],hu+0.085),R=[];
+            for(let j=0;j<12;j++){const a=2*PI*j/12,sn=Math.sin(a),hh=sn>0?s[1]:0.02;R.push(V(s[2]*pw(Math.cos(a),0.8),c[1]+nb[1]*hh*pw(sn,0.8),c[0]+nb[0]*hh*pw(sn,0.8)));}G.push(R);}
+          Rp.mat(C.sA,LEATHER).grid(G,true,{sm:(i,j,n)=>{const c=cs(j,n);return c[1]>0.2&&Math.abs(c[0])<0.3?[C.sC,[0.5,0.05,0.5,0.2]]:[C.sB,[0.55,0.05,0.4,0.25]];}});}
         else{const c0=sp(0.13,hun+0.1),c1=sp(0.46,hun+0.095),G2=[];for(const k of [0,0.1,0.5,0.9,1]){const c=[c0[0]+(c1[0]-c0[0])*k,c0[1]+(c1[1]-c0[1])*k],sc=k===0||k===1?0.6:1,R=[];for(let j=0;j<12;j++){const a=2*PI*j/12;R.push(V(0.135*sc*pw(Math.cos(a),0.6),c[1]+nb[1]*0.072*sc*pw(Math.sin(a),0.6),c[0]+nb[0]*0.072*sc*pw(Math.sin(a),0.6)));}G2.push(R);}
           Rp.mat(C.bag,CLOTH).grid(G2,true,{capA:true,capB:true});}
         const r0=Rp.cnt();
-        /* 腕：肩 → ひじ → 手首（2 本の骨の長さを保って、ひじの位置を決める）。肩にパッド、ひじに当て、前腕の外に線 */
+        /* 腕：肩 → ひじ → 手首（2 本の骨の長さを保って、ひじの位置を決める）。三角筋のふくらみ、力こぶ、ひじ、前腕（ひじ寄りが太い）、手首 */
         const ik=(A,Bp,la,lb,pole)=>{const dv=sub(Bp,A),dist=Math.min(Math.hypot(dv[0],dv[1],dv[2]),la+lb-0.004),dn=nrm(dv),al=(la*la-lb*lb+dist*dist)/(2*dist),h=Math.sqrt(Math.max(0,la*la-al*al)),pl=nrm(sub(pole,mul(dn,dot(pole,dn))));return add(A,add(mul(dn,al),mul(pl,h)));};
-        const g=D.grip,sh=sp(0.455,hun*0.75),SH=V(0.188,sh[1],sh[0]),WR=V(g[0]-0.012,g[1]+0.032,g[2]-0.06),EL=ik(SH,WR,0.285,0.25,SS?[0.2+0.25*t,-1,0.25+0.5*t]:[0.22+0.2*t,-1,0.2+0.3*t]),S0=add(SH,mul(nrm(sub(SH,EL)),0.03));
-        Rp.mat(C.sA,LEATHER).tube([S0,lerp(SH,EL,0.12),lerp(SH,EL,0.55),EL,lerp(EL,WR,0.45),lerp(EL,WR,0.9)],[0.06,0.076,0.062,0.062,0.05,0.04],NS,{capA:true,k:3,
-          sm:(tt,j,n)=>{const c=cs(j,n);if(tt<0.34&&c[0]>0.2)return [C.sB,LEATHER];if(tt>0.34&&tt<0.39&&c[0]>0.2)return [C.sC,LEATHER];if(tt>0.5&&tt<0.66&&c[0]>0.1)return [C.puck,ARM];return null;}});
-        /* グローブ：袖口 → 手の甲 → にぎり */
-        {const G0=V(g[0],g[1],g[2]),dirW=nrm(sub(G0,WR));Rp.mat(C.glove,[0.55,0.05,0.2,0.3]).tube([lerp(EL,WR,0.72),lerp(EL,WR,0.95),add(WR,mul(dirW,0.03)),add(G0,[0,0.014,0]),add(G0,[0,-0.006,-0.034])],[[0.052,0.049],[0.047,0.041],[0.05,0.032],[0.054,0.037],[0.043,0.032]],NS,{capB:true,k:2,sm:(tt,j,n)=>{const c=cs(j,n);return tt>0.42&&tt<0.72&&c[1]>0.2?[C.puck,ARM]:null;}});}
-        /* 手の甲のガード（硬い当て） */
-        {const G0=V(g[0],g[1],g[2]);Rp.mat(C.puck,ARM).tube([add(G0,[-0.022,0.04,0.018]),add(G0,[0.022,0.042,0.018])],[[0.014,0.024],[0.014,0.024]],6,{capA:true,capB:true,e:0.7,up:[0,1,0]});}
-        /* 脚：股関節 → ひざ → 足首。ひざに当て、すねから下はブーツ */
-        const pg=D.peg,HP=V(0.105,hip[1]-0.02,hip[0]),AN=V(SS?0.238:0.252,pg[1]+0.105,pg[0]-0.07),KN=ik(HP,AN,0.44,0.44,SS?[0.36,0.3,-1]:[0.42,0.45,-1]);
-        Rp.mat(C.pants,LEATHER).tube([HP,lerp(HP,KN,0.45),lerp(HP,KN,0.86),lerp(KN,lerp(lerp(HP,KN,0.86),lerp(KN,AN,0.14),0.5),0.5),lerp(KN,AN,0.14),lerp(KN,AN,0.42),lerp(KN,AN,0.75),AN],[[0.104,0.11],[0.096,0.1],[0.084,0.086],[0.086,0.088],[0.08,0.082],[0.072,0.075],[0.064,0.066],[0.058,0.062]],NS,{capA:true,k:3,
-          sm:(tt,j,n)=>{const c=cs(j,n);if(tt>0.7)return SS&&tt>0.76&&tt<0.9&&c[1]<-0.7?[C.puck,ARM]:[C.boot,[0.45,0.05,0.4,0.25]];if(tt>0.4&&tt<0.54&&c[1]<0.2)return [C.puck,ARM];if(tt<0.36&&c[0]>0.8&&SS)return [C.sB,LEATHER];return null;}});
-        /* ブーツ：かかと → 土踏まず → つま先 */
-        {const hl=V(AN[0],pg[1]+0.008,pg[0]-0.13),md=V(AN[0]+0.004,pg[1]+0.028,pg[0]),toe=V(AN[0]+0.014,pg[1]-0.012,pg[0]+0.15);
-          Rp.mat(C.boot,[0.45,0.05,0.4,0.25]).tube([hl,lerp(hl,md,0.5),md,lerp(md,toe,0.6),toe],[[0.044,0.052],[0.05,0.066],[0.054,0.052],[0.052,0.04],[0.04,0.026]],NS,{capA:true,capB:true,k:2,sm:(tt,j,n)=>{const c=cs(j,n);return c[1]<-0.55?[C.dark,RUB]:SS&&tt<0.22&&c[0]>-0.3?[C.puck,ARM]:SS&&tt>0.68&&c[0]>0.2?[C.sC,ARM]:null;}});}
+        const g=D.grip,sh=sp(0.462,hun*0.8),SH=V(0.176,sh[1],sh[0]),WR=V(g[0]-0.008,g[1]+0.036,g[2]-0.07),EL=ik(SH,WR,0.29,0.255,SS?[0.3+0.25*t,-1,0.2+0.5*t]:[0.3+0.2*t,-1,0.15+0.3*t]),S0=add(SH,mul(nrm(sub(SH,EL)),0.02));
+        Rp.mat(C.sA,LEATHER).tube([S0,lerp(SH,EL,0.1),lerp(SH,EL,0.34),lerp(SH,EL,0.68),EL,lerp(EL,WR,0.2),lerp(EL,WR,0.55),lerp(EL,WR,0.88)],[0.052,0.071,0.066,0.056,0.052,0.053,0.045,0.037],NS,{capA:true,k:3,
+          sm:(tt,j,n)=>{const c=cs(j,n),st=tt*7;if(st<2.5&&c[0]>0.15)return [C.sB,LEATHER];if(st>2.5&&st<3&&c[0]>-0.2)return [C.sC,LEATHER];if(st>3.5&&st<4.7&&c[0]<-0.2)return (Math.floor(st*6)&1)?[C.dark,[0.8,0,0,0.1]]:null;if(st>4.9&&st<6.2&&c[0]>0.8)return [C.sC,LEATHER];return null;}});
+        /* 肩の当て（外側の上）とひじの当て（外側） */
+        Rp.mat(C.puck,ARM);dome(add(lerp(SH,EL,0.08),[0.034,0.028,0]),[0.75,0.62,0],[0.044,0.056],0.018,[0,0,1]);
+        {const ax=nrm(sub(EL,lerp(SH,WR,0.5)));dome(add(EL,mul(ax,0.036)),ax,[0.034,0.044],0.014,nrm(sub(WR,EL)));}
+        /* グローブ：長い袖口（ガントレット）→ 手の甲 → 指の付け根。指 4 本はグリップを巻き、親指は下から回る。甲に硬い当て、袖口の外に小さな当て */
+        {const G0=V(g[0],g[1],g[2]),GL=[0.55,0.05,0.2,0.3],kn=add(G0,[0,0.034,-0.024]),fw=nrm(sub(kn,WR));
+          Rp.mat(C.glove,GL).tube([lerp(EL,WR,0.6),lerp(EL,WR,0.8),lerp(EL,WR,0.97)],[0.056,0.054,0.045],NS,{capA:true,sm:(tt,j,n)=>tt<0.12?[C.sC,[0.5,0.1,0.3,0.3]]:null});
+          Rp.tube([add(WR,mul(fw,-0.025)),add(WR,mul(fw,0.012)),lerp(WR,kn,0.55),kn,add(kn,[0,-0.004,-0.012])],[[0.036,0.03],[0.042,0.026],[0.05,0.024],[0.05,0.023],[0.046,0.018]],NS,{capA:true,capB:true,k:2,up:[1,0,0],e:0.7});
+          Rp.mat(C.puck,ARM).tube([add(kn,[-0.036,0.018,0.004]),add(kn,[0.036,0.019,0.004])],[[0.013,0.02],[0.013,0.02]],6,{capA:true,capB:true,e:0.7,up:[0,1,0]});
+          dome(add(lerp(WR,kn,0.3),[0.006,0.022,0]),[0.1,1,0],[0.02,0.026],0.01,[1,0,0]);
+          if(q<1)Rp.mat(C.glove,GL).tube([add(kn,[0,-0.004,-0.012]),add(G0,[0,0.004,-0.036]),add(G0,[0,-0.024,-0.014])],[[0.046,0.016],[0.046,0.016],[0.044,0.014]],6,{capB:true,up:[1,0,0]});
+          Rp.mat(C.glove,GL);if(q>0)for(let f=0;f<4;f++){const x=(f-1.5)*0.0225,r=[0.0112,0.0118,0.0115,0.0098][f],b=add(kn,[x,-0.002,-0.01]);
+            Rp.tube([b,add(G0,[x,0.026,-0.03-0.004*(f===3?1:0)]),add(G0,[x,0.002,-0.037]),add(G0,[x,-0.022,-0.024]),add(G0,[x,-0.027,-0.004])],r,5,{capB:true,k:2});}
+          if(q>0)Rp.tube([add(WR,[-0.036,-0.006,-0.03]),add(G0,[-0.05,-0.008,0.012]),add(G0,[-0.046,-0.024,-0.008]),add(G0,[-0.03,-0.03,-0.024])],[0.0165,0.0145,0.013,0.011],5,{capA:true,capB:true,k:2});}
+        /* 脚：股関節 → ひざ → 足首。太もも（付け根が太い）、ひざ、すね。ひざの外側の前にスライダー、ひざの裏とひざ上に蛇腹。すねの中ほどから下はブーツ（段が付く） */
+        const pg=D.peg,HP=V(0.105,hip[1]-0.02,hip[0]),AN=V(SS?0.232:0.246,pg[1]+0.125,pg[0]-0.085),KN=ik(HP,AN,0.44,0.43,SS?[0.36,0.3,-1]:[0.42,0.45,-1]);
+        Rp.mat(C.pants,LEATHER).tube([HP,lerp(HP,KN,0.3),lerp(HP,KN,0.62),lerp(HP,KN,0.88),lerp(KN,lerp(lerp(HP,KN,0.88),lerp(KN,AN,0.12),0.5),0.55),lerp(KN,AN,0.12),lerp(KN,AN,0.3),lerp(KN,AN,0.44),lerp(KN,AN,0.47),lerp(KN,AN,0.75),AN],
+          [[0.098,0.104],[0.093,0.098],[0.083,0.087],[0.072,0.076],[0.071,0.074],[0.066,0.07],[0.062,0.068],[0.058,0.064],[0.064,0.07],[0.06,0.066],[0.052,0.06]],NS,{capA:true,k:3,
+          sm:(tt,j,n)=>{const c=cs(j,n),st=tt*10;if(st>7.6)return c[1]<-0.5&&st<9.4?[C.puck,ARM]:st<7.7?[C.sC,[0.5,0.05,0.3,0.3]]:[C.boot,[0.45,0.05,0.4,0.25]];
+            if(st>2.75&&st<3.6&&c[1]>-0.2)return (Math.floor(st*7)&1)?[C.dark,[0.8,0,0,0.1]]:null;if(st>3.6&&st<5.3&&c[1]<0.1)return [C.dark,LEATHER];if(st<2.7&&c[0]>0.72)return [C.sB,LEATHER];if(st>5.5&&st<7.3&&c[0]>0.86)return [C.sC,LEATHER];return null;}});
+        /* ひざのスライダー（外側の前に付く円い当て） */
+        {const ax=nrm(add(nrm(sub(KN,lerp(HP,AN,0.5))),[0.75,0,0]));Rp.mat(C.puck,[0.6,0,0.1,0.4]);dome(add(KN,mul(ax,0.058)),ax,[0.036,0.05],0.012,nrm(sub(AN,KN)));}
+        /* ブーツ：かかとの殻 → 土踏まず → 指の付け根（ステップに乗る）→ つま先。底は黒いゴム、つま先の外にスライダー */
+        {const hl=V(AN[0]-0.004,pg[1]+0.05,pg[0]-0.125),md=V(AN[0]+0.002,pg[1]+0.036,pg[0]-0.02),toe=V(AN[0]+0.012,pg[1]-0.004,pg[0]+0.145),BT2=[0.45,0.05,0.4,0.25];
+          Rp.mat(C.boot,BT2).tube([add(hl,[0,0.012,-0.022]),hl,lerp(hl,md,0.5),md,lerp(md,toe,0.55),lerp(md,toe,0.88),toe],[[0.03,0.04],[0.043,0.058],[0.047,0.062],[0.05,0.05],[0.05,0.04],[0.044,0.03],[0.03,0.02]],NS,{capA:true,capB:true,k:2,
+            sm:(tt,j,n)=>{const c=cs(j,n);return c[1]<-0.62?[C.dark,RUB]:tt<0.3&&c[1]<0.3?[C.puck,ARM]:tt>0.62&&c[0]>0.35&&c[1]<0.5?[C.sC,ARM]:null;}});
+          /* 足首の外の当てと、すねの当て */
+          Rp.mat(C.puck,ARM);dome(add(AN,[0.05,-0.01,0]),[1,0,0],[0.03,0.036],0.014,[0,1,0]);}
         Rp.mirror(r0);
         Rp.neck=sp(0.578,hun*0.3-0.004*t);return Rp;}
       const R0=rider(0),R1=rider(1);
       /* ================= ヘルメット（首の付け根を原点に作る。首を振るため別の部品） =================
          緯度の線をシールドの上下の縁に沿わせる（縁がなめらかになる）。帯：あご・シールド・額から上 */
       const H=new Part();
-      {const nlo=[16,20,24,28][q],c0=[0,0.138,0.025],G=[],sb=[[2,3,3,4][q],[2,2,3,3][q],[2,2,2,3][q],[3,4,5,6][q]],bq=[];for(let b=0;b<4;b++)for(let k=0;k<sb[b];k++)bq.push(b);
-        for(let j=0;j<nlo;j++){const la=2*PI*j/nlo,sx=Math.sin(la),cf=Math.cos(la),fr=sst(-0.25,0.35,cf),ks=[-72,-34,mix(0,-10,fr),mix(4,25,fr),90],A=[];
+      {const nlo=[18,22,28,32][q],c0=[0,0.14,0.02],G=[],sb=[[2,3,3,4][q],[2,3,3,4][q],[2,2,3,3][q],[3,4,6,7][q]],bq=[];for(let b=0;b<4;b++)for(let k=0;k<sb[b];k++)bq.push(b);
+        /* 帽体の形（実物のフルフェイスの寸法：幅 25cm・前後 31cm・高さ 26cm）：卵形。あごは前へ張り出し、後ろは少し長く、後頭部の上に空力の段。シールドの窓は帽体より少し引っ込む。
+           シールドの窓は正面で上下に広く、こめかみへ向かって細くなり、軸（耳の前）で閉じる */
+        for(let j=0;j<nlo;j++){const la=2*PI*j/nlo,sx=Math.sin(la),cf=Math.cos(la),fr=sst(0.1,0.62,cf),ks=[-74,-36,mix(-1,-9,fr),mix(2,25,fr),90],A=[];
           for(let b=0;b<4;b++)for(let k=0;k<sb[b];k++)A.push(mix(ks[b],ks[b+1],k/sb[b]));A.push(90);
-          const R=A.map(pd=>{const ph=pd*DG,dx=Math.cos(ph)*sx,dy=Math.sin(ph),df=Math.cos(ph)*cf;let r=1/Math.sqrt(dx*dx/(0.124*0.124)+dy*dy/(0.136*0.136)+df*df/(0.156*0.156));
-            if(dy<0.1&&df>0)r*=1+0.14*Math.min(1,(0.1-dy)*1.6)*df*df;                       /* あご */
-            if(df<-0.5&&dy>0.25&&dy<0.8)r*=1+0.08*Math.sin(PI*(dy-0.25)/0.55)*(-df-0.5)*2;   /* 後ろのスポイラー */
-            if(df<0&&dy>-0.3&&dy<0.7)r*=1+0.07*df*df*(1-Math.abs(dy-0.2)/0.5);                 /* 後ろを少し伸ばす */
-            let p=[dx*r,dy*r,df*r];if(p[1]<-0.112)p=mul(p,-0.112/p[1]);return V(c0[0]+p[0],c0[1]+p[1],c0[2]+p[2]);});G.push(R);}
-        /* G は [経度][緯度]。面を張る向きを [緯度][経度] にする（経度の向きを輪に閉じる） */
+          const R=A.map(pd=>{const ph=pd*DG,dx=Math.cos(ph)*sx,dy=Math.sin(ph),df=Math.cos(ph)*cf,rx=0.1255,ry=dy>0?0.137:0.134,rz=df>0?0.156:0.151;let r=1/Math.sqrt(dx*dx/(rx*rx)+dy*dy/(ry*ry)+df*df/(rz*rz));
+            if(df>0&&dy<0.06)r*=1+0.135*sst(0.06,-0.32,dy)*sst(0.15,0.75,df);                                   /* あご */
+            if(df<0){r*=1+0.05*df*df*sst(-0.45,0.1,dy);if(dy>0.12&&dy<0.64)r*=1+0.085*sst(-0.4,-0.85,df)*Math.sin(PI*(dy-0.12)/0.52);}   /* 後ろを少し伸ばす・後頭部の段 */
+            if(cf>0.1&&pd>ks[2]+0.5&&pd<ks[3]-0.5)r*=0.975;                                                    /* シールドの窓 */
+            let p=[dx*r,dy*r,df*r];if(p[1]<-0.116)p=mul(p,-0.116/p[1]);return V(c0[0]+p[0],c0[1]+p[1],c0[2]+p[2]);});G.push(R);}
         const GT=[];for(let i=0;i<G[0].length;i++)GT.push(G.map(R=>R[i]));
         H.mat(C.hA,SHELL).grid(GT,true,{capA:[C.dark,CLOTH],sm:(i,j,n)=>{const b=bq[Math.min(i,bq.length-1)],la=2*PI*(j+0.5)/n,sx=Math.sin(la),cf=Math.cos(la);
-            if(b===2)return cf>0.02?[C.visor,GLASS]:[C.hC,SHELL];if(b===0)return i===0?[C.dark,MATTE]:null;if(b===1)return cf>0.74&&Math.abs(sx)<0.32?[C.dark,MATTE]:null;if(b===3&&Math.abs(sx)<0.26)return [C.hB,SHELL];return null;}});}
-      {const h0=H.cnt();H.mat(C.dark,DMET).lathe([[0.118,0],[0.122,0.015],[0.128,0.013],[0.13,0]],0.15,0.045,8);      /* シールドの軸 */
-        H.mat(C.dark,MATTE).tube([V(0.04,0.262,0.085),V(0.04,0.27,0.045),V(0.04,0.268,0.0)],[[0.014,0.004],[0.016,0.007],[0.012,0.004]],5,{capA:true,capB:true});H.mirror(h0);}      /* 頭頂の吸気口 */
+            if(b===2)return cf>0.1?[C.visor,GLASS]:null;
+            if(b===0)return i===0?[C.dark,MATTE]:cf<-0.15?[C.hC,SHELL]:null;
+            if(b===1)return cf>0.8&&Math.abs(sx)<0.3&&i>sb[0]?[C.dark,MATTE]:cf<-0.15&&i<sb[0]+sb[1]-1?[C.hC,SHELL]:null;
+            if(b===3){if(Math.abs(sx)<0.2)return [C.hB,SHELL];if(i===sb[0]+sb[1]+sb[2]&&cf>0.1)return [C.dark,[0.5,0.1,0.3,0.3]];}return null;}});}
+      {const h0=H.cnt();H.mat(C.dark,DMET).lathe([[0.117,0],[0.121,0.02],[0.128,0.018],[0.131,0]],0.152,0.036,8);      /* シールドの軸のふた */
+        H.mat(C.dark,MATTE).tube([V(0.045,0.266,0.085),V(0.045,0.275,0.045),V(0.045,0.273,0.0)],[[0.015,0.004],[0.017,0.007],[0.013,0.004]],5,{capA:true,capB:true});      /* 頭頂の吸気口 */
+        H.tube([V(0.03,0.085,0.176),V(0.03,0.06,0.182)],[[0.014,0.004],[0.014,0.004]],4,{capA:true,capB:true,up:[1,0,0]});H.mirror(h0);}      /* あごの吸気口 */
       /* ================= 光る面（尾灯・制動灯、ウインカー左右、前照灯）とナンバー ================= */
       const quad=(p,a,b,c,d)=>{const n=nrm(crs(sub(b,a),sub(c,a)));p.tri(a,b,c,n,n,n);p.tri(a,c,d,n,n,n);};
       const TLp=new Part();{const t=D.tail;quad(TLp,V(-t[2],t[1]-t[3],t[0]-0.004),V(t[2],t[1]-t[3],t[0]-0.004),V(t[2],t[1]+t[3],t[0]-0.007),V(-t[2],t[1]+t[3],t[0]-0.007));
