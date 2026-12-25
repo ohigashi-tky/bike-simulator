@@ -1,4 +1,4 @@
 /a/*
   Cache-Control: public, max-age=31536000, immutable
-/title-bg.*
+/title-h26*
   Cache-Control: public, max-age=31536000, immutable
