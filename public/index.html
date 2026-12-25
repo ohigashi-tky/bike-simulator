@@ -7299,7 +7299,7 @@ const scene=(function(){
         P.set(M.tv);N.set(M.tn);for(let j=0;j<nt;j++)bn[j*4+3]=1;for(const v of M.ti)ix.push(v);
         M.b.forEach((b,j)=>{const o=nt+j*4;for(let c=0;c<4;c++){const v=o+c;P[v*3]=Q[c][0];P[v*3+1]=Q[c][1];N[v*3+1]=1;bp.set([b[0],b[1],b[2],b[3]],v*4);bn.set([b[4],b[5],b[6],b[7]],v*4);bc.set([b[8],b[9]],v*2);}ix.push(o,o+1,o+2,o,o+2,o+3);});
         const ge=new T.InstancedBufferGeometry(),at=(n2,a,z)=>ge.setAttribute(n2,new T.BufferAttribute(a,z));at('position',P,3);at('normal',N,3);at('bp',bp,4);at('bn',bn,4);at('bc',bc,2);ge.setIndex(ix);const cap=VEG.nc[i],o={ge:ge,H:M.H,cap:cap,vp:iat(ge,'vp',4,cap),vs:iat(ge,'vs',4,cap),vf:iat(ge,'vf',1,cap),cj:iat(ge,'cj',1,cap),n:0};o.x=fin(ge,mN,0);return o;});
-      VEG.kit={mk:mk,iat:iat,fin:fin,J:J};VEG.far=vegFar(GU);GU.uTron.value=1;VEG.on=1;BN0.tree=1;e0=-9;}catch(e){BN0.tree=String(e&&e.stack||e);console.warn('tree',e);}})();
+      VEG.kit={mk:mk,iat:iat,fin:fin};VEG.far=vegFar(GU);GU.uTron.value=1;VEG.on=1;BN0.tree=1;e0=-9;{/* 近くで使う立体の木（島）。分割版では中身がパックの中にあるので、AP 経由で取り出す */const NM={};for(const k in J.m){const q=J.m[k];if(!q.t||k==='U')continue;NM[k]={n:q.n,nv:q.nv,r:q.r,t:await AP.buf(q.t),v:q.nv?await AP.buf(q.v):new ArrayBuffer(0),i:q.nv?await AP.buf(q.i):new ArrayBuffer(0)};}VEG.NM=NM;}}catch(e){BN0.tree=String(e&&e.stack||e);console.warn('tree',e);}})();
     /* 町の家（town/ で作った絵と形）：家は種類ごとに 1 回で、見える所ぜんぶをまとめて描く。cj＝区画番号+2、tp＝［x, y, 奥, 向き］、tq＝［壁の色替え rgb, 番号］ */
     yield 0;const TOWN={on:0,dirty:1,k0:-1,k1:-1,T:[],cap:220,far:[260,340,440,520]},TFP=[];
     yield 0;(async()=>{try{const e=document.getElementById('ap-town');if(!e||BN0.notown)return;const J=JSON.parse(e.textContent),I={};
@@ -8560,9 +8560,9 @@ const scene=(function(){
         +'else{vec3 n=vec3(normal.x*fx,normal.y,normal.z);vVu=bc;vVk=vec4(1.,vt.w,.3+.7*bn.w,1.);vW0=vec4(.08+.92*sv,0.,0.,0.);vW1=vec4(0.);vVn=normalize(vec3(yc*n.x+ys*n.z,n.y,yc*n.z-ys*n.x));transformed=an+vec3(yc*lo.x+ys*lo.z,lo.y,yc*lo.z-ys*lo.x);}}\n';
       const NTM={},NTR=[];let NTok=0;
       /* 立体の木を 1 種ずつ作る（最初に島へ入ったとき） */
-      function ntMake(){NTok=1;const Q=VEG.kit;if(!Q)return;const m=Q.mk(NTV,NTS,1,'vegT'),o0=m.onBeforeCompile;IGL.tG={value:1.9};m.onBeforeCompile=s=>{o0(s);s.uniforms.uTrG=IGL.tG;};VEG.T=[];
-        const rd=(b,C)=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new C(u.buffer);},CR=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]];
-        for(const k in Q.J.m){if(k==='U')continue;const M=Q.J.m[k],tb=rd(M.t,Int16Array),vb=rd(M.v,Int16Array),ti=rd(M.i,Uint16Array),nv=M.nv,nt=M.n,n=nv+nt*4,q=1/8192;
+      function ntMake(){NTok=1;const Q=VEG.kit;const m=Q.mk(NTV,NTS,1,'vegT'),o0=m.onBeforeCompile;IGL.tG={value:1.9};m.onBeforeCompile=s=>{o0(s);s.uniforms.uTrG=IGL.tG;};VEG.T=[];
+        const CR=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]];
+        for(const k in VEG.NM){const M=VEG.NM[k],tb=new Int16Array(M.t),vb=new Int16Array(M.v),ti=new Uint16Array(M.i),nv=M.nv,nt=M.n,n=nv+nt*4,q=1/8192;
           const P=new Float32Array(n*3),N=new Float32Array(n*3),bp=new Float32Array(n*4),bn=new Float32Array(n*4),b0=new Float32Array(n*4),b1=new Float32Array(n*4),bc=new Float32Array(n*2),ix=new Uint16Array(nt*6+ti.length);
           for(let i=0;i<nv;i++){const o=i*16;for(let c=0;c<3;c++){P[i*3+c]=vb[o+c]*q;N[i*3+c]=vb[o+3+c]*q;}bc[i*2]=vb[o+6]*q*8;bc[i*2+1]=vb[o+7]*q*16;for(let c=0;c<4;c++)b0[i*4+c]=vb[o+8+c]*q;for(let c=0;c<3;c++)b1[i*4+c]=vb[o+12+c]*q;b1[i*4+3]=1;bn[i*4+3]=vb[o+15]*q;}
           /* 葉の房を先に（手前から）、幹と枝はそのあと */
@@ -8570,7 +8570,7 @@ const scene=(function(){
           ix.set(ti,nt*6);
           const ge=new T.InstancedBufferGeometry(),at=(n2,a,z)=>ge.setAttribute(n2,new T.BufferAttribute(a,z));at('position',P,3);at('normal',N,3);at('bp',bp,4);at('bn',bn,4);at('b0',b0,4);at('b1',b1,4);at('bc',bc,2);ge.setIndex(new T.BufferAttribute(ix,1));
           const cap=nv?36:64,o={ge:ge,cap:cap,nt:nt,n:0,r:M.r,vp:Q.iat(ge,'vp',4,cap),vs:Q.iat(ge,'vs',4,cap),vt:Q.iat(ge,'vt',4,cap)};o.x=Q.fin(ge,m,0);o.x.matrixAutoUpdate=false;NTM[k]=o;VEG.T.push(o);}BN0.VT=VEG.T;}
-      IGL.upd=()=>{if(!VEG.on)return;if(!NTok&&VEG.kit)ntMake();VEG.V.value=1;const F=VEG.F,a=F.vp.array,b=F.vq.array,cj=F.cj.array,c=Math.cos(IR.h),s=Math.sin(IR.h),x0=IR.x,y0=IR.y,z0=IR.z,FD=[340,480,640,760][QL],NR=VEG.T&&BN0.nt!==0?[26,34,44,56][QL]:0;let n=0,ns=0,nn=0;if(sun)VEG.LD.value.copy(sun.position).sub(sun.target.position).normalize();
+      IGL.upd=()=>{if(!VEG.on)return;if(!NTok&&VEG.NM)ntMake();VEG.V.value=1;const F=VEG.F,a=F.vp.array,b=F.vq.array,cj=F.cj.array,c=Math.cos(IR.h),s=Math.sin(IR.h),x0=IR.x,y0=IR.y,z0=IR.z,FD=[340,480,640,760][QL],NR=VEG.T&&BN0.nt!==0?[26,34,44,56][QL]:0;let n=0,ns=0,nn=0;if(sun)VEG.LD.value.copy(sun.position).sub(sun.target.position).normalize();
         const tH=1/(cam.projectionMatrix.elements[0]||1)*1.12+.06,cH=Math.sqrt(1+tH*tH);
         for(let u=0;u<2;u++){for(const g of IGL.CK.values()){const t=g.userData.tr;if(!t)continue;for(let i=0;i<t.length;i+=12){const dx=t[i]-x0,dy=t[i+1]-y0,f=dx*s+dy*c;if(f<-26||f>FD)continue;const sh=f<150&&t[i+7]>.5?0:1;if(sh!==u)continue;if(t[i+3]<2.4&&f>FD*.55)continue;if(n>=VEG.cap)break;const o=n*4,rx=dx*c-dy*s,ty=t[i+4];let near=0;
             if(f<NR){const d=Math.sqrt(rx*rx+f*f),bg=ty<15.5;if(d<NR&&(bg?NTM[ty]:NTM.s0&&t[i+9]!==0&&t[i+3]>.95)){near=1;const R=t[i+3]*(bg?NTM[ty].r*1.25:.7);if(f>-R&&Math.abs(rx)<f*tH+R*cH){const q=NTR[nn]||(NTR[nn]=[]);nn++;q[0]=d;q[1]=rx;q[2]=f;q[3]=t;q[4]=i;}}}
