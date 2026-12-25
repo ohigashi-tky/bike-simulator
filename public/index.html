@@ -538,7 +538,9 @@ window.AP=(function(){var F=window.AP_F||{},P={};
   function pack(n){return P[n]||(P[n]=(HP&&n!=='bgmT'?HP.then(function(){return get(F[n],0);}):get(F[n],0)).catch(function(e){P[n]=null;throw e;}));}
   function blob(q){var i=q.indexOf('/');return pack(q.slice(1,i)).then(function(p){var e=p.t[q.slice(i+1)];return p.b.slice(p.o+e[0],p.o+e[0]+e[1],e[2]);});}
   function bytes(q){var s=atob(q),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
-  function buf(q){return q.charAt(0)==='@'?blob(q).then(function(b){return b.arrayBuffer();}).then(G):Promise.resolve().then(function(){return bytes(q).buffer;}).then(G);}
+  /* '~a/名前.wav'：パックにしない素のファイル */
+  function raw(u,k){return fetch(k?u+'?r='+k+'.'+Date.now():u,k?{cache:'reload'}:{}).then(function(r){if(!r.ok||/text\/html/.test(r.headers.get('content-type')||''))throw new Error(u+' '+r.status);return r.arrayBuffer();}).then(function(a){if(a.byteLength<44)throw new Error(u+' format');return a;}).catch(function(e){if(k>=6)throw e;return new Promise(function(w){setTimeout(w,400+900*k);}).then(function(){return raw(u,k+1);});});}
+  function buf(q){return q.charAt(0)==='~'?raw(q.slice(1),0):q.charAt(0)==='@'?blob(q).then(function(b){return b.arrayBuffer();}).then(G):Promise.resolve().then(function(){return bytes(q).buffer;}).then(G);}
   var GT=null,GR=null;function gate(v){if(v){if(!GT)GT=new Promise(function(r){GR=r;});}else{if(GR)GR();GT=GR=null;}}function G(v){return GT?GT.then(function(){return v;}):v;}
   function img(im,q,m){if(!q)return;if(GT){if(q.charAt(0)==='@')pack(q.slice(1,q.indexOf('/'))).catch(function(){});GT.then(function(){img(im,q,m);});return;}if(q.charAt(0)!=='@'){im.src='data:'+m+';base64,'+q;return;}blob(q).then(function(b){var u=URL.createObjectURL(b),f=function(){setTimeout(function(){URL.revokeObjectURL(u);},4000);};im.addEventListener('load',f);im.addEventListener('error',f);im.src=u;},function(e){console.warn('asset',e);if(im.onerror)im.onerror(e);});}
   function load(im,q,m){return new Promise(function(ok,ng){im.onload=function(){ok(im);};im.onerror=ng;img(im,q,m);}).then(function(){return im.decode?im.decode().then(function(){return im;},function(){return im;}):im;});}
@@ -986,7 +988,7 @@ function makeEngineDSP(sr){
   /* 過給機：過給の強さ、回転音の位相、鳴きの強さと位相 */
   var scB=0,scP=0,scP2=0,scCh=0,chP=0,chX=0,scF=null,scO=0,scD=1,scArm=0,scPk=0,chF=null,kCh=Math.exp(-1/(0.45*sr));
   var PD={};for(var kd in P)PD[kd]=P[kd];   /* 既定値の控え。車種やマフラーを切り替えるたびにいったん全部これに戻す（前の車種の設定が残らないように） */
-  var T={rpm:0,load:0,thr:0,vol:0,starter:0,fire:0,vtec:0,pump:0,redline:13000,kick:0,kickAmp:1,clunk:0,clunkDir:1,burble:0,rain:0,spray:0,tunnel:0,lim:0,pass:0,passV:0,passS:1,passB:0};
+  var T={rpm:0,load:0,thr:0,vol:0,starter:0,fire:0,vtec:0,pump:0,redline:13000,kick:0,kickAmp:1,clunk:0,clunkDir:1,burble:0,rain:0,spray:0,tunnel:0,lim:0,pass:0,passV:0,passS:1,passB:0,stRec:0};
   var rpm=0,load=0,thr=0,vol=0,starter=0,vtec=0,pump=0,prevSt=0,clk=0;
   var phase=0,sph=0,sph2=0,clkN=0,stUp=0,stLp=0,kStHp=1-Math.exp(-TAU*750/sr),stCp=0,stCn=0,stRf=0,stLive=1,sph3=0,stRf2=0,sphA=0,sphB=0,sphS=0,stNl=0,stPv=0,kStNl=1-Math.exp(-TAU*1705/sr),stR4=0,stJr=0,stPr=0,stMe=1,sphH1=0,sphH2=0.37,sph5=0,sph6=0,sphY=0,s5J=0,s5Am=1,s5Nq=1,s6N=-1,s6Ce=0,s6Nm=1,s6Fg=1,s6P=new Float64Array(6),s6Z=new Float64Array(6),s6R=new Float64Array(6),s6A=new Float64Array(6),kS6=1-Math.exp(-TAU*120/sr),gS6=Math.sqrt(3*(2-kS6)/kS6),kC6=Math.exp(-1/(0.004*sr)),idG=0,idXe=0,idTe=0,idMp=0,idWp=0,idN=0,idWg=1,stEin=0,stEon=0,stEact=0,ecI=0,ecL1=0,ecL2=0,ecL3=0,kId=1-Math.exp(-1/(0.01*sr)),kIdX=Math.exp(-1/(0.0015*sr)),kIdT=Math.exp(-1/(0.0012*sr)),kStR4=1-Math.exp(-TAU*154.3/sr),kStJr=1-Math.exp(-TAU*30.6/sr),kStMe=1-Math.exp(-1/(0.02*sr));
   var cylAmp=[0,0,0,0,0,0],cylW=[1,1,1,1,1,1],lastP=[0,0,0,0,0,0],nc=4,lastKick=0,kickAmt=0,clus=1,kEnv=0,kA=0,kK1=0.999,lastClunk=0,cE=0,cPh=0,cT=0,kC=Math.exp(-1/(0.04*sr)),shG=1,shPm=1,shT=-1,shNx=0,shE1=0,shE2=0,kShE=Math.exp(-1/(0.0007*sr)),shR1=null,shR2=null,shR3=null,shR4=null,shNb=null,shKs=1,shCs=1;
@@ -1065,7 +1067,7 @@ function makeEngineDSP(sr){
       if(P.sc>0){if(!scF){scF=new SVF();chF=new SVF();}var scT=Math.pow(Math.min(1,Math.max(0,(T.rpm-3500)/8500)),1.2)*T.thr;if(T.thr>0.6)scArm=1;scPk=Math.max(scB,scPk*Math.exp(-n/(0.5*sr)));if(scArm&&T.thr<0.2&&scPk>0.22){scCh=Math.min(1,0.35+scPk*1.1);chP=0;scArm=0;}      /* 大きく開けて過給がかかったあと、アクセルを閉じた瞬間に鳴く */
         scB+=(scT-scB)*(1-Math.exp(-n/((scT>scB?0.10:0.07)*sr)));scF.set(3600+1800*rn,0.9);}
       gM*=1+0.5*bk;gP*=1+0.6*bk;
-      if(T.starter>0.5&&prevSt<=0.5){clk=1;stUp=0;stCp=1-0.03*P.stRate;stCn=-1;stLive=0;stMe=1;if(P.stMode===4){sph=0;sphH1=0;sphH2=0.37;sphY=0;}if(P.stEcho>0){ecB1.fill(0);ecB2.fill(0);ecB3.fill(0);ecL1=ecL2=ecL3=0;}}else if(T.starter<=0.5&&prevSt>0.5)clk=0.5;
+      if(T.starter>0.5&&prevSt<=0.5){clk=T.stRec?0:1;stUp=0;stCp=1-0.03*P.stRate;stCn=-1;stLive=0;stMe=1;if(P.stMode===4){sph=0;sphH1=0;sphH2=0.37;sphY=0;}if(P.stEcho>0){ecB1.fill(0);ecB2.fill(0);ecB3.fill(0);ecL1=ecL2=ecL3=0;}}else if(T.starter<=0.5&&prevSt>0.5)clk=T.stRec?0:0.5;
       prevSt=T.starter;
       if(T.kick!==lastKick){lastKick=T.kick;kEnv=1;kA=T.kickAmp;}
       if(T.clunk!==lastClunk){lastClunk=T.clunk;if(P.clunk>0){cE=1;cPh=0;cT=0;clk=Math.max(clk,P.shClk*P.clunk);
@@ -1151,7 +1153,7 @@ function makeEngineDSP(sr){
           if(scCh>0.003){scCh*=kCh;chP+=(13+11*scCh)/sr;if(chP>=1)chP-=1;var cq=chP/0.62;if(cq<1){var ce=Math.sin(cq*Math.PI),cf=(1700+3700*scCh)*(1-0.16*cq);chX+=cf/sr;if(chX>=1)chX-=1;chF.set(cf,6);chF.run(wn);scO+=P.scChirp*scCh*ce*ce*(Math.sin(chX*TAU)*0.8+chF.bp*0.35);}}
           scO*=vol;if(scO>0.26)scO=0.26;else if(scO<-0.26)scO=-0.26;scD=0.92-0.32*scCh;}      /* 鳴いている間は排気音が一瞬引く */
         /* セルモーター、リレー、燃料ポンプ */
-        if(starter>0.002){
+        if(starter>0.002&&!T.stRec){
           /* セルモーター：音の主役は減速ギアの噛み合い音（モーター側のピニオンと、クランク側の大きなギア）。
              クランキング中は圧縮のたびに回転が周期的に変わるので、圧縮を越えて回転が跳ね上がる瞬間に噛み合い音が鋭く上がって「キュ」と鳴る。
              これを小さめの音で、間を置かずに素早く3回。3回目はエンジンがかかりかけて回転が上がるぶん、少し高い。3回目の直後に火が入る */
@@ -1423,6 +1425,9 @@ var BIKES=[{
   idle:1300,flare:500,redline:14000,limiter:14300,tachMax:16000,speedMax:320,speedLabel:40,vLimit:999,
   inertia:0.017,fi:true,crank:0.84,crankFree:196,startBurst:700,
   starter:{stMode:4,stK:445,stHr:2,stHa:0.9,stClk:1.2,stDt:0.0105,stW2:0.206,stRing:0.7,stPat:[0,0,1,0,0,0],stRate:6.8966,stNG:0.9,stNMul:0.5,stGl:0.9,stGlT:0.006,stHold:0.04,stDec:0.011,stUni:0.7,stNzB:1.1,stNzL:2.2,stVG:0.54,stSubG:1.6,stBody:1.8,stRough:0.55,stLpF:4425,stLpD:0.225,stMech:0.62,stSynA:0.25,stSynF:1660,stSynG:-3,stSynH:0.04,stSynS:0.5,stDrv:0.3,stG:0.0272,catchG:0.45},  /* セル：少し低めで、間隔もわずかに広い */
+  /* セルの録音：vol＝大きさ（1 で録音そのまま。元の合成音は 0.56 相当）、on:false で上の starter の合成音に戻る。crank＝録音の中でセルが回り始める位置（秒）、
+     tail＝[録音をつなぐ位置, 何秒前へ戻るか（2 拍ぶん）, 重ねる長さ]、fade＝火が入ってから消えていく速さ（秒） */
+  startRec:{on:true,vol:0.80,crank:0.44,tail:[1.212,0.2698,0.02],fade:0.05},
   shiftCut:0.05,qsPop:true,launchLo:2500,launchK:4500,eff:0.91,
   fricK:2.3,revRef:15500,clutchCap:220,clutchK:20,starterT:26,wheelieG:1.0,
   torque:[[0,10],[500,24],[1000,36],[2000,50],[3000,62],[4000,72],[5000,80],[6000,84],[7000,90],[8000,100],[9000,110],[9300,112],
@@ -1732,7 +1737,7 @@ function startAudio(){
       if(!AC)return;
       actx=new AC({latencyHint:'interactive'});
       try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
-      buildNode();
+      buildNode();srPrep();
     }
     if(actx.state!=='running')actx.resume();
     silentLoop();
@@ -1754,10 +1759,46 @@ async function buildNode(){
   node.connect(aOut());
   post({P:exP(),redline:bike.redline});
 }
+/* ---------- セルの録音（startRec のある車種だけ） ----------
+   ページを開いたら先に読み込み、AudioBuffer にして持っておく。スターターを押した瞬間に頭から鳴らし、火が入ったら短く消してエンジンの音へ渡す。
+   始動にかかる時間（ポンプ 0.55 秒＋セル）は変えない。火が入るまでに録音が終わるときは、最後の 2 拍をそのままつないで続ける。
+   戻すとき：車種の startRec.on を false に（合成のセル音がそのまま残してある） */
+const R1ST_WAV='~a/r1-start.7f20b6b6f9.wav';
+const SRC1={raw:null,buf:null,hz:0,want:0,src:null,g:null,rec:0,t0:0,off:0,end:0};
+const srCfg=()=>bike.startRec&&bike.startRec.on?bike.startRec:null;
+function srBuild(b,c){
+  /* つなぎ目：終わりの手前を、2 拍前の同じ拍へなめらかに乗り換えておく。loopEnd の次は loopStart の音になる */
+  const hz=b.sampleRate,E=Math.min(b.length,Math.round(c.tail[0]*hz)),G=Math.round(c.tail[1]*hz),X=Math.round(c.tail[2]*hz);
+  for(let ch=0;ch<b.numberOfChannels;ch++){const d=b.getChannelData(ch),s=d.slice(E-X-G,E-G);for(let i=0;i<X;i++){const t=(i+0.5)/X*Math.PI/2;d[E-X+i]=d[E-X+i]*Math.cos(t)+s[i]*Math.sin(t);}}
+  return b;
+}
+function srPrep(){
+  /* 出口と同じ周波数で展開する（鳴らすときに変換が入らず、録音のままの音になる） */
+  const hz=actx?actx.sampleRate:48000,OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,c=(BIKES.find(b=>b.startRec)||{}).startRec;
+  if(!SRC1.raw||!OC||!c||SRC1.want===hz)return;SRC1.want=hz;
+  try{const ok=b=>{if(SRC1.want!==hz)return;SRC1.buf=srBuild(b,c);SRC1.hz=hz;},ng=e=>{SRC1.want=0;console.warn('starter',e);},pr=new OC(2,1,hz).decodeAudioData(SRC1.raw.slice(0),ok,ng);if(pr&&pr.catch)pr.catch(()=>{});}catch(e){SRC1.want=0;}
+}
+function srStop(tc){const s=SRC1.src,g=SRC1.g;if(!s)return;SRC1.src=null;SRC1.g=null;SRC1.end=actx.currentTime;try{const t=actx.currentTime;if(actx.state!=='running'){s.stop();s.disconnect();g.disconnect();return;}g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.setTargetAtTime(0,t,tc);s.stop(t+tc*8);}catch(e){}s.onended=()=>{try{s.disconnect();g.disconnect();}catch(e){}};}
+function srPlay(off){
+  const c=srCfg();SRC1.rec=0;if(!c||!actx||!SRC1.buf)return;srStop(0.01);
+  try{const s=actx.createBufferSource(),g=actx.createGain(),b=SRC1.buf;s.buffer=b;s.loop=true;s.loopEnd=Math.round(c.tail[0]*b.sampleRate)/b.sampleRate;s.loopStart=s.loopEnd-Math.round(c.tail[1]*b.sampleRate)/b.sampleRate;
+    g.gain.value=c.vol;s.connect(g);g.connect(aOut());s.start(0,off||0);SRC1.src=s;SRC1.g=g;SRC1.rec=1;SRC1.off=off||0;SRC1.t0=actx.currentTime;}catch(e){SRC1.src=null;SRC1.rec=0;}
+}
+/* 毎コマ：火が入った・切った・車種を変えた → 止める。回転が残っているうちに入れ直して、あとからセルが回り出したとき → 回り始めの位置から鳴らす */
+function srTick(){
+  if(SRC1.src){const c=srCfg();if(!S.ign||!c)srStop(0.015);else if(S.running)srStop(c.fade);}
+  else if(S.starting&&!SRC1.rec&&srCfg()&&SRC1.buf)srPlay(srCfg().crank);
+}
+/* iPhone：電話や Siri のあと、音の仕組みが止まったままになることがある。キーが入っているあいだは、次に画面へ触れたときに動かし直す */
+for(const t of ['pointerup','touchend'])addEventListener(t,()=>{if(actx&&actx.state!=='running'&&actx.state!=='closed'&&!document.hidden&&S.ign){try{const p=actx.resume();if(p&&p.catch)p.catch(()=>{});}catch(e){}}},true);
+AP.buf(R1ST_WAV).then(b=>{SRC1.raw=b;srPrep();},e=>console.warn('starter',e));
+window.__r1st={info:()=>({ready:!!SRC1.buf,hz:SRC1.hz,rec:SRC1.rec,play:!!SRC1.src,g:SRC1.g?SRC1.g.gain.value:null,t0:SRC1.t0,off:SRC1.off,end:SRC1.end}),
+  vol:v=>{const c=(BIKES.find(b=>b.startRec)||{}).startRec;if(v!==undefined)c.vol=+v;return c.vol;},use:on=>{const c=(BIKES.find(b=>b.startRec)||{}).startRec;c.on=!!on;return c.on;}};      /* 確認・調整用 */
 function sendAudio(){
+  srTick();
   if(!post)return;
   const EV=scene.env();
-  post({rpm:S.rpm,load:S.load,thr:S.thrEff,fire:(S.firing||(S.limT>0&&S.running&&S.shiftCut<=0))?1:0,lim:S.limT>0?1:0,starter:S.starter,pump:S.pump,vtec:S.vtec?1:0,kick:S.kick,kickAmp:S.kickAmp,clunk:S.clunk,clunkDir:S.clunkDir||1,burble:S.burble,rain:EV.rain,spray:EV.wet*Math.min(1,S.v/38),tunnel:EV.tunnel,pass:EV.pass,passV:EV.passV,passS:EV.passS,passB:EV.passB,
+  post({stRec:SRC1.rec,rpm:S.rpm,load:S.load,thr:S.thrEff,fire:(S.firing||(S.limT>0&&S.running&&S.shiftCut<=0))?1:0,lim:S.limT>0?1:0,starter:S.starter,pump:S.pump,vtec:S.vtec?1:0,kick:S.kick,kickAmp:S.kickAmp,clunk:S.clunk,clunkDir:S.clunkDir||1,burble:S.burble,rain:EV.rain,spray:EV.wet*Math.min(1,S.v/38),tunnel:EV.tunnel,pass:EV.pass,passV:EV.passV,passS:EV.passS,passB:EV.passB,
         vol:(S.rpm>20||S.pump||S.starter)?1:0});
 }
 
@@ -2274,6 +2315,7 @@ function toggleIgn(){
   if(!S.ign){startAudio();try{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});}catch(e){}}
   if(!S.ign)UI.boot=0;
   sim.ignition();
+  SRC1.rec=0;if(S.ign&&S.rpm<850)srPlay(0);else srStop(0.015);      /* 押した瞬間に鳴らす。後輪に回されて回転が残っているときは、セルを使わない */
 }
 /* iPhone：ピンチ拡大、長押しメニュー、文字選択を止める */
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
