@@ -2425,16 +2425,31 @@ const scene=(function(){
     mbEach(o=>{if(o===c||o.me)return;const dz=o.z-c.z;if(dz>-2&&dz<win&&Math.abs(o.x-c.x)<5.3)vt=Math.min(vt,o.v+dl);});return vt;}
   /* st：0 なし／1 対戦中／2 勝ち／3 負け／4 引き分け（中断）。hp：[自分, 相手]。gap：相手が前なら＋（m） */
   /* ph：0 位置合わせ（並んで 100km/h にそろえる）／1 カウントダウン（3 秒）／2 勝負。tg：GO の時刻 */
-  const DU={c:null,st:0,hp:[100,100],t:0,gap:0,rt:0,cd:0,lv:0,k:0,p:0,ph:0,tg:1e9,al:0,hn:0,hd:0,hk:0,hc:0,m:'',rk:0},DUV0=27.78,DUG0=6.3;      /* DUG0：始めるときの差（相手が前。車体 3 台ぶん） */
+  const DU={c:null,st:0,hp:[100,100],t:0,gap:0,rt:0,cd:0,lv:0,k:0,p:0,ph:0,tg:1e9,al:0,hn:0,hd:0,hk:0,hc:0,m:'',rk:0,nd:0,vt:27.78,vb:14},DUV0=27.78,DUG0=6.3;      /* DUG0：始めるときの差（相手が前。車体 3 台ぶん） */
+  /* 位置合わせのときに相手が出す速さ。e＝決めた差からのずれ（−＝まだ後ろ）。残りの距離で止まれる速さを上限に寄っていき、近づくほど自車の速さに合わせる */
+  function duMeet(c,v,vmax){const e=c.z+c.t.L/2+0.2-DUG0,u=e<0?Math.min(18,Math.sqrt(-13*e),-1.5*e):-Math.min(10,Math.sqrt(11*e),1.1*e);return clamp(Math.min(v,DU.vt+5)+u,Math.min(21,v+2),Math.max(30,Math.min(vmax,82)));}
+  /* 位置の補正（m/s ぶん）。寄っていく速さが走りだけでは足りないぶんを足す：後ろの遠く（ミラーの点）では大きく、近くでは 0。前の遠くにいるときは目につかない範囲で少し。DU.nd＝なめらかにした値 */
+  function duNudge(c,dt){const e=c.z+c.t.L/2+0.2-DUG0,rv=c.v-LC.v;
+    /* c.gh：後ろに 60m 以上離れているあいだ（ミラーの中の点）は、ほかの車に邪魔されずに寄ってくる。近づいたら、車と重なっていない所でふつうの走りに戻る */
+    let hit=false;if(c.gh)mbEach(o=>{if(o!==c&&Math.abs(o.x-c.x)<(o.t.w+c.t.w)/2+0.15&&o.z<c.z+c.t.L+3&&o.z+o.t.L>c.z-1)hit=true;});c.gh=e<-60||(!!c.gh&&hit&&e<-20);
+    let n=e<-13?clamp((Math.sqrt(24*(-e-6))-rv)*Math.min(1,(-e-13)/8),0,e<-55?64:46):e>12?-Math.min(10,(e-12)*0.32):0;
+    if(DU.ph===1){const r=DU.tg-DU.t;if(r<1.6)n=clamp(-e/Math.max(0.35,r)*0.8,-5,5);}
+    if(n>0&&!c.gh)for(const l of [mbLead(c,c.x),c.lcm===2&&c.xt!==undefined?mbLead(c,c.xt):null])if(l){n=Math.min(n,Math.max(0,Math.sqrt(12*Math.max(0,l.g-3-0.27*c.v))-(c.v-l.o.v)));}      /* 前の車（移る先の車も）に詰まる手前までしか足さない */
+    DU.nd=n>DU.nd?Math.min(n,DU.nd+(e<-55?150:70)*dt):Math.max(n,DU.nd-90*dt);let m=DU.nd*dt;
+    if(m<0){let b=99;mbEach(o=>{if(o===c||Math.abs(o.x-c.x)>(o.t.w+c.t.w)/2+0.1)return;const g=c.z-(o.z+o.t.L);if(g>-0.5&&g<b)b=g;});m=-Math.min(-m,Math.max(0,b-3));}return m;}
+  /* 位置合わせのあいだの、自車の目標の速さ。相手が前なら追い、後ろなら少し緩めて待つ。前の車には追突しない速さまで */
+  function duMe(e){let t=e>5?DUV0+Math.min(17,(e-5)*0.6):e<-9?DUV0-Math.min(5,(-e-9)*0.16):DUV0;if(DU.ph===1&&DU.tg-DU.t<1.1)t=clamp(t,DUV0-1.5,DUV0+2.5);
+    if(LC.on){const l=mbLead(ME,LC.x);DU.vb=14;if(l&&l.o!==DU.c){const q=l.g>6?Math.sqrt(l.o.v*l.o.v+13*(l.g-6)):l.o.v-(6-Math.max(0,l.g))*0.7;if(q<t){t=q;if(LC.v>q+3)DU.vb=24;}}}return Math.max(8,t);}
   function duCand(){if(DU.st===1||DU.cd>0||!LC.on||LC.v<16)return null;const td=tollD(pos);if(td!==null&&td>-300&&td<900)return null;
     let b=null,bd=100;for(const c of cars)if(c.t.bike&&!c.off&&c.lane!==-9&&!c.rp&&!c.dbg){const d=Math.abs(c.z+c.t.L/2+0.2);if(d<bd){bd=d;b=c;}}return b;}
-  function duStart(){const c=duCand();if(!c)return false;DU.c=c;DU.st=1;DU.hp=[100,100];DU.hn=0;DU.hc=0;DU.t=0;DU.rt=0;DU.ph=0;DU.tg=1e9;DU.al=0;DU.lv=c.lv||3;DU.m=c.rm;DU.rk=c.rk|0;DU.k=c.t.kind;DU.p=c.pal;DU.gap=c.z+c.t.L/2+0.2;c.bt=2;c.btT=0;c.spl=0;c.ovt=0;c.tgT=0;return true;}
+  function duStart(){const c=duCand();if(!c)return false;DU.c=c;DU.st=1;DU.hp=[100,100];DU.hn=0;DU.hc=0;DU.t=0;DU.rt=0;DU.ph=0;DU.tg=1e9;DU.al=0;DU.lv=c.lv||3;DU.m=c.rm;DU.rk=c.rk|0;DU.k=c.t.kind;DU.p=c.pal;DU.gap=c.z+c.t.L/2+0.2;DU.nd=0;DU.vt=DUV0;c.bt=2;c.btT=0;c.spl=0;c.lcw=0;c.dw=0;c.stT=0;c.gh=false;if(c.lcm===1){c.lcm=0;c.blk=0;c.hdT=0;}c.ovt=0;c.tgT=0;return true;}
   function duEnd(st){const c=DU.c;DU.st=st;DU.rt=3.6;DU.cd=7;DU.c=null;if(c){c.bt=0;c.spl=0;c.hs=0;c.esc=null;c.cool=40;c.prv=0;c.md=0;c.mt=10;c.vd0=st===2?clamp(c.vd0,27.5,32):clamp(c.vd0+3,30,38);}}
   function duStep(dt){if(DU.cd>0)DU.cd-=dt;if(DU.hc>0)DU.hc-=dt;if(DU.st>1){DU.rt-=dt;if(DU.rt<=0)DU.st=0;return;}if(DU.st!==1)return;const c=DU.c;
     if(!c||c.off||c.lane===-9||c.bt!==2){duEnd(4);return;}
     DU.t+=dt;const g=c.z+c.t.L/2+0.2,a=Math.abs(g);DU.gap=g;
     /* 公平に始める：まず横に並んで 100km/h にそろうのを待つ（そろわなくても 10 秒で打ち切り）→ 3 秒のカウントダウン → GO。体力が減るのは GO から */
-    if(DU.ph===0){const ok=Math.abs(LC.v-DUV0)<1.7&&Math.abs(c.v-LC.v)<1.7&&Math.abs(g-DUG0)<1.3&&!c.lcm&&(!c.ld||c.ld.g>50||c.ld.o.v>=27);DU.al=ok?DU.al+dt:0;if(DU.al>0.45||DU.t>14){DU.ph=1;DU.tg=DU.t+3;}}
+    if(DU.ph<2)DU.vt=duMe(g-DUG0);
+    if(DU.ph===0){const e=g-DUG0,ok=!c.gh&&e>-32&&e<31&&LC.v<DUV0+16&&LC.v>DUV0-9&&(e>0?e<10||e<(LC.v-c.v+Math.max(0,DU.vt-LC.v)*0.6+3)*2.4+6:e>-8||-e<(c.v+DU.nd-LC.v+3)*2.4+8)&&(e>0||!c.ld||c.ld.g>14||c.ld.o.v>=LC.v-2);DU.al=ok?DU.al+dt:0;if((DU.al>0.12&&DU.t>0.5)||DU.t>7){DU.ph=1;DU.tg=DU.t+3;}}
     else if(DU.ph===1&&DU.t>=DU.tg)DU.ph=2;
     if(DU.ph===2&&(g>DUG0+4||g<-4)){const d=(0.6+0.03*Math.min(g>0?g-DUG0:a,100))*dt;if(g>0)DU.hp[0]=Math.max(0,DU.hp[0]-d);else DU.hp[1]=Math.max(0,DU.hp[1]-d);}
     if(DU.hp[0]<=0)duEnd(3);else if(DU.hp[1]<=0)duEnd(2);else if(DU.t-DU.tg>240)duEnd(DU.hp[0]>DU.hp[1]?2:DU.hp[0]<DU.hp[1]?3:4);
@@ -2449,20 +2464,20 @@ const scene=(function(){
         const vt=c.vd0+c.md+(c.ovt?c.ovb:0),d=vt-c.vc;c.vc+=clamp(d,-1.6*dt,(c.ovt?1.4:0.5)*dt);
       }else{
         /* バトル：後ろにいれば追いつこうとし、並べば前へ出ようとし、前に出たら少し先で待つ（離れすぎない） */
-        c.btT+=dt;const zr=c.z,ah=zr>3,fm=c.bt===2&&DU.c===c&&DU.ph<2,vt=fm?clamp(v-(c.z+c.t.L/2+0.2-DUG0)*0.55,14,48):c.bt===2?duV(c,vmax,rk):clamp(zr+c.t.L<-2?v+5+6*c.agg:ah?(zr<55?v+1.5+2.5*c.agg:zr<95?v:v-2.5):v+2+3*c.agg,25,vmax);
-        {let q=0;if(c.bt)mbEach(o=>{if(o===c)return;const g=o.z-(c.z+c.t.L);if(g>-0.6&&g<150){const r=dftR(o,g,o.x-c.x);if(r>q)q=r;}});c.dq=(c.dq||0)+(q-(c.dq||0))*Math.min(1,dt*4);}const acc=fm?7:Math.max(0.05,rvA(c,c.vc)*DKA[rk]),d=vt-c.vc;c.vc+=clamp(d,-(fm?7:5.5)*dt,acc*dt);
+        c.btT+=dt;const zr=c.z,ah=zr>3,fm=c.bt===2&&DU.c===c&&DU.ph<2,vt=fm?duMeet(c,v,vmax):c.bt===2?duV(c,vmax,rk):clamp(zr+c.t.L<-2?v+5+6*c.agg:ah?(zr<55?v+1.5+2.5*c.agg:zr<95?v:v-2.5):v+2+3*c.agg,25,vmax);
+        {let q=0;if(c.bt)mbEach(o=>{if(o===c)return;const g=o.z-(c.z+c.t.L);if(g>-0.6&&g<150){const r=dftR(o,g,o.x-c.x);if(r>q)q=r;}});c.dq=(c.dq||0)+(q-(c.dq||0))*Math.min(1,dt*4);}const acc=fm?11:Math.max(0.05,rvA(c,c.vc)*DKA[rk]),d=vt-c.vc;c.vc+=clamp(d,-(fm?8.5:5.5)*dt,acc*dt);
         if(v<30.5)c.slowT+=dt;else c.slowT=Math.max(0,c.slowT-dt*0.5);
         if(c.bt===1&&(c.slowT>4||dz>270||dz<-850||c.btT>240)){c.bt=0;c.cool=18+Math.random()*20;c.prv=0;c.vd0=clamp(c.vd0,27.5,36);c.md=0;c.mt=10;}
       }
       /* 伏せ：速いときと、強く加速しているとき */
       {const tg=(c.v>44?1:0)*clamp((c.v-44)/8,0,1),ta=c.bt&&c.vc>c.v+0.5?0.6:0;c.tk+=(Math.max(tg,ta)-c.tk)*(1-Math.exp(-dt/0.45));}
     }else if(mbPlain(c)&&c.vd0!==undefined&&!c.fast){c.mt-=dt;if(c.mt<=0){c.md=(Math.random()*2-1)*(c.t.truck?0.8:1.3);c.mt=12+Math.random()*28;}
-      const o1=!c.t.truck&&(c.lane===1||(c.lcm===1&&c.lt===1)),vt=Math.min(Math.max(c.vd0+c.md+(c.ovt?c.ovb:0),o1?31.5:0),c.t.truck?25:99),d=vt-c.vc;c.vc+=clamp(d,-0.4*dt,(o1?1.5:c.ovt?0.8:0.3)*dt);}
+      const o1=!c.t.truck&&(c.lane===1||(c.lcm===1&&c.lt===1)),yd=DU.st===1&&DU.ph<2&&c.z>-1&&c.z<150,vt=yd?Math.max(c.vd0+c.md,c.t.truck?26.5:32):Math.min(Math.max(c.vd0+c.md+(c.ovt?c.ovb:0),o1?31.5:0),c.t.truck?25:99),d=vt-c.vc;c.vc+=clamp(d,-0.4*dt,(yd?1.7:o1?1.5:c.ovt?0.8:0.3)*dt);}
   }
   /* 車間と車線（毎コマ、1 台ずつ） */
-  function mbDrive(c,dt){const v=LC.v,bike=!!c.t.bike,bt=bike&&c.bt>0,du=bike&&c.bt===2,fm=du&&DU.c===c&&DU.ph<2,rk=clamp(c.rk|0,0,2),lv=[2,4,5][rk],dr=du&&!fm,ag=du?DKG[rk]:bt?0.55+0.4*c.agg:bike?0.3:0,sC=pos+c.z;
+  function mbDrive(c,dt){const v=LC.v,bike=!!c.t.bike,bt=bike&&c.bt>0,du=bike&&c.bt===2,fm=du&&DU.c===c&&DU.ph<2,rk=fm?2:clamp(c.rk|0,0,2),lv=[2,4,5][rk],dr=du,ag=du?DKG[rk]:bt?0.55+0.4*c.agg:bike?0.3:0,sC=pos+c.z;
     /* 車間 */
-    {let ld=mbLead(c,c.x);if(dr&&c.lcm===2&&c.hs&&ld){const lt=mbLead(c,c.xt);if(!lt||lt.o!==ld.o){const cl=c.v-ld.o.v;if(cl<=0||ld.g/cl>(1-c.pt)*c.pT+0.2)ld=lt;}}
+    {let ld=fm&&c.gh?null:mbLead(c,c.x);if(dr&&c.lcm===2&&c.hs&&ld){const lt=mbLead(c,c.xt);if(!lt||lt.o!==ld.o){const cl=c.v-ld.o.v;if(cl<=0||ld.g/cl>(1-c.pt)*c.pT+0.2)ld=lt;}}
       if(c.esc){c.escT-=dt;const e=c.esc;if(!dr||c.escT<=0||e.off||e.z>c.z+c.t.L+2.4||e.z+e.t.L<c.z-3)c.esc=null;else c.v=Math.min(c.v,Math.max(6,e.v-4.5));}
       if(ld){const o=ld.o,T=dr?DKT[rk]:bt?0.38:bike?0.85:(c.hw||1.3),g0=(bike?2.4:3.5)+T*c.v,b=dr?DKB[rk]:bt?6.5:bike?3.6:c.t.truck?1.6:2.3,g=ld.g;
         /* 取りたい車間より広ければ、そこまでに無理なく落とせる速さ。狭ければ、前の車より少しだけ遅くして、ゆっくり間を空ける（割り込まれても急ブレーキは踏まない）。
@@ -2476,7 +2491,7 @@ const scene=(function(){
           ev=s=>{const l=mbLead(c,s*1.75);if(!l)return [99,vw];if(l.g<=0)return [0,l.o.v];const cl=vw-l.o.v;return [cl>0.5?l.g/cl:99,l.o.v];},
           /* その位置の良さ＝この先 Th 秒で進める距離（前の車に追いつくまでは出したい速さ、そのあとは前の車の速さ）を、秒に直したもの */
           sc=s=>{const e=ev(s),t=Math.min(Th,e[0]);return t+Math.min(1,e[1]/vw)*(Th-t)-(s===-2?1.2:0);},      /* いちばん左の車線は、トラックが多く逃げ道が片側しかないので低く見る */
-          ok=s=>s>=-2&&s<=2&&!(s===-2&&icAt(sC))&&mbFree(c,s*1.75,ag,s&1?0.3:0.5),      /* 境目へは、横の車と体が重ならなければ入れる */
+          fr=s=>{if(!fm)return mbFree(c,s*1.75,ag,s&1?0.3:0.5);const n=Math.max(0,DU.nd);c.v+=n;const q=mbFree(c,s*1.75,ag,s&1?0.1:0.4);c.v-=n;return q;},ok=s=>s>=-2&&s<=2&&!(s===-2&&icAt(sC))&&fr(s),      /* 境目へは、横の車と体が重ならなければ入れる */
           /* その位置にいると、移る時間＋0.6＋x 秒のうちにブレーキが要るか */
           nd=(s,x)=>{const l=mbLead(c,s*1.75);return !!l&&vw-l.o.v>0.5&&l.g<2.4+DKT[rk]*c.v+Math.max(0,vw*vw-l.o.v*l.o.v)/(2*DKB[rk])+vw*(pT*1.6+0.6+x);},
           l0=mbLead(c,cur*1.75),s0=sc(cur);let best=cur,bs=-1;
@@ -2486,10 +2501,11 @@ const scene=(function(){
             if(t>=-2&&t<=2){const q=sc(t)+0.3;if(q>bs&&ok(b)&&ok(t)){bs=q;best=t;continue;}}
             if(!lanes){const q=sc(b);if(q>bs&&ok(b)){bs=q;best=b;}}}};
         /* いまの位置のままだと、移る時間＋0.6 秒のうちにブレーキが要る → 動く */
-        const need=nd(cur,0);
-        if(need)pick(0.4,false);
+        const need=nd(cur,0),wt=fm&&c.z>16;let bh=false;if(wt&&!(cur&1))mbEach(o=>{if(o!==c&&!o.me&&Math.abs(o.x-c.x)<1.8&&o.z+o.t.L<c.z+1&&c.z-(o.z+o.t.L)<45)bh=true;});
+        if(bh&&!need){for(const d of(LC.x>c.x?[-1,1]:[1,-1]))if(best===cur&&ok(cur+d))best=cur+d;}
+        else if(need)pick(0.4,false);
         else if(!(c.dw>0)){
-          if(cur&1){/* 境目を走っている：どちらかの車線の先がしばらく空いたら、そこへ戻る */for(const d of(Math.random()<0.5?[1,-1]:[-1,1])){const t=cur+d,q=ev(t)[0];if(!nd(t,DKR[rk])&&q>bs&&ok(t)){bs=q;best=t;}}}
+          if((cur&1)&&!wt){/* 境目を走っている：どちらかの車線の先がしばらく空いたら、そこへ戻る */for(const d of(Math.random()<0.5?[1,-1]:[-1,1])){const t=cur+d,q=ev(t)[0];if(!nd(t,DKR[rk])&&q>bs&&ok(t)){bs=q;best=t;}}}
           else if(l0&&vw-l0.o.v>0.5)pick(DKQ[rk],true);}      /* まだ余裕がある：隣の車線のほうがはっきり得なら、先に移っておく（AMA はしない） */
         if(best!==cur){duMove(c,best,pT);c.dw=DKW[rk];c.stT=0;}
         else if(need&&c.v<vw-5){c.stT=(c.stT||0)+c.lcw;
@@ -5031,14 +5047,15 @@ const scene=(function(){
       if((Math.abs(c.x-LC.x)<(LC.on?c.t.w/2+0.9:1.5)||(LC.on&&Math.abs(c.x-LC.tgt*3.5)<1.5))&&c.z+c.t.L<0&&c.rp){const gp=-(c.z+c.t.L);c.v=clamp(v+0.35*(gp-(9+1.3*v)),0,c.v);}
       if(!c.rp){const am=c.t.bike?(c.bt?11.5:3.2):c.t.truck?0.7:1.7;if(c.va!==undefined&&c.v>c.va+am*dt)c.v=c.va+am*dt;
         if(c.t.bike){const dc=c.va!==undefined?(c.va-c.v)/Math.max(dt,1e-3):0;c.ac=(c.ac||0)+(clamp(-dc,-9,9)-(c.ac||0))*(1-Math.exp(-dt/0.25));c.bkT=dc>2.2?0.35:Math.max(0,(c.bkT||0)-dt);c.brk=c.bkT>0?1:0;}}
+      if(DU.st===1&&DU.ph<2&&DU.c===c&&c.va!==undefined&&!(c.ld&&c.ld.g<1.2))c.v=Math.max(c.v,c.va-17*dt);
       c.va=c.v;
-      c.z+=(c.v*kf-v)*dt;
+      c.z+=(c.v*kf-v)*dt;if(DU.st===1&&DU.ph<2&&DU.c===c)c.z+=duNudge(c,dt);
       /* 自車の進路をふさぐ前の車：このまま行けば追突する距離まで詰まったら、追突しない上限速度を渡す（緊急制御） */
       if(c.t.bike){/* 前のバイクへは、手前 数 m から「これ以上は近づけない速さ」を渡す（めり込まない） */
         if(LC.on&&Math.abs(c.x-LC.x)<c.t.w/2+0.3&&c.z+c.t.L>-1.25&&c.z<9){if(c.z>-0.3){if(c.z<1.5&&v-c.v>2.5&&LC.inv<=0&&duHit(1,v-c.v,c.v)){LC.inv=1.0;LC.jw=(c.x<LC.x?1:-1)*1.0;}const vq=c.v+Math.sqrt(60*Math.max(c.z-1.0,0));if(vq<vCap){vCap=vq;vLead=c.v;}}else{c.v=Math.min(c.v,Math.max(0,v-0.5));c.va=c.v;c.vc=Math.min(c.vc,v);}}}
       else if(LC.on&&LC.inv<=0&&Math.abs(c.x-LC.x)<c.t.w/2+0.32&&c.z+c.t.L>-1.25){
         /* 同じ車線の前の車に、ほぼ同じ速さでそっと触れる程度（速度差 2m/s 未満）なら、事故にせず前の車の速さに抑える */
-        if(c.z<1.6&&c.z>0.3&&Math.abs(LC.vx)<0.5&&v-c.v<2){if(c.v<vCap){vCap=c.v;vLead=c.v;}}else if(c.z<0.85){if(DU.st===1&&DU.ph===2){duHit(0,Math.abs(v-c.v),Math.max(0,c.v-2));LC.inv=1.6;LC.fl=0.5;LC.vx=LC.ax=0;LC.jw=(c.x<LC.x?1:-1)*1.6;}else lcCrash(c,v);}}
+        if(c.z<1.6&&c.z>0.3&&Math.abs(LC.vx)<0.5&&v-c.v<2){if(c.v<vCap){vCap=c.v;vLead=c.v;}}else if(c.z<0.85){if(DU.st===1&&DU.ph===2){duHit(0,Math.abs(v-c.v),Math.max(0,c.v-2));LC.inv=1.6;LC.fl=0.5;LC.vx=LC.ax=0;LC.jw=(c.x<LC.x?1:-1)*1.6;}else if(DU.st===1){BMP.n++;BMP.v=Math.max(0,c.v-2);BMP.dv=0;BMP.k=0;LC.inv=1.2;LC.vx=LC.ax=0;LC.jw=(c.x<LC.x?1:-1)*1.0;}else lcCrash(c,v);}}
       if(!LC.on&&Math.abs(c.x-CAMX)<1.5&&c.z>-0.5&&c.z<140){const vc2=c.v+Math.sqrt(44*Math.max(c.z-3.5,0));if(vc2<vCap){vCap=vc2;vLead=c.v;}}
       /* 横を抜ける少し手前で、すれ違いの風切り音を鳴らす合図を出す */
       const rel=c.v*kf-v,tc=Math.abs(rel)>3?-c.z/rel:-1;
@@ -7670,7 +7687,7 @@ U.uHl.value=o.ign?NL:0;U.uNl.value=NL;
       if(!glcv){glcv=document.createElement('canvas');glcv.className=cv.className;glcv.setAttribute('aria-hidden','true');glcv.hidden=true;cv.after(glcv);
         glcv.addEventListener('webglcontextlost',e=>{e.preventDefault();G3=null;gfxWant=false;gfxApply();dispatchEvent(new Event('gfxlost'));});}
       /* 読み込みと準備（素材の作成・最初の区画の組み立て）は、標準の画面に「読み込み中」を出している間に済ませ、最初の1枚を描いてから切り替える */
-      g3Load(ok=>{let g3v=null;const fin=()=>{if(ok&&gfxWant&&!G3){try{G3=g3v;ctxB=ctxB||cvB.getContext('2d');if(g3E&&W>4)G3.render({dt:0.016,roll:0,ign:false,tn:0,blur:0,thr:1.7,bloom:0.07,expo:0.6});}catch(e){G3=null;if(window.console)console.error(e);}}
+      g3Load(ok=>{let g3v=null;const fin=()=>{if(ok&&gfxWant&&!G3&&g3v){try{G3=g3v;ctxB=ctxB||cvB.getContext('2d');if(g3E&&W>4)G3.render({dt:0.016,roll:0,ign:false,tn:0,blur:0,thr:1.7,bloom:0.07,expo:0.6});}catch(e){G3=null;if(window.console)console.error(e);}}
         if(gfxWant&&!G3){gfxWant=false;dispatchEvent(new Event('gfxlost'));}gfxApply();};
         /* 準備は少しずつ（1 回 10ms まで）。タイトルの操作を止めない。START を押して待っているあいだは大きめに進める */
         if(WM.gen)return;WM.gen=true;const it=ok?g3Init():null,end=()=>{WM.gen=false;fin();AP.gate(0);},go=()=>{if(!it||!gfxWant){end();return;}try{const t=performance.now(),lim=WM.on?(WM.hurry?90:10):60;let r;do{r=it.next();WM.p1=Math.min(1,WM.p1+1/900);}while(!r.done&&performance.now()-t<lim);if(!r.done){if(WM.on)setTimeout(go,WM.hurry?0:4);else go();return;}g3v=r.value;WM.p1=1;}catch(e){WM.on=false;if(window.console)console.error(e);}end();};
@@ -7681,7 +7698,7 @@ U.uHl.value=o.ign?NL:0;U.uNl.value=NL;
   function setFast(on){fastOn=!!on;if(!fastOn)for(const c of cars)if(c.fast&&!c.off&&(c.fs<3||c.fs===5)){c.off=true;c.z=1e6;c.lane=-9;c.blk=0;}}
   return {warm:{st:()=>({ok:!gfxWant||WM.ok&&(!!WM.pq||(WM.ht>0&&performance.now()-WM.ht>8000)),pk:WM.pq,on:WM.on,p:WM.ok&&WM.pq?1:0.4*WM.p1+(WM.p1<1?0:0.35*(WM.mis?0:WM.n/(WM.n+WM.left+1))+0.06*(WM.pk?WM.pk():0)),n:WM.n,left:WM.left,mis:WM.mis}),hurry:()=>{WM.hurry=true;WM.ht=performance.now();WM.nx=0;},off:()=>{if(WM.end)WM.end();WM.on=false;},
       /* 1 コマぶん進める。fn：ふだんの 1 コマの描画 */
-      tick:(now,fn)=>{if(!WM.on||!G3||!gfx)return;if(now<WM.nx)return;const pq=WM.pk&&WM.pk()===4?1:0;WM.t0=performance.now();WM.mis=WM.left=WM.k=WM.v=0;WM.tk++;fn();const d=!WM.mis&&!WM.left;if(d&&WM.wg){WM.wg.parent.remove(WM.wg);WM.wg=null;}WM.ok=d;WM.pq=d?pq:0;WM.nx=d?now+(WM.hurry&&pq?60:300):0;}},route:RTAPI,draw:draw,sync:()=>{if(G3)G3.sync();},g3info:()=>G3?G3.info():null,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setLvl:n=>{QL=n<0?0:n>3?3:n|0;eco=QL<3;lite=QL<1;W=H=2;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead,crashN:LC.crashN,crashV:LC.crashV,bumpN:BMP.n,bumpV:BMP.v,bumpDv:BMP.dv,bumpK:BMP.k,draft:dftMe(),scrub:LC.on?(LC.sc||0):0,cv:{need:LC.on?+(LC.def||0).toFixed(2):0,ac:LC.ac||0}}),cvSet:n=>{CVA=clamp(n|0,0,2);},cvInfo:()=>({a:CVA,ac:LC.ac||0,def:LC.def||0,xr:LC.xr||0,sc:LC.sc||0,k:curv(pos)}),lane:lcReq,steer:lcSteer,lcSet:lcSet,lcPut:x=>{LC.x=clamp(+x||0,-4.5,5.9);LC.tgt=Math.round(LC.x/3.5);LC.vx=LC.vc=LC.vd=LC.vxo=0;return LC.x;},lcInfo:()=>({on:LC.on,lane:LC.tgt,x:LC.x,moving:Math.abs(LC.vx)>0.05,inv:LC.inv,fl:LC.fl,lim:LC.lim,vx:LC.vx}),lcCars:()=>cars.filter(c=>!c.off&&c.lane!==-9).map(c=>[+c.z.toFixed(2),+c.x.toFixed(2),+c.v.toFixed(2),c.t.L]),mbInfo:()=>({n:mbN,t:mbT,list:cars.filter(c=>!c.off&&(c.lane!==-9||c.rp)).map(c=>({b:c.t.bike?1:0,k:c.t.bike?c.t.kind:c.t.truck?9:8,z:+c.z.toFixed(2),x:+c.x.toFixed(2),v:+c.v.toFixed(2),vc:+c.vc.toFixed(2),L:c.t.L,w:c.t.w,ln:c.lane,lcm:c.lcm||0,bt:c.bt||0,tk:+(c.tk||0).toFixed(2),rl:+(c.rl||0).toFixed(3),rp:c.rp?1:0,fs:c.fast?c.fs:-1,agg:+(c.agg||0).toFixed(2)}))}),duel:{cand:()=>{const c=duCand();return c?{z:c.z+c.t.L/2+0.2,k:c.t.kind,p:c.pal,lv:c.lv||3,m:c.rm,rk:c.rk|0}:null;},start:duStart,stop:()=>{if(DU.st===1)duEnd(4);},prof:o=>{if(o&&o.vm>20){PF.vm=o.vm;PF.a0=clamp(o.a0||8,3,14);}return {vm:PF.vm,a0:PF.a0};},rv:(id,o)=>{if(o&&o.vm>20&&o.a&&o.a.length>6)RVT[id]=rvFix(id,{k:o.k!==undefined?o.k:RVT[id]?RVT[id].k:0,vm:o.vm,a:o.a});return RVT[id];},pool:o=>{if(o&&o.s&&o.s.length&&o.s.every(i=>RVT[i])&&RVT[o.u]&&(o.u!==POOL.u||o.s.join()!==POOL.s.join())){POOL.s=o.s.slice();POOL.u=o.u;if(DU.st===1)duEnd(4);for(const c of cars)if(c.t.bike&&!c.off){c.off=true;c.z=1e6;c.lane=-9;c.rp=null;c.bt=0;c.spl=0;}}return POOL;},info:()=>({st:DU.st,hp:DU.hp,m:DU.m,rk:DU.rk,hn:DU.hn,hd:DU.hd,hk:DU.hk,gap:DU.gap,t:DU.t,ph:DU.ph,cd:DU.ph===1?DU.tg-DU.t:0,tr:DU.ph===2?DU.t-DU.tg:0,v0:DUV0,lv:DU.lv,k:DU.k,p:DU.p,v:DU.c?DU.c.v:0,ln:DU.c?DU.c.lane:0,spl:DU.c?(DU.c.spl||0):0,vc:DU.c?DU.c.vc:0,lg:DU.c&&DU.c.ld?DU.c.ld.g:-1,lv2:DU.c&&DU.c.ld?DU.c.ld.o.v:-1,lcm:DU.c?DU.c.lcm:0,x:DU.c?DU.c.x:0,lx:DU.c&&DU.c.ld?DU.c.ld.o.x:0,lme:DU.c&&DU.c.ld&&DU.c.ld.o.me?1:0,lb:DU.c&&DU.c.ld&&DU.c.ld.o.t.bike?1:0,esc:DU.c&&DU.c.esc?1:0})},mbNear:()=>{let b=null,bd=135;for(const c of cars)if(c.t.bike&&!c.off&&c.lane!==-9){const d=Math.abs(c.z+c.t.L*0.4);if(d<bd){bd=d;b=c;}}return b?{z:b.z+b.t.L*0.4,x:b.x-LC.x,v:b.v,a:b.ac||0,k:b.t.kind,p:b.pal,bt:b.bt?1:0}:null;},mbCtl:o=>{if(o.on!==undefined)mbOn=!!o.on;if(o.t!==undefined)mbT=o.t;if(o.spawn){const fr=cars.filter(c=>c.t.bike&&c.off);if(fr.length){const r=mbSpawn(fr[0],o.spawn<0,null);if(r&&o.set){Object.assign(fr[0],o.set);if(o.set.rm&&RVT[o.set.rm]){fr[0].t=BT[RVT[o.set.rm].k];fr[0].col=MBCOL[fr[0].t.kind][fr[0].pal];}if(o.set.rk!==undefined)fr[0].lv=[2,4,5][o.set.rk];}return r;}return false;}}};
+      tick:(now,fn)=>{if(!WM.on||!G3||!gfx)return;if(now<WM.nx)return;const pq=WM.pk&&WM.pk()===4?1:0;WM.t0=performance.now();WM.mis=WM.left=WM.k=WM.v=0;WM.tk++;fn();const d=!WM.mis&&!WM.left;if(d&&WM.wg){WM.wg.parent.remove(WM.wg);WM.wg=null;}WM.ok=d;WM.pq=d?pq:0;WM.nx=d?now+(WM.hurry&&pq?60:300):0;}},route:RTAPI,draw:draw,sync:()=>{if(G3)G3.sync();},g3info:()=>G3?G3.info():null,setFast:setFast,setSlow:t=>{slowT=t;emaDt=t*0.53;},setLvl:n=>{QL=n<0?0:n>3?3:n|0;eco=QL<3;lite=QL<1;W=H=2;},setGfx:setGfx,gfxOK:()=>!!window.WebGL2RenderingContext,dash:dash,env:()=>({hour:envHour,rain:rainAud,wet:wet,grade:grade(pos),tunnel:tunG,pass:passN,passV:passV,passS:passS,passB:passB,vcap:vCap,vlead:vLead,crashN:LC.crashN,crashV:LC.crashV,bumpN:BMP.n,bumpV:BMP.v,bumpDv:BMP.dv,bumpK:BMP.k,draft:dftMe(),scrub:LC.on?(LC.sc||0):0,cv:{need:LC.on?+(LC.def||0).toFixed(2):0,ac:LC.ac||0}}),cvSet:n=>{CVA=clamp(n|0,0,2);},cvInfo:()=>({a:CVA,ac:LC.ac||0,def:LC.def||0,xr:LC.xr||0,sc:LC.sc||0,k:curv(pos)}),lane:lcReq,steer:lcSteer,lcSet:lcSet,lcPut:x=>{LC.x=clamp(+x||0,-4.5,5.9);LC.tgt=Math.round(LC.x/3.5);LC.vx=LC.vc=LC.vd=LC.vxo=0;return LC.x;},lcInfo:()=>({on:LC.on,lane:LC.tgt,x:LC.x,moving:Math.abs(LC.vx)>0.05,inv:LC.inv,fl:LC.fl,lim:LC.lim,vx:LC.vx}),lcCars:()=>cars.filter(c=>!c.off&&c.lane!==-9).map(c=>[+c.z.toFixed(2),+c.x.toFixed(2),+c.v.toFixed(2),c.t.L]),mbInfo:()=>({n:mbN,t:mbT,list:cars.filter(c=>!c.off&&(c.lane!==-9||c.rp)).map(c=>({b:c.t.bike?1:0,k:c.t.bike?c.t.kind:c.t.truck?9:8,z:+c.z.toFixed(2),x:+c.x.toFixed(2),v:+c.v.toFixed(2),vc:+c.vc.toFixed(2),L:c.t.L,w:c.t.w,ln:c.lane,lcm:c.lcm||0,bt:c.bt||0,tk:+(c.tk||0).toFixed(2),rl:+(c.rl||0).toFixed(3),rp:c.rp?1:0,fs:c.fast?c.fs:-1,agg:+(c.agg||0).toFixed(2)}))}),duel:{cand:()=>{const c=duCand();return c?{z:c.z+c.t.L/2+0.2,k:c.t.kind,p:c.pal,lv:c.lv||3,m:c.rm,rk:c.rk|0}:null;},start:duStart,stop:()=>{if(DU.st===1)duEnd(4);},prof:o=>{if(o&&o.vm>20){PF.vm=o.vm;PF.a0=clamp(o.a0||8,3,14);}return {vm:PF.vm,a0:PF.a0};},rv:(id,o)=>{if(o&&o.vm>20&&o.a&&o.a.length>6)RVT[id]=rvFix(id,{k:o.k!==undefined?o.k:RVT[id]?RVT[id].k:0,vm:o.vm,a:o.a});return RVT[id];},pool:o=>{if(o&&o.s&&o.s.length&&o.s.every(i=>RVT[i])&&RVT[o.u]&&(o.u!==POOL.u||o.s.join()!==POOL.s.join())){POOL.s=o.s.slice();POOL.u=o.u;if(DU.st===1)duEnd(4);for(const c of cars)if(c.t.bike&&!c.off){c.off=true;c.z=1e6;c.lane=-9;c.rp=null;c.bt=0;c.spl=0;}}return POOL;},info:()=>({st:DU.st,hp:DU.hp,m:DU.m,rk:DU.rk,hn:DU.hn,hd:DU.hd,hk:DU.hk,gap:DU.gap,t:DU.t,ph:DU.ph,cd:DU.ph===1?DU.tg-DU.t:0,tr:DU.ph===2?DU.t-DU.tg:0,v0:DUV0,vt:DU.vt,vb:DU.vb,lv:DU.lv,k:DU.k,p:DU.p,v:DU.c?DU.c.v:0,ln:DU.c?DU.c.lane:0,spl:DU.c?(DU.c.spl||0):0,vc:DU.c?DU.c.vc:0,lg:DU.c&&DU.c.ld?DU.c.ld.g:-1,lv2:DU.c&&DU.c.ld?DU.c.ld.o.v:-1,lcm:DU.c?DU.c.lcm:0,x:DU.c?DU.c.x:0,lx:DU.c&&DU.c.ld?DU.c.ld.o.x:0,lme:DU.c&&DU.c.ld&&DU.c.ld.o.me?1:0,lb:DU.c&&DU.c.ld&&DU.c.ld.o.t.bike?1:0,esc:DU.c&&DU.c.esc?1:0})},mbNear:()=>{let b=null,bd=135;for(const c of cars)if(c.t.bike&&!c.off&&c.lane!==-9){const d=Math.abs(c.z+c.t.L*0.4);if(d<bd){bd=d;b=c;}}return b?{z:b.z+b.t.L*0.4,x:b.x-LC.x,v:b.v,a:b.ac||0,k:b.t.kind,p:b.pal,bt:b.bt?1:0}:null;},mbCtl:o=>{if(o.on!==undefined)mbOn=!!o.on;if(o.t!==undefined)mbT=o.t;if(o.spawn){const fr=cars.filter(c=>c.t.bike&&c.off);if(fr.length){const r=mbSpawn(fr[0],o.spawn<0,null);if(r&&o.set){Object.assign(fr[0],o.set);if(o.set.rm&&RVT[o.set.rm]){fr[0].t=BT[RVT[o.set.rm].k];fr[0].col=MBCOL[fr[0].t.kind][fr[0].pal];}if(o.set.rk!==undefined)fr[0].lv=[2,4,5][o.set.rk];}return r;}return false;}}};
 })();
 
 /* ---------- 描画 ---------- */
@@ -8086,11 +8103,17 @@ function duRvRun(b){const s=makeSim(b),Z=s.S,hh=1/200,T=[0];s.ignition();let i=-
     a.push(0);return {vm:+Z.v.toFixed(2),a:a};};}
 /* ---- バトル（一騎打ち）の表示と進行 ----
    近く（前後 50m）にバイクがいると、N のボタンが「BATTLE」に変わる（B キーでも可）。押すと：
-   位置合わせ（相手が隣の車線の車体 3 台ぶん前に出て、両方 100km/h にそろえる。自車の速さはこのあいだ自動で 100km/h に寄せる）→ 3・2・1・GO → 勝負。
+   位置合わせ（相手が車の間を抜けて、車体 3 台ぶん前に出る。自車の速さとギアもこのあいだ自動で合わせる）→ 3・2・1・GO → 勝負。
    上に体力バーが 2 本出る（左＝自分、右＝相手）。後ろにいるほうが減り、離れているほど速く減る。0 になったほうが負け。
    バトル中に車やバイクに当たると、止まらずに自分の体力が減る（体力が 30% を切るとバーが点滅する）。
    相手は「車種」（自車の格に合わせた顔ぶれ。DU_RV・DU_POOL）と「腕前」（PRO／SEMI-PRO／AMA）で決まる。車の性能は諸元から計算したもの。音（カウントダウン・BGM・勝ち負けの曲・効果音）は makeDuSound */
-const DU_RK=['AMA','SEMI-PRO','PRO'],DUI={el:null,pt:0,st:-1,lv:'',a:-1,b:-1,g:'',pid:null,hn:0,rdy:false,snd:null,ph:-1,cn:'',pT:0,ld:0,gt:0,bgm:true};
+const DU_RK=['AMA','SEMI-PRO','PRO'],DUI={el:null,pt:0,st:-1,lv:'',a:-1,b:-1,g:'',pid:null,hn:0,rdy:false,snd:null,ph:-1,cn:'',pT:0,ld:0,gt:0,bgm:true,vt:-1,gg:0,gd:0,gn:0};
+/* GO のときのギア：速さ v0 から全開で 3 秒走ったとき（回りきったら上げる）、いちばん遠くまで進める段。GO のすぐあとに回りきってしまう段（1.1 秒もたない）は外す。車種ごとに 1 回だけ計算する */
+const DU_GR={};function duGear(b,v0){const k=b.id;if(DU_GR[k])return DU_GR[k];let best=b.gears.length,bs=-1;const o=[];
+  for(let g=1;g<=b.gears.length;g++){const s=makeSim(b),Z=s.S,hh=1/250,r0=v0*60*s.ratioOf(g)/(2*Math.PI*b.wheelR);if(r0>b.redline*0.93)continue;if(r0<b.idle*1.6)break;s.ignition();for(let i=0;i<600&&!Z.running;i++)s.step(hh);
+    Z.sinceStart=9;Z.gear=g;Z.v=v0;Z.rpm=r0;Z.locked=true;const d0=Z.dist;let x=0,t1=99;for(let i=0;i<750;i++){Z.thrIn=1;s.step(hh);x+=Z.v*hh;if(Z.rpm>b.redline*0.985&&Z.gear<b.gears.length){if(t1>9)t1=i*hh;s.shift(1);}}
+    o.push([g,Math.round(r0),+x.toFixed(1),+(Z.v*3.6).toFixed(0),+t1.toFixed(2)]);if(t1<1.1)continue;if(x>bs+0.25){bs=x;best=g;}}
+  window.__dgr=window.__dgr||{};window.__dgr[k]=[best,o];return DU_GR[k]=best;}
 /* 相手の車種の性能を、諸元から計算して走行画面へ渡す（起動のあと、数コマに分けて少しずつ）。Ninja H2R は自車の定義をそのまま使う */
 const duRvList=()=>DU_RV.concat(BIKES.filter(b=>b.id==='ninja-h2r').map(b=>Object.assign({},b,{name:b.label,k:0})));
 const duName=id=>{const b=duRvList().find(x=>x.id===id);return b?b.name:'RIVAL';};
@@ -8113,9 +8136,10 @@ function duUI(now){if(!DUI.el)duMk();
   const I=scene.duel.info(),dtg=Math.min(0.1,Math.max(0,(now-DUI.gt)/1000));DUI.gt=now;
   if(now-DUI.pt>200){DUI.pt=now;duPos();const c=I.st===0&&S.ign?scene.duel.cand():null,r=!!c;      /* 仕掛けられるあいだだけ、N のボタンが BATTLE になる */
     const ky=r?c.m+c.rk:'';if(r!==DUI.rdy||ky!==DUI.lv){DUI.rdy=r;DUI.lv=ky;const b=$('btnN');b.classList.toggle('btl',r);b.innerHTML=r?'<b>BATTLE</b><small class="rk'+c.rk+'">'+DU_RK[c.rk]+'</small>':'<b>N</b>';b.setAttribute('aria-label',r?'バトル開始':'ニュートラル');}}
+  DUI.vt=I.st===1&&I.ph<2?I.vt:-1;
   if(I.st!==DUI.st){DUI.st=I.st;$('duHud').hidden=I.st!==1;const r=$('duRes');
     if(I.st>=2){r.innerHTML='<b>'+(I.st===2?'WIN':I.st===3?'LOSE':'DRAW')+'</b>';r.className='du-res s'+I.st;r.hidden=false;$('duCnt').hidden=true;if(DUI.snd)DUI.snd.end(I.st===2?'win':I.st===3?'lose':'draw');}else r.hidden=true;
-    if(I.st===1){const lv=$('duLv'),nm=$('duNm');lv.textContent=DU_RK[I.rk];lv.className='rk'+I.rk;nm.textContent=duName(I.m);duFit(nm,lv);DUI.a=DUI.b=-1;DUI.g='';DUI.ph=-1;DUI.cn='';DUI.pT=0;DUI.ld=0;DUI.hn=0;$('duP0').classList.remove('hit');}}
+    if(I.st===1){const lv=$('duLv'),nm=$('duNm');lv.textContent=DU_RK[I.rk];lv.className='rk'+I.rk;nm.textContent=duName(I.m);duFit(nm,lv);DUI.a=DUI.b=-1;DUI.g='';DUI.ph=-1;DUI.cn='';DUI.gg=duGear(bike,I.v0);DUI.gd=0;DUI.gn=now+260;DUI.pT=0;DUI.ld=0;DUI.hn=0;$('duP0').classList.remove('hit');}}
   if(I.st!==1)return;
   const sn=DUI.snd,a=Math.ceil(I.hp[0]),b=Math.ceil(I.hp[1]);
   if(a!==DUI.a){DUI.a=a;$('duB0').style.width=a+'%';$('duP0').classList.toggle('low',a<30);}
@@ -8127,9 +8151,12 @@ function duUI(now){if(!DUI.el)duMk();
   if(I.ph!==DUI.ph){DUI.ph=I.ph;if(I.ph===1&&sn){sn.setRank(I.rk);sn.count(actx.currentTime+0.03);}}      /* 曲は相手の腕前ごと（AMA＝REDLINE RIOT、SEMI-PRO＝SLIPSTREAM、PRO＝KAGUTSUCHI）：位置合わせのあいだは静かな導入、GO から本編 */
   if(I.ph===0){if(sn&&!sn.form(I.rk)&&now-DUI.pT>620){DUI.pT=now;sn.pulse(actx.currentTime+0.02);}}else if(sn)sn.tick();
   {const cn=I.ph===0?'READY':I.ph===1?String(Math.max(1,Math.ceil(I.cd))):I.tr<0.9?'GO!':'',e=$('duCnt');if(cn!==DUI.cn){DUI.cn=cn;e.hidden=!cn;e.textContent=cn;e.className='du-cnt'+(I.ph===0?' r':cn==='GO!'?' g':'');void e.offsetWidth;e.classList.add('p');}}
-  if(I.ph<2){/* 公平に始めるため、GO までは自車の速さを 100km/h に寄せる。回りすぎるギアなら上げる */
-    S.v=S.v>I.v0?Math.max(I.v0,S.v-16*dtg):Math.min(I.v0,S.v+8*dtg);
-    if(S.gear>0&&S.gear<bike.gears.length&&I.v0*60*sim.ratioOf(S.gear)/(2*Math.PI*bike.wheelR)>bike.redline*0.93)sim.shift(1);}
+  if(I.ph<2){/* 公平に始めるため、GO までは自車の速さを相手に合わせて寄せる（最後は 100km/h）。ギアは、GO からいちばん伸びる段へ 1 段ずつ */
+    S.v=S.v>I.vt?Math.max(I.vt,S.v-I.vb*dtg):Math.min(I.vt,S.v+8*dtg);
+    if(now>DUI.gn&&!S.clutch){const rp=g=>S.v*60*sim.ratioOf(g)/(2*Math.PI*bike.wheelR),mx=bike.redline*0.95;let d=0;
+      if(!DUI.gd){if(S.gear===DUI.gg)DUI.gd=1;else if(S.gear===0)d=1;else if(S.gear<DUI.gg)d=1;else if(rp(S.gear-1)<mx)d=-1;}
+      else if(S.gear>0&&S.gear<bike.gears.length&&rp(S.gear)>mx)d=1;
+      if(d){const u=S.thrIn;S.thrIn=0;sim.shift(d);S.thrIn=u;DUI.gn=now+(d<0?210:170);}}}
   else if(sn){sn.climax(Math.min(I.hp[0],I.hp[1])<30);const cur=g>5?1:g<-5?-1:DUI.ld;if(cur!==DUI.ld){DUI.ld=cur;sn.lead(cur>0);}}
 }
 function timers(dt){
@@ -8230,6 +8257,7 @@ function frame(now){
   if(E0.scrub>0){S.v=Math.max(0,S.v-E0.scrub*dt);const tn=performance.now();if(tn-(window.__scT||0)>180){window.__scT=tn;try{if(navigator.vibrate)navigator.vibrate(25);}catch(e){}}}
   S.draft=E0.draft||0;      /* スリップストリーム：前の車の真後ろにいるあいだ、空気抵抗が減る（割合は走行画面側が出す） */
   if(E0.bumpN!==bumpSeen){bumpSeen=E0.bumpN;if(E0.bumpV<S.v)S.v=E0.bumpV;try{if(navigator.vibrate)navigator.vibrate(E0.bumpK===2?30:[50,30,60]);}catch(e){}}
+  if(DUI.vt>0){S.thrIn=S.v>DUI.vt+0.6?0:clamp(0.22+(DUI.vt-S.v)*0.12,0.1,0.8);S.brake=0;}
   if(crashT>0){crashT-=dt;S.thrIn=0;S.brake=1;}
   /* 緊急制御：前の車に追突する距離まで詰まったら、スロットルを閉じて強くブレーキをかけ、直前で前の車と同じ速度まで落とす */
   const uT=S.thrIn;S.thrUser=uT;
