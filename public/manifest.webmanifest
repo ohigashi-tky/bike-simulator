@@ -1,10 +1,10 @@
 {
-  "name": "SPLIT LANE",
-  "short_name": "SPLIT LANE",
+  "name": "LEAN SIXTY",
+  "short_name": "LEAN SIXTY",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0c0d0f",
-  "theme_color": "#0c0d0f",
+  "background_color": "#0d0e10",
+  "theme_color": "#0d0e10",
   "icons": [
     {
       "src": "/icon-192.png",
