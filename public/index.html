@@ -2657,8 +2657,8 @@ const scene=(function(){
   function islLeave(){if(!ISL.on)return;ISL.on=0;rcLeave();if(IR.sv){const q=IR.sv;pos=q.pos;LC.x=q.x;[wxI,cloud,rain,wind,wet]=q.wx;for(const [c,o,z,l,x] of q.c){if(c.t.bike)continue;c.off=o;c.z=z;c.lane=l;c.x=x;}IR.sv=null;}LC.vx=LC.vc=LC.vd=LC.vxo=0;CAMX=LC.x;roll=0;}
   /* ---------- マン島のレース。1 台ずつ 10 秒おきに出て、かかった時間で順位が決まる。
      ・ボード：架空の選手 49 人の「いつものタイム」。1 位 16:38 前後〜20 位 17:56 前後〜最下位 19:55 前後で、実際の最上位クラス（1000cc のスーパースポーツ）の 1 周の散らばりに合わせてある。
-       自分がどの車種でも、相手は同じ 49 台
-     ・道の上の相手：全員 1000cc のスーパースポーツで、ボードと同じタイムの走り（その日の調子で 0.2〜2.5% 遅いだけ）。自分の速さに合わせて遅くすることはしない。
+       車種ごとに、その車で出せる限りのタイムの比で伸び縮みさせる（どの車種でも、自分と同じ級の相手と競う。H2R なら H2R 級、400cc なら 400cc 級）
+     ・道の上の相手：全員フルカウルのレース車で、性能は自分の車種と同じ級。ボードと同じタイムの走り（その日の調子で 0.2〜2.5% 遅いだけ）。自分の速さに合わせて遅くすることはしない。
        だれを、何秒前・何秒後に出すかだけを、自分の見込みタイムから決める（追いつく相手と、抜いていく相手が、1 周の中に散らばるように）
      ・自分：全周は 10 秒おきの列の途中から。区間は走りながら線を越えて始まる。タイムは車種とコースごとに残る ---------- */
   const RC={st:0,t:0,pen:0,N:50,R:[],sp:[],ev:null,evQ:[],evN:0,rank:0,res:null,slots:[],base:0,c:null,d:0,a:0,L:1,pass:0,lost:0,tr:[],bt:null,dl:null,hold:0,air:0};
@@ -2670,11 +2670,13 @@ const scene=(function(){
   /* 基準の 1 周：止まった所から出て、ラインの上を全開とブレーキでつなぐ */
   function rcTab(q,VT){const D=ISD,N=D.N,V=new Float32Array(N+1),T=new Float64Array(N+1),A=q.A;let v=.5;for(let i=0;i<N;i++){V[i]=v;const x=Math.min(258,v*2),j=x|0,a=Math.max(-3,A[j]+(A[j+1]-A[j])*(x-j)-9.81*D.G[i]);const w=Math.max(4,Math.min(VT[(i+1)%N],Math.sqrt(Math.max(.1,v*v+2*a*D.ds))));T[i+1]=T[i]+2*D.ds/(v+w);v=w;}V[N]=v;return {V:V,T:T};}
   function rcBase(){const q=rcTab(islAcc(bike),IR.VT);RC.V=q.V;RC.T=q.T;RC.base=q.T[ISD.N];
-    /* 相手の走り：レース用の 1000cc（市販の R1 より軽く、少し力があり、最高速 315km/h 前後）で、いちばん速い走り F と、ゆっくりめの走り W。選手はその間のどこか（直線はみんな速く、差はおもにカーブとブレーキでつく） */
-    if(!RC.F){const b=BIKES.find(b=>b.id==='yzf-r1-2026')||bike,a=islAcc(Object.assign({},b,{id:'tt',mass:b.mass-22,cda:b.cda*.94,final:b.final*.962,torque:b.torque.map(q=>[q[0],q[1]*1.05])}));RC.F=rcTab(a,islVT(16.4,11.4,a.vm));RC.W=rcTab(a,islVT(9.4,7.0,a.vm*.955));}
+    /* 相手の走り：自分の車種をレース用に仕立てた車（約 1 割軽く、少し力があり、最高速も少し高い）で、いちばん速い走り F と、ゆっくりめの走り W。選手はその間のどこか（直線はみんな速く、差はおもにカーブとブレーキでつく）。kb＝R1 とのタイムの比 */
+    const TB=RC.TB||(RC.TB={}),B1=BIKES.find(b=>b.id==='yzf-r1-2026')||bike,lim=b=>{const a=islAcc(b);return rcTab(a,islVT(16.2,11.4,a.vm)).T[ISD.N];};if(!TB[bike.id]){const b=bike,a=islAcc(Object.assign({},b,{id:'tt-'+b.id,mass:b.mass*.89,cda:b.cda*.94,final:b.final*.962,torque:b.torque.map(q=>[q[0],q[1]*1.05])}));TB[b.id]={F:rcTab(a,islVT(16.4,11.4,a.vm)),W:rcTab(a,islVT(9.4,7.0,a.vm*.955)),kb:lim(b)/lim(B1)};}
+    RC.F=TB[bike.id].F;RC.W=TB[bike.id].W;RC.kb=TB[bike.id].kb;
     /* 49 人の割合：全周と、区間ごとの得意・不得意 */
-    if(!RC.P){const P=RC.P=[],r=rcRnd(20260612);for(let i=0;i<49;i++){const p=i+1;let k=0;while(k<RCD.length-2&&RCD[k+1][0]<p)k++;const a=RCD[k],b=RCD[k+1],t=a[1]+(b[1]-a[1])*(p-a[0])/(b[0]-a[0])+(i?(r()-.5)*Math.min(6,2+i*.12):0);const w=[0,0,0,0,0].map(()=>(r()-.5)*.022);r();r();P.push({n:RCN[i],c:RCNAT[i],r:t,w:w,p:5+i*7%16});}
-      const o=P.map((e,i)=>i);P.sort((x,y)=>x.r-y.r);const fN=RC.F.T[ISD.N],wN=RC.W.T[ISD.N];for(const e of P){e.q=(e.r-fN)/(wN-fN);const s=RCO.slice(1).map(c=>rcTE(e,c.b-.01)-rcTE(e,c.a));let m=0,W=0;for(let i=0;i<5;i++){m+=e.w[i]*s[i];W+=s[i];}for(let i=0;i<5;i++)e.w[i]-=m/W;}}}
+    if(!RC.P){const P=RC.P=[],r=rcRnd(20260612);for(let i=0;i<49;i++){const p=i+1;let k=0;while(k<RCD.length-2&&RCD[k+1][0]<p)k++;const a=RCD[k],b=RCD[k+1],t=a[1]+(b[1]-a[1])*(p-a[0])/(b[0]-a[0])+(i?(r()-.5)*Math.min(6,2+i*.12):0);const w=[0,0,0,0,0].map(()=>(r()-.5)*.022);r();r();P.push({n:RCN[i],c:RCNAT[i],r:t,w:w,w0:w.slice(),p:5+i*7%16});}
+P.sort((x,y)=>x.r-y.r);}
+    {const fN=RC.F.T[ISD.N],wN=RC.W.T[ISD.N];for(const e of RC.P){e.q=(e.r*RC.kb-fN)/(wN-fN);const s=RCO.slice(1).map(c=>rcTE(e,c.b-.01)-rcTE(e,c.a));let m=0,W=0;for(let i=0;i<5;i++){m+=e.w0[i]*s[i];W+=s[i];}for(let i=0;i<5;i++)e.w[i]=e.w0[i]-m/W;}}}
   const rcX=(T,s)=>{const L=ISD.LAP,k=Math.floor(s/L),x=(s-k*L)/ISD.ds,i=Math.min(ISD.N-1,x|0);return k*(T[ISD.N]-2)+T[i]+(T[i+1]-T[i])*(x-i);},rcT=s=>rcX(RC.T,s);
   /* 選手 e の走り：道のり → 時間、時間 → 道のり、速さ */
   const rcTE=(e,s)=>{const a=rcX(RC.F.T,s);return a+(rcX(RC.W.T,s)-a)*e.q;};
@@ -2748,7 +2750,7 @@ const scene=(function(){
       const u=clamp(uL+q.d,-hw,hw);q.u=u;const K=isI(IR.K,s),lean=Math.atan(clamp(K*q.v*q.v,-14,14)/9.81),pu=c.u0===undefined?u:c.u0,vu=dt>0?(u-pu)/dt:0;c.u0=u;
       c.z=q.z;c.x=u;c.isS=s;c.lv=q.wait?0:q.dv||0;c.no=q.no;c.v=c.vc=q.v;const ac=dt>0&&c.va!==undefined?clamp((q.v-c.va)/dt,-10,10):0;c.va=q.v;c.ac=(c.ac||0)+(ac-(c.ac||0))*(1-Math.exp(-dt/.2));c.brk=c.ac<-2.5?1:0;c.rl=(c.rl||0)+(clamp(lean*.93+vu*.05,-.95,.95)-(c.rl||0))*(1-Math.exp(-dt/.12));c.tk=(c.tk||0)+(((q.v>38&&c.ac>-2)?1:.15)-(c.tk||0))*(1-Math.exp(-dt/.3));c.hd=0;
       /* 接触：横に押し合う。まともに追突したら速さを落とす */
-      if(!q.wait&&LC.inv<=0&&q.z<1.6&&q.z>-2.2&&Math.abs(u-IR.u)<.62&&v>3){const sd=u>IR.u?1:-1;IR.dv-=sd*2.2;q.dv=(q.dv||0)+sd*2.2;LC.jw=-sd*.9;LC.inv=.5;rcEv('touch',{});if(q.z>.6&&v-q.v>2){BMP.n++;BMP.v=Math.max(0,q.v-1.5);BMP.dv=v-q.v;BMP.k=0;}}
+      if(!q.wait&&LC.inv<=0&&q.z<1.6&&q.z>-2.2&&Math.abs(u-IR.u)<.62&&v>3){const sd=u>IR.u?1:-1;IR.dv-=sd*2.2;q.dv=(q.dv||0)+sd*2.2;LC.jw=-sd*.9;LC.inv=.5;rcEv('touch',{n:q.n,z:q.z,rv:q.v-v,sd:q.sd,sl:q.sl});if(q.z>.6&&v-q.v>2){BMP.n++;BMP.v=Math.max(0,q.v-1.5);BMP.dv=v-q.v;BMP.k=0;}}
       /* 抜き・抜かれのときの風切り音の合図 */
       const rel=q.v-v,tc=Math.abs(rel)>2?-q.z/rel:-1;if(Math.abs(q.z)>60)c.ws=false;else if(!c.ws&&tc>0&&tc<1.4*clamp(5/Math.abs(rel),.07,.8)){c.ws=true;passN++;passV=Math.abs(rel);passS=u<IR.u?-1:1;passB=0;}}}
   function rcReady(){if(!IR.line||IR.bk!==bike.id)islLine();if(!RC.V)rcBase();}
