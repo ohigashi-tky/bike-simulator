@@ -1,6 +1,7 @@
 {
-  // Cloudflare Pages の設定。public/ をそのまま公開する
+  // Cloudflare Pages の設定。public/ をそのまま公開する。functions/ は世界ランキングの受付（/api/…）
   "name": "bike-simulator",
   "compatibility_date": "2026-06-01",
-  "pages_build_output_dir": "./public"
+  "pages_build_output_dir": "./public",
+  "d1_databases": [{ "binding": "DB", "database_name": "lean-sixty-rank", "database_id": "958a5aef-5632-4cc1-8ee9-1c9712fff52a" }]
 }

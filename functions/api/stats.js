@@ -1,0 +1,20 @@
+// 利用の集計を見る（/stats のページ用）。鍵を知っている人だけ
+import { json, fail, init, busy, body, day } from '../../lib/rank.js';
+export async function onRequestPost({ request, env }) {
+  if (busy(request, 20)) return fail('busy', 429);
+  const q = await body(request); if (!q || typeof q.k !== 'string') return fail('bad');
+  try {
+    await init(env.DB); const m = await env.DB.prepare("SELECT v FROM meta WHERE k='stat'").first(); if (!m || m.v !== q.k) return fail('key', 403);
+    const now = Date.now(), d0 = day(now - 29 * 864e5);
+    const R = await env.DB.batch([
+      env.DB.prepare('SELECT d, COUNT(*) AS u, SUM(o) AS o, SUM(r) AS r, SUM(r>0) AS p FROM act WHERE d>=? GROUP BY d ORDER BY d').bind(d0),
+      env.DB.prepare('SELECT d, COUNT(*) AS n FROM usr WHERE d>=? GROUP BY d').bind(d0),
+      env.DB.prepare('SELECT COUNT(*) AS n FROM usr'),
+      env.DB.prepare('SELECT COUNT(*) AS n FROM act WHERE d>=? AND at>?').bind(day(now - 36e5), now - 20 * 60e3),
+      env.DB.prepare('SELECT c, SUM(n) AS n, SUM(f) AS f FROM run GROUP BY c'), env.DB.prepare('SELECT b, SUM(n) AS n FROM run GROUP BY b'),
+      env.DB.prepare('SELECT COUNT(*) AS n, COUNT(DISTINCT u) AS u FROM rec'),
+      env.DB.prepare('SELECT COUNT(DISTINCT u) AS n FROM act WHERE d>=?').bind(day(now - 6 * 864e5)),
+    ]);
+    const g = i => R[i].results; return json({ now, d0, today: day(now), days: g(0), fresh: g(1), users: g(2)[0].n, live: g(3)[0].n, courses: g(4), bikes: g(5), rec: g(6)[0], week: g(7)[0].n });
+  } catch (e) { console.error(e && e.message); return fail("db", 503); }
+}
