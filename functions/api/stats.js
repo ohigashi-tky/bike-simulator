@@ -14,7 +14,8 @@ export async function onRequestPost({ request, env }) {
       env.DB.prepare('SELECT c, SUM(n) AS n, SUM(f) AS f FROM run GROUP BY c'), env.DB.prepare('SELECT b, SUM(n) AS n FROM run GROUP BY b'),
       env.DB.prepare('SELECT COUNT(*) AS n, COUNT(DISTINCT u) AS u FROM rec'),
       env.DB.prepare('SELECT COUNT(DISTINCT u) AS n FROM act WHERE d>=?').bind(day(now - 6 * 864e5)),
+      env.DB.prepare('SELECT COUNT(DISTINCT u) AS n FROM act WHERE r>0'), env.DB.prepare('SELECT COUNT(DISTINCT u) AS n FROM act WHERE d>=? AND r>0').bind(day(now - 6 * 864e5)),
     ]);
-    const g = i => R[i].results; return json({ now, d0, today: day(now), days: g(0), fresh: g(1), users: g(2)[0].n, live: g(3)[0].n, courses: g(4), bikes: g(5), rec: g(6)[0], week: g(7)[0].n });
+    const g = i => R[i].results; return json({ now, d0, today: day(now), days: g(0), fresh: g(1), users: g(2)[0].n, live: g(3)[0].n, courses: g(4), bikes: g(5), rec: g(6)[0], week: g(7)[0].n, ply: g(8)[0].n, pwk: g(9)[0].n });
   } catch (e) { console.error(e && e.message); return fail("db", 503); }
 }

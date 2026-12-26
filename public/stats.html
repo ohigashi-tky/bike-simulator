@@ -9,8 +9,8 @@ main{max-width:760px;margin:0 auto;display:grid;gap:34px}
 header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{margin:0;font:400 22px/1.2 LeanSixty,sans-serif}
 header p{margin:0;color:var(--dim);font-size:13px}
-.now{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:18px 28px}
-.now .k{grid-column:1/-1}
+.now{display:flex;flex-wrap:wrap;align-items:flex-end;gap:22px 44px}
+.now .kt{width:auto;margin:0;font-size:13px}.now .kt th{color:var(--sub);padding:0 26px 4px 0;border:0}.now .kt td{padding:3px 26px 3px 0;border:0;font:400 24px/1.2 LeanSixty,sans-serif}.now .kt td:first-child{font:13px/1.2 inherit;font-family:inherit;font-size:13px;color:var(--sub);vertical-align:middle}.now .kt td:nth-child(3){color:var(--sub)}
 .now div{display:grid;gap:2px}
 .now span{color:var(--sub);font-size:13px}
 .now b{font:400 30px/1 LeanSixty,sans-serif}
@@ -25,7 +25,6 @@ h2{margin:0 0 10px;font-size:15px;font-weight:600}
 .tip{position:absolute;top:-4px;transform:translate(-50%,-100%);background:#1b2129;border:1px solid var(--ln);border-radius:6px;padding:5px 9px;font-size:12px;white-space:nowrap;pointer-events:none}
 .tip[hidden]{display:none}
 .two{display:grid;gap:34px}
-@media (min-width:680px){.now{grid-template-columns:repeat(5,auto);align-items:end}.now .k{grid-column:auto}}
 @media (min-width:680px){.two{grid-template-columns:1fr 1fr}}
 .hb{display:grid;gap:9px;margin:0;padding:0;list-style:none}
 .hb li{display:grid;grid-template-columns:118px 1fr 48px;align-items:center;gap:10px;font-size:13px}
@@ -53,10 +52,10 @@ const bars=(id,key,tip)=>{const e=document.getElementById(id),W=Math.max(280,e.c
 const CN={lap:'全周',s1:'1 グレンヘレン',s2:'2 バラフ',s3:'3 ラムジー',s4:'4 スネーフェル',s5:'5 グランドスタンド'},BN={'yzf-r1-2026':'YZF-R1','ninja-h2r':'Ninja H2R','mt09sp-2024':'MT-09 SP','cb400sf-nc42':'CB400SF'};
 const hb=(L,N,f)=>{const m=Math.max(1,...L.map(x=>x.n));return '<ul class="hb">'+Object.keys(N).map(k=>{const x=L.find(y=>y[f]===k)||{n:0};return '<li><span>'+N[k]+'</span><i style="width:'+(x.n/m*100).toFixed(1)+'%'+(x.n?'':';visibility:hidden')+'"></i><b>'+x.n+'</b></li>';}).join('')+'</ul>';};
 M.innerHTML='<header><h1>LEAN SIXTY</h1><p>'+new Date(q.now).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' 時点</p></header>'+
-'<div class="now"><div class="k"><span>いま遊んでいる人</span><b>'+q.live+'</b></div><div><span>きょう</span><b>'+T.u+'</b></div><div><span>7 日間</span><b>'+q.week+'</b></div><div><span>これまで</span><b>'+q.users+'</b></div><div><span>ランキング登録</span><b>'+q.rec.u+'</b></div></div>'+
-'<section><h2>1 日の利用者数</h2><div class="ch" id="c1" data-l="1 日の利用者数（30 日間）"></div></section><section><h2>1 日に走った回数</h2><div class="ch" id="c2" data-l="1 日に走った回数（30 日間）"></div></section>'+
+'<div class="now"><div class="k"><span>いま遊んでいる人</span><b>'+q.live+'</b></div><div class="g2"><table class="kt"><thead><tr><th></th><th>走った人</th><th>開いた人</th></tr></thead><tbody><tr><td>きょう</td><td>'+T.p+'</td><td>'+T.u+'</td></tr><tr><td>7 日間</td><td>'+q.pwk+'</td><td>'+q.week+'</td></tr><tr><td>これまで</td><td>'+q.ply+'</td><td>'+q.users+'</td></tr></tbody></table></div><div><span>ランキング登録</span><b>'+q.rec.u+'</b></div></div>'+
+'<section><h2>1 日に走った人</h2><div class="ch" id="c1" data-l="1 日に走った人（30 日間）"></div></section><section><h2>1 日に走った回数</h2><div class="ch" id="c2" data-l="1 日に走った回数（30 日間）"></div></section>'+
 '<div class="two"><section><h2>コースごとの走行回数</h2>'+hb(q.courses,CN,'c')+'</section><section><h2>車種ごとの走行回数</h2>'+hb(q.bikes,BN,'b')+'</section></div>'+
-'<details><summary>日ごとの数字</summary><div class="tw"><table><thead><tr><th>日付</th><th>利用者</th><th>はじめての人</th><th>開いた回数</th><th>走った人</th><th>走った回数</th></tr></thead><tbody>'+days.slice().reverse().map(x=>'<tr><td>'+md(x.d)+'</td><td>'+x.u+'</td><td>'+x.n+'</td><td>'+x.o+'</td><td>'+x.p+'</td><td>'+x.r+'</td></tr>').join('')+'</tbody></table></div></details>'+
-'<p class="msg" style="font-size:12px;margin:0">利用者は端末（ブラウザ）ごとに数えています。いま遊んでいる人は、20 分以内に開くか走り出した人の数です。</p>';
-const dr=()=>{bars('c1','u',x=>x.u+' 人（はじめて '+x.n+'）');bars('c2','r',x=>x.r+' 回（'+x.p+' 人）');};dr();let w0=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w0){w0=innerWidth;dr();}});})();
+'<details><summary>日ごとの数字</summary><div class="tw"><table><thead><tr><th>日付</th><th>開いた人</th><th>はじめての人</th><th>開いた回数</th><th>走った人</th><th>走った回数</th></tr></thead><tbody>'+days.slice().reverse().map(x=>'<tr><td>'+md(x.d)+'</td><td>'+x.u+'</td><td>'+x.n+'</td><td>'+x.o+'</td><td>'+x.p+'</td><td>'+x.r+'</td></tr>').join('')+'</tbody></table></div></details>'+
+'<p class="msg" style="font-size:12px;margin:0">人数は端末（ブラウザ）ごとに数えています。いま遊んでいる人は、20 分以内に開くか走り出した人の数です。</p>';
+const dr=()=>{bars('c1','p',x=>x.p+' 人（開いた人 '+x.u+'）');bars('c2','r',x=>x.r+' 回');};dr();let w0=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w0){w0=innerWidth;dr();}});})();
 </script></body></html>
