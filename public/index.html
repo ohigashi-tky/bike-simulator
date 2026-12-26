@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="LEAN SIXTY">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,600;1,700;1,800&family=Michroma&display=swap">
-<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=293;</script>
+<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=294;</script>
 <style>
 :root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (display-mode:standalone){:root{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}}
@@ -513,7 +513,7 @@ html.is-res .isl,html.is-res .smap{opacity:0}
 .isel .se-bi button{width:38px;height:36px;display:flex;align-items:center;justify-content:center}
 .se-pn{position:absolute;left:0;right:0;bottom:0;padding:26px max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:linear-gradient(180deg,rgba(11,15,20,0),#0b0f14 34px);display:flex;flex-direction:column;gap:10px}
 .se-hd h2{font:400 21px/1.1 LeanSixty,"Arial Black",sans-serif;letter-spacing:.01em}
-.se-hd p{margin-top:5px;font-size:14px;font-weight:500;line-height:1.3;color:#b9c0c8}
+.se-hd p{margin-top:5px;font-size:14px;font-weight:500;line-height:1.3;color:#b9c0c8}.se-hd p span{white-space:nowrap;margin-right:.9em}
 .se-el{width:100%;height:58px;display:block}
 .se-me{display:flex;align-items:center;gap:16px}
 .se-pp{display:flex;align-items:baseline;gap:4px;min-width:84px}
@@ -532,7 +532,7 @@ html.is-res .isl,html.is-res .smap{opacity:0}
 .se-bd li.me i,.ir-w li.me i{color:#12140a}
 .se-bd li.me b,.ir-w li.me b{font-weight:600}
 .se-rf{font-size:12px;color:#8b949e;text-align:right;min-height:14px;line-height:14px}
-.se-cs{display:grid;grid-template-columns:1.6fr repeat(5,1fr);gap:6px}
+.se-cs{display:grid;grid-template-columns:repeat(5,1fr) 1.6fr;gap:6px}
 .isel .se-cs button{height:42px;line-height:42px;font-size:17px;font-weight:600;background:rgba(255,255,255,.09);border-radius:7px;transition:background .15s,color .15s}
 .isel .se-cs button.on{background:#F2F2F0;color:#12140a}
 .isel .se-go{position:relative;height:56px;clip-path:polygon(32.3px 0,100% 0,calc(100% - 32.3px) 100%,0 100%);background:#C8FF3E;color:#12140a;overflow:hidden;font:400 25px/56px LeanSixty,"Arial Black",sans-serif;letter-spacing:0;margin-top:2px}
@@ -879,7 +879,7 @@ window.AP=(function(){var F=window.AP_F||{},P={};
   function go(m){if(m)md=m;if(gone)return;if(wait())return;if(md!=='i'&&window.__islOut)window.__islOut();if(gate){gate=false;T.classList.remove('tt-gate');if(TP)TP.style.visibility='hidden';}gone=true;T.classList.add('tt-out');{var f1=!went;went=1;if(f1&&md!=='i'&&window.__preStart){try{window.__preStart();}catch(e){}}setTimeout(function(){if(window.__onStart)window.__onStart(f1,md);},360);}      /* 最初の 1 回は、押した瞬間に位置を左の車線の左寄りへ（タイトルが消えていく間に、前の位置が一瞬見えないように） */      /* 走行画面へ：エンジンを自動でかける。最初の 1 回は、いちばん左の車線の左寄りから */
     removeEventListener('keydown',key,true);if(window.__tb)window.__tb.stop();if(window.__snd&&window.__snd.hold)window.__snd.hold(false);
     setTimeout(function(){T.hidden=true;vid();},430);}
-  function key(e){if(gone||e.metaKey||e.ctrlKey||e.altKey)return;
+  function key(e){if(gone||window.__iselOn||e.metaKey||e.ctrlKey||e.altKey)return;
     if(gate){if(!/^(Shift|Control|Alt|Meta|Tab|Escape|CapsLock)$/.test(e.key)){open();e.preventDefault();e.stopImmediatePropagation();}return;}
     if(document.querySelector('dialog[open]'))return;
     var b=e.target&&e.target.closest&&e.target.closest('button');
@@ -9975,17 +9975,17 @@ function islRes(q){ISN.bgm('result');const r=IU.rs,mv=q.nb&&q.oldR?q.oldR-q.best
   r.hidden=false;document.documentElement.classList.add('is-res');void r.offsetWidth;r.classList.add('on');lay(q.old?Ro:Math.min(50,Rn+6),false);W.scrollTop=see(q.old?Ro:Math.min(50,Rn+6));ISN.bgm('result',q.nb);
   if(q.nb||!q.old){const a=q.old?Ro:Math.min(50,Rn+6);IU.ra=setTimeout(()=>{lay(Rn,true);const t0=performance.now(),d=1150,s0=W.scrollTop,s1=see(Rn);let lp=a;const st=()=>{const k=Math.min(1,(performance.now()-t0)/d),e=1-Math.pow(1-k,3);W.scrollTop=s0+(s1-s0)*e;const p=Math.round(a+(Rn-a)*e);if(p!==lp){lp=p;const z=$('irP');if(z)z.textContent='P'+p;ISN.fx('tick',.5);}if(k<1&&!r.hidden)requestAnimationFrame(st);else if(!r.hidden&&a!==Rn)ISN.fx('rank');};requestAnimationFrame(st);},700);}else{lay(Rn,false);W.scrollTop=see(Rn);const z=$('irP');if(z)z.textContent='P'+Rn;}}
 /* ---------- コース選択 ---------- */
-const ISEL=(()=>{const X={on:0,id:'lap',from:'ttl',cb:null,busy:0};let el,map,mg,bmp=null,raf=0,geo=null,ax=0;
-  const CO=()=>scene.isl.CO,co=()=>CO().find(c=>c.id===X.id);
+const ISEL=(()=>{const X={on:0,id:'s1',from:'ttl',cb:null,busy:0};let el,map,mg,bmp=null,raf=0,geo=null,ax=0;
+  const CO=()=>scene.isl.CO,OR=()=>{const a=CO();return a.slice(1).concat(a[0]);}/* 並べる順：区間 1〜5、最後に全周 */,co=()=>CO().find(c=>c.id===X.id);
   function mk(){el=document.createElement('div');el.id='isel';el.className='isel';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','コース選択');
     el.innerHTML='<canvas class="se-map" aria-hidden="true"></canvas><div class="se-top"><button type="button" class="se-bk" aria-label="戻る"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="se-bi"><button type="button" data-b="-1" aria-label="前の車種"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span id="seB"></span><button type="button" data-b="1" aria-label="次の車種"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>'+
       '<div class="se-pn"><div class="se-hd"><h2 id="seN"></h2><p id="seJ"></p></div><canvas class="se-el" aria-hidden="true"></canvas><div class="se-me"><div class="se-pp"><b id="seP"></b><small id="seS"></small></div><div class="se-pt"><p id="seT"></p><p id="seX"></p></div></div><div class="se-tr">'+(WR.on?RKT:'')+'<p class="se-rf" id="seR"></p></div><div class="se-bd"><ol id="seO"></ol></div><div class="se-cs" role="group" aria-label="コース"></div><button type="button" class="se-go" id="seG"><span>START</span></button></div>';
     document.body.appendChild(el);map=el.querySelector('.se-map');mg=map.getContext('2d');
-    el.querySelector('.se-cs').innerHTML=CO().map((c,i)=>'<button type="button" data-c="'+c.id+'" aria-label="'+c.j+'">'+(i?i:'全周')+'</button>').join('');
+    el.querySelector('.se-cs').innerHTML=OR().map((c,i)=>'<button type="button" data-c="'+c.id+'" aria-label="'+c.j+'">'+(c.id==='lap'?'全周':i+1)+'</button>').join('');
     el.addEventListener('click',e=>{if(X.busy)return;const b=e.target.closest&&e.target.closest('button');if(!b){if(WR.on&&WR.tab==='w'&&e.target.closest('.se-bd li.me')){ISN.ui('sel');const w=el.querySelector('.se-bd');w.scrollTop=0;const O=$('seO'),d=document.createElement('div');O.hidden=true;w.appendChild(d);w.classList.add('ed');X.ed=()=>{d.remove();O.hidden=false;w.classList.remove('ed');X.ed=null;};wrEdit(d,()=>{X.ed();upd();});}return;}if(b.classList.contains('wp-ok'))return;if(X.ed)X.ed();if(b.dataset.r){WR.setTab(b.dataset.r);ISN.ui('sel');upd();return;}if(b.dataset.c){if(b.dataset.c!==X.id){X.id=b.dataset.c;ISN.ui('sel');try{localStorage.setItem('islCo',X.id);}catch(z){}upd();}}else if(b.dataset.b){const s=$('bikeSel'),n=s.options.length;s.selectedIndex=(s.selectedIndex+(+b.dataset.b)+n)%n;window.__noIgn=1;s.dispatchEvent(new Event('change',{bubbles:true}));setTimeout(()=>{window.__noIgn=0;},700);ISN.ui('sel');setTimeout(()=>{scene.isl.ready();upd();},30);}else if(b.id==='seG')go();else if(b.classList.contains('se-bk')){ISN.ui('back');close(true);}});
     map.addEventListener('click',e=>{if(X.busy||!geo)return;const r=map.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=1e9,s=0;for(const q of geo.pts){const d=(q[0]-x)**2+(q[1]-y)**2;if(d<b){b=d;s=q[2];}}if(b<2600){const c=CO().slice(1).find(q=>s>=q.a&&s<q.b);if(c&&c.id!==X.id){X.id=c.id;ISN.ui('sel');upd();}}});
     addEventListener('resize',()=>{if(X.on){bmp=null;layout();}});
-    addEventListener('keydown',e=>{if(!X.on||X.busy||X.ed||e.metaKey||e.ctrlKey)return;const L=CO(),i=L.findIndex(c=>c.id===X.id);if(e.key==='ArrowRight'||e.key==='ArrowLeft'){X.id=L[(i+(e.key==='ArrowRight'?1:L.length-1))%L.length].id;ISN.ui('sel');upd();}else if(e.key==='Enter'&&!(e.target.closest&&e.target.closest('button')))go();else if(e.key==='Escape')close(true);else if(e.key!=='Tab'&&e.key!=='Enter'&&e.key!==' ')return;if(e.key!=='Tab'&&!(e.target.closest&&e.target.closest('button')&&(e.key===' '||e.key==='Enter')))e.preventDefault();e.stopImmediatePropagation();},true);}
+    addEventListener('keydown',e=>{if(!X.on||X.busy||X.ed||e.metaKey||e.ctrlKey)return;const L=OR(),i=L.findIndex(c=>c.id===X.id);if(e.key==='ArrowRight'||e.key==='ArrowLeft'){X.id=L[(i+(e.key==='ArrowRight'?1:L.length-1))%L.length].id;ISN.ui('sel');upd();}else if(e.key==='Enter'&&!(e.target.closest&&e.target.closest('button')))go();else if(e.key==='Escape')close(true);else if(e.key!=='Tab'&&e.key!=='Enter'&&e.key!==' ')return;if(e.key!=='Tab'&&!(e.target.closest&&e.target.closest('button')&&(e.key===' '||e.key==='Enter')))e.preventDefault();e.stopImmediatePropagation();},true);}
   /* 島の地図：実際の標高に北西から光を当てた陰影 */
   function relief(){const T=scene.isl.D.T,a=T.a,w=T.w,h=T.h,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),I=g.createImageData(w,h),d=I.data;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=j*w+i,z=a[k]*.2,o=((h-1-j)*w+i)*4;if(z<=0){const s=Math.max(0,1+z/24);d[o]=11+7*s;d[o+1]=15+9*s;d[o+2]=20+12*s;d[o+3]=255;continue;}
         const gx=(a[k+(i<w-1?1:0)]-a[k-(i?1:0)])*.2/128,gy=(a[k+(j<h-1?w:0)]-a[k-(j?w:0)])*.2/128,L=1/Math.hypot(gx*2.2,gy*2.2,1),sh=Math.max(0,(-gx*2.2*-.55+-gy*2.2*.55+.63)*L),t=Math.min(1,z/560),b=.35+1.05*sh;d[o]=(30+44*t)*b;d[o+1]=(40+36*t)*b;d[o+2]=(36+28*t)*b;d[o+3]=255;}g.putImageData(I,0,0);return c;}
@@ -10004,7 +10004,7 @@ const ISEL=(()=>{const X={on:0,id:'lap',from:'ttl',cb:null,busy:0};let el,map,mg
   function elev(){if(!geo)return;const c=el.querySelector('.se-el'),dpr=geo.dpr,W=c.clientWidth,H=c.clientHeight,D=scene.isl.D,q=co();if(!W)return;c.width=W*dpr;c.height=H*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);const y=z=>H-3-(z/430)*(H-18),x=s=>s/D.LAP*W;
     const area=(a,b,f)=>{g.beginPath();g.moveTo(x(a),H);for(let s=a;s<=b;s+=120)g.lineTo(x(s),y(scene.isl.z(s)));g.lineTo(x(b),y(scene.isl.z(b-1)));g.lineTo(x(b),H);g.closePath();g.fillStyle=f;g.fill();};area(0,D.LAP,'rgba(255,255,255,.14)');area(q.a,q.b,'rgba(200,255,62,.85)');
     let mz=0,ms=0,lo=1e9,ls=0;for(let s=q.a;s<q.b;s+=40){const z=scene.isl.z(s);if(z>mz){mz=z;ms=s;}if(z<lo){lo=z;ls=s;}}g.font='600 11px "Barlow Condensed","Arial Narrow",sans-serif';g.fillStyle='#fff';g.textAlign=x(ms)>W-40?'right':x(ms)<40?'left':'center';g.fillText(Math.round(mz)+' m',x(ms),y(mz)-4);X.mz=mz;X.lo=lo;}
-  function upd(){const c=co(),B=scene.isl.board(c),r=scene.isl.rec(bike.id,c.id),me=r&&r.t||0;$('seB').textContent=bike.label||bike.name||'';$('seN').textContent=c.n;elev();$('seJ').textContent=c.j+'　'+((c.b-c.a)/1000).toFixed(1)+' km　標高 '+Math.round(X.lo)+'–'+Math.round(X.mz)+' m';
+  function upd(){const c=co(),B=scene.isl.board(c),r=scene.isl.rec(bike.id,c.id),me=r&&r.t||0;$('seB').textContent=bike.label||bike.name||'';$('seN').textContent=c.n;elev();$('seJ').innerHTML=[c.j,((c.b-c.a)/1000).toFixed(1)+' km','標高 '+Math.round(X.lo)+'–'+Math.round(X.mz)+' m'].map(t=>'<span>'+t+'</span>').join(' ');
     let p=51;if(me){p=1;for(const q of B)if(q.t<me)p++;}for(const b of el.querySelectorAll('.se-cs button'))b.classList.toggle('on',b.dataset.c===X.id);if(WR.on){rkSync(el);if(WR.tab==='w'){world(c);return;}}$('seS').textContent='/ 50';$('seP').textContent=me?'P'+p:'–';$('seT').textContent=me?'自己ベスト '+islTm(me,2):'まだ記録がありません';$('seX').textContent=me?(p>1?'P'+(p-1)+' まで '+(me-B[p-2].t).toFixed(2)+' 秒':'トップタイム'):'49 位のタイム '+islTm(B[48].t);
     const L=B.slice();if(me)L.splice(p-1,0,{n:'YOU',c:'',t:me,me:1});$('seO').innerHTML=L.map((q,i)=>'<li'+(q.me?' class="me"':'')+'><i>'+(i+1)+'</i><u>'+q.c+'</u><span>'+q.n+'</span><b>'+islTm(q.t)+'</b></li>').join('');const w=el.querySelector('.se-bd');w.scrollTop=me?Math.max(0,(p-1)*28-w.clientHeight/2+14):0;
     $('seR').textContent=c.id==='lap'&&/r1|h2r/.test(bike.id)?'実際の最速記録 16:36.1（2023 年）':'';}
