@@ -22,6 +22,12 @@ h2{margin:0 0 10px;font-size:15px;font-weight:600}
 .ch rect.h{fill:transparent}
 .ch text{fill:var(--dim);font-size:11px}
 .ch text.v{fill:var(--fg);font-size:12px;font-weight:600}
+.hh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:2px}.hh h2{margin:0}
+.sg{display:flex;margin-right:-8px}
+.sg button{all:unset;box-sizing:border-box;position:relative;height:40px;padding:0 8px;font-size:13px;font-weight:600;line-height:40px;color:rgba(255,255,255,.5);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sg button[aria-pressed="true"]{color:#fff}.sg button[aria-pressed="true"]::after{content:"";position:absolute;left:8px;right:8px;bottom:6px;height:2px;background:var(--ac)}
+.sg button:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+.ch.l{touch-action:pan-y;cursor:crosshair}.ch.l+h2{margin-top:16px}
 .tip{position:absolute;top:-4px;transform:translate(-50%,-100%);background:#1b2129;border:1px solid var(--ln);border-radius:6px;padding:5px 9px;font-size:12px;white-space:nowrap;pointer-events:none}
 .tip[hidden]{display:none}
 .two{display:grid;gap:34px}
@@ -49,13 +55,29 @@ const bars=(id,key,tip)=>{const e=document.getElementById(id),W=Math.max(280,e.c
  for(const v of [0,mx/2,mx])g+='<line x1="'+L+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="rgba(255,255,255,'+(v?.09:.28)+')"/><text x="'+(L-7)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';
  days.forEach((x,i)=>{const X=L+s*i+(s-w)/2,Y=y(x[key]),h=y(0)-Y,r=Math.min(4,h);if(x[key])g+='<path d="M'+X+' '+y(0)+'V'+(Y+r)+'q0 '+-r+' '+r+' '+-r+'H'+(X+w-r)+'q'+r+' 0 '+r+' '+r+'V'+y(0)+'Z" fill="#C8FF3E"'+(i<n-1?' opacity=".72"':'')+'/>';if(i===n-1&&x[key])g+='<text class="v" x="'+(X+w/2)+'" y="'+(Y-6)+'" text-anchor="middle">'+x[key]+'</text>';if((n-1-i)%7===0)g+='<text x="'+(X+w/2)+'" y="'+(H-5)+'" text-anchor="'+(i>n-3?'end':'middle')+'">'+md(x.d)+'</text>';g+='<rect class="h" data-i="'+i+'" x="'+(L+s*i)+'" y="0" width="'+s+'" height="'+(H-B)+'"/>';});
  e.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+e.dataset.l+'">'+g+'</svg><div class="tip" hidden></div>';const t=e.lastChild,mv=ev=>{const i=ev.target.dataset&&ev.target.dataset.i;if(i===undefined){t.hidden=true;return;}const x=days[i];t.hidden=false;t.textContent=md(x.d)+'　'+tip(x);const cw=e.clientWidth,l=(L+s*(+i+.5))/W*cw;t.style.left=Math.max(t.offsetWidth/2,Math.min(cw-t.offsetWidth/2,l))+'px';t.style.top=(y(mx)/W*cw+2)+'px';};e.onpointermove=e.onpointerdown=mv;e.onpointerleave=()=>{t.hidden=true;};};
+/* 1 時間ごとの折れ線。記録していない時間は線を切る（0 とは分ける）。i は [開いた人, 走った人, 走った回数] の番号 */
+const HM=new Map((q.hours||[]).map(x=>[x[0],x.slice(1)])),HS=Math.floor((q.h0+324e5)/36e5);let HN=24;
+const hv=h=>h<HS?null:HM.get(h)||[0,0,0],hd=h=>{const d=new Date(h*36e5);return [(d.getUTCMonth()+1)+'/'+d.getUTCDate(),d.getUTCHours()];};
+const line=(id,i,tip)=>{const e=document.getElementById(id),W=Math.max(280,e.clientWidth),H=W<500?134:148,L=30,B=22,TP=26,R=6,n=HN,a=q.h1-n+1,V=[];for(let k=0;k<n;k++){const v=hv(a+k);V.push(v&&v[i]);}
+ const mx=Math.max(4,nice(Math.max(...V.map(v=>v||0)))),x=k=>L+(W-L-R)*k/(n-1),y=v=>TP+(H-TP-B)*(1-v/mx);let g='',d='',dots='';
+ for(const v of [0,mx/2,mx])g+='<line x1="'+L+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="rgba(255,255,255,'+(v?.09:.28)+')"/><text x="'+(L-7)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';
+ for(let k=0;k<n;k++){const [m,h]=hd(a+k),X=x(k);if(n>24?h===0:h%6===0){const t=h?h+'時':m;g+='<text x="'+Math.max(L+15,Math.min(W-16,X))+'" y="'+(H-5)+'" text-anchor="middle">'+t+'</text>';}
+  if(V[k]===null)continue;const p=k&&V[k-1]!==null,z=k<n-1&&V[k+1]!==null;d+=(p?'L':'M')+X.toFixed(1)+' '+y(V[k]).toFixed(1);if(!p&&!z||k===n-1)dots+='<circle cx="'+X+'" cy="'+y(V[k])+'" r="3.5" fill="#C8FF3E"/>';}
+ if(V[n-1]!==null)dots+='<text class="v" x="'+(W-1)+'" y="'+(y(V[n-1])-8)+'" text-anchor="end">'+V[n-1]+'</text>';
+ e.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+e.dataset.l+'">'+g+'<line class="cx" y1="'+TP+'" y2="'+y(0)+'" stroke="rgba(255,255,255,.4)" visibility="hidden"/><path d="'+d+'" fill="none" stroke="#C8FF3E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'+dots+'<circle class="cd" r="4.5" fill="#C8FF3E" stroke="#0b0f14" stroke-width="2" visibility="hidden"/></svg><div class="tip" hidden></div>';
+ const t=e.lastChild,cx=e.querySelector('.cx'),cd=e.querySelector('.cd'),off=()=>{t.hidden=true;cx.setAttribute('visibility','hidden');cd.setAttribute('visibility','hidden');};
+ e.onpointermove=e.onpointerdown=ev=>{const b=e.getBoundingClientRect(),s=W/b.width,k=Math.max(0,Math.min(n-1,Math.round(((ev.clientX-b.left)*s-L)/(W-L-R)*(n-1)))),v=hv(a+k),[m,h]=hd(a+k),X=x(k);cx.setAttribute('x1',X);cx.setAttribute('x2',X);cx.setAttribute('visibility','visible');if(v){cd.setAttribute('cx',X);cd.setAttribute('cy',y(v[i]));}cd.setAttribute('visibility',v?'visible':'hidden');
+  t.hidden=false;t.textContent=m+' '+h+'時　'+(v?tip(v)+(a+k===HS?'　'+String(Math.floor(q.h0/6e4)%60).padStart(2,'0')+' 分から':''):'記録なし');const w=t.offsetWidth/2;t.style.left=Math.max(w,Math.min(b.width-w,X/s))+'px';t.style.top=(y(mx)/s+2)+'px';};e.onpointerleave=e.onpointercancel=off;};
+const hrs=()=>{line('h1',1,v=>v[1]+' 人（開いた人 '+v[0]+'）');line('h2',2,v=>v[2]+' 回');};
 const CN={lap:'全周',s1:'1 グレンヘレン',s2:'2 バラフ',s3:'3 ラムジー',s4:'4 スネーフェル',s5:'5 グランドスタンド'},BN={'yzf-r1-2026':'YZF-R1','ninja-h2r':'Ninja H2R','mt09sp-2024':'MT-09 SP','cb400sf-nc42':'CB400SF'};
 const hb=(L,N,f)=>{const m=Math.max(1,...L.map(x=>x.n));return '<ul class="hb">'+Object.keys(N).map(k=>{const x=L.find(y=>y[f]===k)||{n:0};return '<li><span>'+N[k]+'</span><i style="width:'+(x.n/m*100).toFixed(1)+'%'+(x.n?'':';visibility:hidden')+'"></i><b>'+x.n+'</b></li>';}).join('')+'</ul>';};
 M.innerHTML='<header><h1>LEAN SIXTY</h1><p>'+new Date(q.now).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' 時点</p></header>'+
 '<div class="now"><div class="k"><span>いま遊んでいる人</span><b>'+q.live+'</b></div><div class="g2"><table class="kt"><thead><tr><th></th><th>走った人</th><th>開いた人</th></tr></thead><tbody><tr><td>きょう</td><td>'+T.p+'</td><td>'+T.u+'</td></tr><tr><td>7 日間</td><td>'+q.pwk+'</td><td>'+q.week+'</td></tr><tr><td>これまで</td><td>'+q.ply+'</td><td>'+q.users+'</td></tr></tbody></table></div><div><span>ランキング登録</span><b>'+q.rec.u+'</b></div></div>'+
+'<section><div class="hh"><h2>1 時間に走った人</h2><div class="sg" role="group" aria-label="期間"><button type="button" data-n="24" aria-pressed="true">24 時間</button><button type="button" data-n="168" aria-pressed="false">7 日間</button></div></div><div class="ch l" id="h1" data-l="1 時間に走った人"></div><h2>1 時間に走った回数</h2><div class="ch l" id="h2" data-l="1 時間に走った回数"></div></section>'+
 '<section><h2>1 日に走った人</h2><div class="ch" id="c1" data-l="1 日に走った人（30 日間）"></div></section><section><h2>1 日に走った回数</h2><div class="ch" id="c2" data-l="1 日に走った回数（30 日間）"></div></section>'+
 '<div class="two"><section><h2>コースごとの走行回数</h2>'+hb(q.courses,CN,'c')+'</section><section><h2>車種ごとの走行回数</h2>'+hb(q.bikes,BN,'b')+'</section></div>'+
 '<details><summary>日ごとの数字</summary><div class="tw"><table><thead><tr><th>日付</th><th>開いた人</th><th>はじめての人</th><th>開いた回数</th><th>走った人</th><th>走った回数</th></tr></thead><tbody>'+days.slice().reverse().map(x=>'<tr><td>'+md(x.d)+'</td><td>'+x.u+'</td><td>'+x.n+'</td><td>'+x.o+'</td><td>'+x.p+'</td><td>'+x.r+'</td></tr>').join('')+'</tbody></table></div></details>'+
 '<p class="msg" style="font-size:12px;margin:0">人数は端末（ブラウザ）ごとに数えています。いま遊んでいる人は、20 分以内に開くか走り出した人の数です。</p>';
-const dr=()=>{bars('c1','p',x=>x.p+' 人（開いた人 '+x.u+'）');bars('c2','r',x=>x.r+' 回');};dr();let w0=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w0){w0=innerWidth;dr();}});})();
+for(const b of M.querySelectorAll('.sg button'))b.addEventListener('click',()=>{HN=+b.dataset.n;for(const o of M.querySelectorAll('.sg button'))o.setAttribute('aria-pressed',String(o===b));hrs();});
+const dr=()=>{hrs();bars('c1','p',x=>x.p+' 人（開いた人 '+x.u+'）');bars('c2','r',x=>x.r+' 回');};dr();let w0=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w0){w0=innerWidth;dr();}});})();
 </script></body></html>
