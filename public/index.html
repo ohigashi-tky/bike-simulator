@@ -37,7 +37,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="LEAN SIXTY">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,600;1,700;1,800&family=Michroma&display=swap">
-<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=303;</script>
+<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=304;</script>
 <style>
 :root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (display-mode:standalone){:root{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}}
@@ -11569,7 +11569,7 @@ requestAnimationFrame(frame);
    ここで何が起きても、ゲームは止まらない（すべて try の中。読み込みは後回し・非同期）。
    送る物：コース・区間・車種・走り方・タイム・コマ数などの集計値だけ。名前・端末の番号・引き継ぎの番号は送らない。広告の機能は使わない
    確かめ方：?ga_debug=1 … 送った物をコンソールと window.__gaLog に出す（公開サイト以外では、送らずに出すだけ）。?ga_off=1 … この端末では集計しない（?ga_off=0 で戻す） */
-try{(()=>{const GAC=/*GAC*/{mid:'',host:'bike-simulator.pages.dev'}/*END*/,Q=k=>{const m=new RegExp('[?&]'+k+'(?:=([^&#]*))?(?=[&#]|$)').exec(location.search);return m?m[1]===undefined?'1':m[1]:null;},ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){}return null;};
+try{(()=>{const GAC=/*GAC*/{mid:'G-ZY4RJXZWPB',host:'bike-simulator.pages.dev'}/*END*/,Q=k=>{const m=new RegExp('[?&]'+k+'(?:=([^&#]*))?(?=[&#]|$)').exec(location.search);return m?m[1]===undefined?'1':m[1]:null;},ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){}return null;};
   if(Q('ga_off')!==null)ls('gaOff',Q('ga_off')==='0'?'0':'1');
   const dbg=Q('ga_debug')!==null||!!window.__gaT,pub=location.hostname===GAC.host&&!navigator.webdriver||!!window.__gaT,send=pub&&/^G-[A-Z0-9]{4,}$/.test(GAC.mid)&&ls('gaOff')!=='1'&&navigator.globalPrivacyControl!==true;
   if(!send&&!dbg)return;
