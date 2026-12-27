@@ -1,6 +1,13 @@
 {
+  "id": "/",
   "name": "LEAN SIXTY",
   "short_name": "LEAN SIXTY",
+  "description": "スマホとPCのブラウザで遊べる、無料の3Dバイクレースゲーム",
+  "lang": "ja",
+  "categories": [
+    "games",
+    "sports"
+  ],
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0d0e10",

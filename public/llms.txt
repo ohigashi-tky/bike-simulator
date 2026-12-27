@@ -1,0 +1,112 @@
+# LEAN SIXTY
+
+> LEAN SIXTY is a free 3D motorcycle racing game that runs in the browser on phones and PCs. You ride the 60.8 km Isle of Man road course and the Fuji and Suzuka circuits on four different motorcycles. No sign-up and no install.
+
+> LEAN SIXTY（リーン・シックスティ）は、スマホとPCのブラウザで遊べる、無料の3Dバイクレースゲームです。マン島の公道コース60.8km、富士・鈴鹿のサーキットを、バイク4車種で走ります。会員登録もインストールも要りません。
+
+Last updated: 2026-12-27
+
+## Pages
+
+- [Play (Japanese)](https://bike-simulator.pages.dev/): the game itself, starts in Japanese
+- [Play (English)](https://bike-simulator.pages.dev/en/): the game itself, starts in English
+- [About (Japanese)](https://bike-simulator.pages.dev/about/): courses, modes, bikes, controls and FAQ in Japanese
+- [About (English)](https://bike-simulator.pages.dev/en/about/): courses, modes, bikes, controls and FAQ in English
+
+## Facts
+
+- Genre: Motorcycle racing (3D)
+- Price: Free. No purchases, no ads (optional support)
+- Devices: iPhone, iPad, Android, Windows and Mac, in a current version of Safari, Chrome, Edge or similar
+- Install: Not needed. Add it to your home screen to open it full screen like an app
+- Sign-up: Not needed. Online rankings only ask for a three-letter name
+- Players: 1 (against computer riders)
+- Courses: Isle of Man, Fuji and Suzuka
+- Languages: Japanese, English
+- Made by: TO (X), a solo developer in Japan
+
+## Courses
+
+- Isle of Man (マン島), 60.8 km, 420 m elevation: Real public roads around the island: town streets, stone-walled country lanes and a mountain section above 400 m. Ride one of five sections or the full lap.
+- Fuji (富士), 4.6 km, 37 m elevation: A main straight of almost 1.5 km into heavy braking, then a technical second half with Mt. Fuji in view.
+- Suzuka (鈴鹿), 5.8 km, 40 m elevation: Esses, a crossover bridge, a hairpin and a fast left-hander: a course about rhythm.
+- Okutama (奥多摩), 19.6 km, 610 m elevation, in development: About 20 km over the hills from Lake Okutama, uphill or downhill.
+- Haruna (榛名), 9.7 km, 445 m elevation, in development: Hairpins from Lake Haruna down to Ikaho. You can also ride it uphill.
+
+## Modes
+
+- Time attack: Ride against the clock. Your own best run rides along as a ghost, and you can enter your time in the online rankings.
+- Race: Start from the back of the grid. Circuits are 16 bikes over 3 laps, and the finishing order decides it.
+- Touring: No positions and no timer. Ride at your own pace, enjoy the scenery or learn a course.
+
+## Bikes
+
+- YZF-R1: 998 cc inline-four. A superbike that pulls all the way to high revs
+- Ninja H2R: 998 cc supercharged inline-four. The fastest of the four by far
+- MT-09 SP: 888 cc inline-three. A naked bike with strong low-rev torque
+- CB400SF: 399 cc inline-four. A light 400 that loves to rev
+
+## FAQ
+
+### Is LEAN SIXTY free?
+
+Yes. There are no purchases and no ads, and you do not need an account or an install.
+
+### Can I play it on my phone?
+
+Yes. It runs in the browser on iPhone and Android, in portrait or landscape, and you ride with your thumbs. On a PC you use the keyboard.
+
+### Which courses can I ride?
+
+You can ride the 60.8 km Isle of Man road course and the Fuji and Suzuka circuits. Road shapes and elevation are built from public map and survey data. Okutama and Haruna are in development.
+
+### Are there touge (mountain pass) courses?
+
+The Japanese passes Okutama and Haruna are in development. The Isle of Man course also has a long mountain section.
+
+### Is there online multiplayer?
+
+There is no live multiplayer. Race opponents are computer riders. You can enter your times in the online rankings and compare them with other players.
+
+### What if it runs slowly?
+
+Lower the graphics quality and frame rate in the settings. Closing other apps and tabs can also help.
+
+### Is it an official game of any manufacturer or circuit?
+
+No. It is made by a solo developer and is not affiliated with any motorcycle manufacturer, circuit or real event.
+
+## FAQ (Japanese)
+
+### LEAN SIXTY は無料ですか？
+
+無料です。課金も広告もなく、会員登録もアプリのインストールも要りません。
+
+### スマホで遊べるバイクゲームですか？
+
+はい。iPhone と Android のブラウザで遊べます。縦画面でも横画面でも遊べて、親指だけで操作できます。PC ではキーボードで操作します。
+
+### どんなコースを走れますか？
+
+マン島の公道コース60.8km、富士・鈴鹿のサーキットを走れます。道の形と高低差は、公開されている地図や測量のデータをもとに作っています。奥多摩・榛名は準備中です。
+
+### 峠は走れますか？
+
+奥多摩・榛名の峠を準備しています。マン島の山道も、峠道に近い走りを楽しめます。
+
+### オンライン対戦はできますか？
+
+同時に走る対戦はありません。レースの相手はコンピューターです。タイムはオンラインランキングに登録して、ほかの人と比べられます。
+
+### 動きが重いときは？
+
+設定で画質とフレームレートを下げてください。ほかのアプリやタブを閉じると、軽くなることがあります。
+
+### メーカーやサーキットの公式ゲームですか？
+
+いいえ。個人が作ったゲームで、車両メーカー、サーキット、実在の大会とは関係ありません。
+
+## Notes
+
+- LEAN SIXTY is made by a solo developer. It is not affiliated with any motorcycle manufacturer, circuit, venue or real event. Model and place names are used only as descriptions. Riders and their times are fictional.
+- Creator: TO (https://x.com/mtyuriaz)
