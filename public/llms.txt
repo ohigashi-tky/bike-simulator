@@ -37,7 +37,7 @@ Last updated: 2026-12-27
 
 - Time attack: Ride against the clock. Your own best run rides along as a ghost, and you can enter your time in the online rankings.
 - Race: Start from the back of the grid. Circuits are 16 bikes over 3 laps, and the finishing order decides it.
-- Touring: No positions and no timer. Ride at your own pace, enjoy the scenery or learn a course.
+- Free: No positions and no timer. Share the course with fast and relaxed riders, at your own pace.
 
 ## Bikes
 
