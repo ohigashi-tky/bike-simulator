@@ -6,7 +6,7 @@ export async function onRequestPost({ request, env }) {
   if (q.n !== '' && !nameOk(q.n)) return fail('name');
   try {
     await init(env.DB); const u = await uid(q.id);
-    await env.DB.batch(['rec', 'recm'].map(t => q.n ? env.DB.prepare('UPDATE ' + t + ' SET n=? WHERE u=?').bind(q.n, u) : env.DB.prepare('DELETE FROM ' + t + ' WHERE u=?').bind(u)));
+    await env.DB.batch(['rec', 'recm', 'win'].map(t => q.n ? env.DB.prepare('UPDATE ' + t + ' SET n=? WHERE u=?').bind(q.n, u) : env.DB.prepare('DELETE FROM ' + t + ' WHERE u=?').bind(u)));
     return keep(json({ ok: 1 }), q.id, q.n);
   } catch (e) { console.error(e && e.message); return fail("db", 503); }
 }
