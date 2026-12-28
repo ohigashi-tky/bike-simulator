@@ -1,8 +1,8 @@
 # LEAN SIXTY
 
-> LEAN SIXTY is a free 3D motorcycle racing game that runs in the browser on phones and PCs. You ride the 60.8 km Isle of Man road course, the Fuji and Suzuka circuits and the Haruna mountain pass on four different motorcycles. No sign-up and no install.
+> LEAN SIXTY is a free 3D motorcycle racing game that runs in the browser on phones and PCs. You ride the 60.8 km Isle of Man road course, the Fuji and Suzuka circuits and the Okutama and Haruna mountain passes on four different motorcycles. No sign-up and no install.
 
-> LEAN SIXTY（リーン・シックスティ）は、スマホとPCのブラウザで遊べる、無料の3Dバイクレースゲームです。マン島の公道コース60.8km、富士・鈴鹿のサーキット、榛名の峠を、バイク4車種で走ります。会員登録もインストールも要りません。
+> LEAN SIXTY（リーン・シックスティ）は、スマホとPCのブラウザで遊べる、無料の3Dバイクレースゲームです。マン島の公道コース60.8km、富士・鈴鹿のサーキット、奥多摩・榛名の峠を、バイク4車種で走ります。会員登録もインストールも要りません。
 
 Last updated: 2026-12-28
 
@@ -21,7 +21,7 @@ Last updated: 2026-12-28
 - Install: Not needed. Add it to your home screen to open it full screen like an app
 - Sign-up: Not needed. Online rankings only ask for a three-letter name
 - Players: 1 (against computer riders)
-- Courses: Isle of Man, Fuji, Suzuka and Haruna
+- Courses: Isle of Man, Fuji, Suzuka, Okutama and Haruna
 - Languages: Japanese, English
 - Made by: TO (X), a solo developer in Japan
 
@@ -30,7 +30,7 @@ Last updated: 2026-12-28
 - Isle of Man (マン島), 60.8 km, 420 m elevation: Real public roads around the island: town streets, stone-walled country lanes and a mountain section above 400 m. Ride one of five sections or the full lap.
 - Fuji (富士), 4.6 km, 37 m elevation: A main straight of almost 1.5 km into heavy braking, then a technical second half with Mt. Fuji in view.
 - Suzuka (鈴鹿), 5.8 km, 40 m elevation: Esses, a crossover bridge, a hairpin and a fast left-hander: a course about rhythm.
-- Okutama (奥多摩), 19.6 km, 610 m elevation, in development: About 20 km over the hills from Lake Okutama, uphill or downhill.
+- Okutama (奥多摩), 19.6 km, 610 m elevation: About 20 km over the hills from Lake Okutama, uphill or downhill.
 - Haruna (榛名), 9.7 km, 445 m elevation: Hairpins from Lake Haruna down to Ikaho. You can also ride it uphill.
 
 ## Modes
@@ -58,11 +58,11 @@ Yes. It runs in the browser on iPhone and Android, in portrait or landscape, and
 
 ### Which courses can I ride?
 
-You can ride the 60.8 km Isle of Man road course, the Fuji and Suzuka circuits and the Haruna mountain pass. Road shapes and elevation are built from public map and survey data. Okutama is in development.
+You can ride the 60.8 km Isle of Man road course, the Fuji and Suzuka circuits and the Okutama and Haruna mountain passes. Road shapes and elevation are built from public map and survey data.
 
 ### Are there touge (mountain pass) courses?
 
-Yes: Haruna, uphill or downhill. The Japanese passes Okutama are in development. The Isle of Man course also has a long mountain section.
+Yes: Okutama and Haruna, uphill or downhill. The Isle of Man course also has a long mountain section.
 
 ### Is there online multiplayer?
 
@@ -88,11 +88,11 @@ No. It is made by a solo developer and is not affiliated with any motorcycle man
 
 ### どんなコースを走れますか？
 
-マン島の公道コース60.8km、富士・鈴鹿のサーキット、榛名の峠を走れます。道の形と高低差は、公開されている地図や測量のデータをもとに作っています。奥多摩は準備中です。
+マン島の公道コース60.8km、富士・鈴鹿のサーキット、奥多摩・榛名の峠を走れます。道の形と高低差は、公開されている地図や測量のデータをもとに作っています。
 
 ### 峠は走れますか？
 
-榛名の峠を走れます。上りと下りを選べます。奥多摩の峠を準備しています。マン島の山道も、峠道に近い走りを楽しめます。
+奥多摩・榛名の峠を走れます。上りと下りを選べます。マン島の山道も、峠道に近い走りを楽しめます。
 
 ### オンライン対戦はできますか？
 
