@@ -38,7 +38,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="LEAN SIXTY">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,600;1,700;1,800&family=Michroma&display=swap">
-<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=310;</script>
+<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=311;</script>
 <style>
 :root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (display-mode:standalone){:root{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}}
@@ -3648,7 +3648,7 @@ P.sort((x,y)=>x.r-y.r);}
       const b=pick(F,a.length<4?12:8);g=1.0;b.forEach((q,i)=>{g=Math.max(g+.8,-q.d*(i+.5)/b.length*.95);mk(q,-g);});
       let k=g+5;for(const q of mix(F).slice(0,6)){mk(q,-k);k+=4+4*Math.random();}}
     ghReset();ghLoad(c.id);IR.lap=0;IR.yb=null;IR.vs=IR.dv=0;
-    if(roll){const v0=Math.min(ISD.rl?47:62,.9*Math.min(isI(IR.VA,c.a-150),isI(IR.VA,c.a-60),isI(IR.VA,c.a),isI(IR.VA,c.a+80)));RC.t=-3.4;RC.hold=v0;pos=isW(c.a-v0*3.4);IR.u=isI(IR.line,pos);}
+    if(roll){/* 端のある道（峠）は、助走も道の中に収める */const v0=Math.min(ISD.op?Math.max(8,(c.a-14)/3.4):99,ISD.rl?47:62,.9*Math.min(isI(IR.VA,c.a-150),isI(IR.VA,c.a-60),isI(IR.VA,c.a),isI(IR.VA,c.a+80)));RC.t=-3.4;RC.hold=v0;pos=ISD.op?clamp(c.a-v0*3.4,2,ISD.LAP-2):isW(c.a-v0*3.4);IR.u=isI(IR.line,pos);}
     else{RC.t=-13;RC.hold=0;pos=isW(c.a-1.5);IR.u=-1.25;}RC.p0=pos;rcSync();rcEv('grid',{});}
   function rcSync(){if(RC.md&&RC.md!=='ta')return;for(const q of RC.R){const Te=rcTE(q.e,RC.a),t=(RC.t+q.g)/q.m;q.b=RC.roll?Te+t:Math.max(0,t);q.z=undefined;q.pd=0;}}
   function rcDone(){const c=RC.c,t=rcElapsed(),B=rcBoard(c);RC.st=3;RC.t1=t;RC.tr.push(t);const tr=RC.tr.map(x=>Math.round(x*100)),sv=rcSave(bike.id,c.id,t,tr),bs=sv.best?t:sv.old,rk=x=>{let r=1;for(const q of B)if(q.t<x)r++;return r;};
