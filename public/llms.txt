@@ -4,7 +4,7 @@
 
 > LEAN SIXTY（リーン・シックスティ）は、スマホとPCのブラウザで遊べる、無料の3Dバイクレースゲームです。マン島の公道コース60.8km、富士・鈴鹿のサーキット、奥多摩・榛名の峠を、バイク4車種で走ります。会員登録もインストールも要りません。
 
-Last updated: 2026-12-30
+Last updated: 2026-12-29
 
 ## Pages
 
@@ -12,11 +12,6 @@ Last updated: 2026-12-30
 - [Play (English)](https://bike-simulator.pages.dev/en/): the game itself, starts in English
 - [About (Japanese)](https://bike-simulator.pages.dev/about/): courses, modes, bikes, controls and FAQ in Japanese
 - [About (English)](https://bike-simulator.pages.dev/en/about/): courses, modes, bikes, controls and FAQ in English
-- [Isle of Man course (English)](https://bike-simulator.pages.dev/en/courses/isle-of-man/), [マン島 (Japanese)](https://bike-simulator.pages.dev/courses/isle-of-man/): course map, elevation profile, landmarks and road data
-- [Fuji course (English)](https://bike-simulator.pages.dev/en/courses/fuji/), [富士 (Japanese)](https://bike-simulator.pages.dev/courses/fuji/): course map, elevation profile, landmarks and road data
-- [Suzuka course (English)](https://bike-simulator.pages.dev/en/courses/suzuka/), [鈴鹿 (Japanese)](https://bike-simulator.pages.dev/courses/suzuka/): course map, elevation profile, landmarks and road data
-- [Okutama course (English)](https://bike-simulator.pages.dev/en/courses/okutama/), [奥多摩 (Japanese)](https://bike-simulator.pages.dev/courses/okutama/): course map, elevation profile, landmarks and road data
-- [Haruna course (English)](https://bike-simulator.pages.dev/en/courses/haruna/), [榛名 (Japanese)](https://bike-simulator.pages.dev/courses/haruna/): course map, elevation profile, landmarks and road data
 
 ## Facts
 
