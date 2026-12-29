@@ -1,17 +1,17 @@
-// アクセス分析のページ（/stats）用。鍵を知っている人だけ。s なし＝人数と回数（lib/stat.js）。s あり＝GA4 だけの分（lib/ga.js）：flow 流入・地域・端末、play モード・完走・進み方、qual 動作・エラー。n は日数（1・7・30・365）
+// アクセス分析のページ（/stats）用。鍵を知っている人だけ。s なし＝人数と回数（lib/stat.js）。s あり＝GA4 だけの分（lib/ga.js）：flow 流入・地域・端末、play モード・完走・進み方、qual 動作・エラー。a・b は期間（日本時間の日付。b を含む）
 import { json, fail, init, busy, body } from '../../lib/rank.js';
-import { stat, viaGA } from '../../lib/stat.js';
-import { ga } from '../../lib/ga.js';
-const NIL = { flow: v => !v.cl.length, play: v => !v.sum.n, qual: v => !v.T[0] && !v.en };
+import { stat, viaGA, note } from '../../lib/stat.js';
+import { ga, SINCE } from '../../lib/ga.js';
+const DAY = /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, dayOk = d => typeof d === 'string' && DAY.test(d) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
 export async function onRequestPost({ request, env }) {
   if (busy(request, 60)) return fail('busy', 429);
   const q = await body(request); if (!q || typeof q.k !== 'string') return fail('bad');
   try {
     await init(env.DB); const m = await env.DB.prepare("SELECT v FROM meta WHERE k='stat'").first(); if (!m || m.v !== q.k) return fail('key', 403);
-    if (!q.s) return json(await viaGA(env) || await stat(env.DB));
-    if (!['flow', 'play', 'qual'].includes(q.s)) return fail('bad'); const r = await ga(env, q.s, [1, 7, 30, 365].includes(q.n) ? q.n : 7);
-    // GA4 の今日の分は、数時間おくれて届く。まだ何も無いあいだは、昨日の分を返す（yd の印）
-    if (q.n === 1 && r && r.v && NIL[q.s](r.v)) { const y = await ga(env, q.s, -1); if (y && y.v && !NIL[q.s](y.v)) return json({ ...y, yd: 1 }); }
-    return r ? json(r) : fail('bad');
+    if (!q.s) { const [o, t] = await Promise.all([viaGA(env).then(o => o || stat(env.DB)), note(env.DB)]); return json({ ...o, note: t }); }
+    if (!['flow', 'play', 'qual'].includes(q.s) || !dayOk(q.a) || !dayOk(q.b) || q.a > q.b) return fail('bad');
+    // GA4 で数え始める前の日は、GA4 には無い
+    if (q.b < SINCE) return json({ v: null, err: 'before', since: SINCE });
+    const r = await ga(env, q.s, [q.a < SINCE ? SINCE : q.a, q.b]); return r ? json(r) : fail('bad');
   } catch (e) { console.error(e && e.message); return fail("db", 503); }
 }
