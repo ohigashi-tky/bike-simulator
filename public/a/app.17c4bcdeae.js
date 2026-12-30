@@ -1247,8 +1247,7 @@ P.sort((x,y)=>x.r-y.r);}
       {const e=clamp(uL+td,-hw,hw)-uL-q.d,vm=q.wait?.6:hur?2.8:1.9,vt=clamp(e*1.5,-vm,vm),am=(hur?7:3.6)*dt;q.dv=(q.dv||0)+clamp(vt-(q.dv||0),-am,am);if(q.wait)q.d=1.5,q.dv=0;else q.d+=q.dv*dt;}
       const u=clamp(uL+q.d,-hw,hw);q.u=u;const K=isI(IR.K,s),lean=Math.atan(clamp(K*q.v*q.v,-14,14)/9.81),pu=c.u0===undefined?u:c.u0,vu=dt>0?(u-pu)/dt:0;c.u0=u;
       c.z=q.z;c.x=u;c.isS=ISD.k==='circuit'?isW(s):s;c.lv=q.wait?0:q.dv||0;c.no=q.no;c.v=c.vc=q.v;const ac=dt>0&&c.va!==undefined?clamp((q.v-c.va)/dt,-10,10):0;c.va=q.v;c.ac=(c.ac||0)+(ac-(c.ac||0))*(1-Math.exp(-dt/.2));c.brk=c.ac<-2.5?1:0;c.rl=(c.rl||0)+(clamp(lean*.93+vu*.05,-.95,.95)-(c.rl||0))*(1-Math.exp(-dt/.12));c.tk=(c.tk||0)+(((q.v>38&&c.ac>-2)?1:.15)-(c.tk||0))*(1-Math.exp(-dt/.3));c.hd=0;
-      /* 接触：横に押し合う。まともに追突したら速さを落とす */
-      if(!q.wait&&LC.inv<=0&&q.z<1.6&&q.z>-2.2&&Math.abs(u-IR.u)<.62&&v>3){const sd=u>IR.u?1:-1;IR.dv-=sd*2.2;q.dv=(q.dv||0)+sd*2.2;LC.jw=-sd*.9;LC.inv=.5;RC.hT=.8;rcEv('touch',{n:q.n,z:q.z,rv:q.v-v,sd:q.sd,sl:q.sl});if(q.z>.6&&v-q.v>2){BMP.n++;BMP.v=Math.max(0,q.v-1.5);BMP.dv=v-q.v;BMP.k=0;}}
+      /* 相手とはぶつからない（通り抜ける）。重なるあいだは相手が薄くなる：gl13.js */
       /* 抜き・抜かれのときの風切り音の合図 */
       const rel=q.v-v,tc=Math.abs(rel)>2?-q.z/rel:-1;if(Math.abs(q.z)>60)c.ws=false;else if(!c.ws&&tc>0&&tc<1.4*clamp(5/Math.abs(rel),.07,.8)){c.ws=true;passN++;passV=Math.abs(rel);passS=u<IR.u?-1:1;passB=0;}}}
   function rcReady(){if(!IR.line||IR.bk!==bike.id)islLine();if(!RC.V)rcBase();}
@@ -5587,7 +5586,7 @@ P.sort((x,y)=>x.r-y.r);}
       return X;}
     /* 高精細の 1 台ぶん：車体・前輪・後輪・ライダー・ヘルメット・風防・灯火。絵と形は車種ごとに共有し、色だけ配色ごとに変える */
     yield 0;const MBSM=PM({color:lin([16,20,26]),roughness:0.05,metalness:0,clearcoat:1,clearcoatRoughness:0.03,transparent:true,opacity:0.46,side:T.DoubleSide,depthWrite:false});
-    function mbMat(tx,cols,dbl,sl){const two=dbl===1;const U={mA:{value:tx.A},mB:{value:tx.B},mC:{value:tx.C},mE:{value:new T.Color(0,0,0)},mP:{value:cols.map(c=>{const q=lin(c);return new T.Vector3(q.r,q.g,q.b);})},mS:{value:sl},mK:{value:0},mF:{value:new T.Vector4(0,0,0,0)},...HG.uni()},m=PM({color:0xffffff,roughness:1,metalness:1,clearcoat:1,clearcoatRoughness:0.05,normalMap:tx.B,side:dbl?T.DoubleSide:T.FrontSide,nbk:0.25},undefined,two?{MB2:1}:dbl===3?{MB1:1,MBIN:1}:{MB1:1}),f0=m.onBeforeCompile;m.vertexTangents=true;m.onBeforeCompile=s=>{f0(s);mbShader(s,U);};m.customProgramCacheKey=()=>'mbh'+(two?2:1)+(dbl===3?'i':dbl?'d':'');m.userData.U=U;return m;}
+    function mbMat(tx,cols,dbl,sl){const two=dbl===1;const U={mA:{value:tx.A},mB:{value:tx.B},mC:{value:tx.C},mE:{value:new T.Color(0,0,0)},mP:{value:cols.map(c=>{const q=lin(c);return new T.Vector3(q.r,q.g,q.b);})},mS:{value:sl},mK:{value:0},mF:{value:new T.Vector4(0,0,0,0)},...HG.uni()},m=PM({color:0xffffff,roughness:1,metalness:1,clearcoat:1,clearcoatRoughness:0.05,normalMap:tx.B,side:dbl?T.DoubleSide:T.FrontSide,nbk:0.25},undefined,two?{MB2:1}:dbl===3?{MB1:1,MBIN:1}:{MB1:1}),f0=m.onBeforeCompile;m.vertexTangents=true;U.fA={value:1};m.onBeforeCompile=s=>{f0(s);mbShader(s,U);const n=s.fragmentShader.length;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float fA;').replace(/gl_FragColor\.a=clamp\(10\.[^;]*;/,x=>x+'if(fA<.995){float fe=1.-abs(dot(normal,normalize(vViewPosition)));fe*=fe;float fk=1.-fA;gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.3,.6,.1)))*vec3(.94,1.,1.1),.30*fk)+fogColor*(.02+.20*fe*fe)*fk;gl_FragColor.a=clamp(fA*(1.+.35*fe*fk),0.,1.);}');if(s.fragmentShader.length<n+90)console.warn('fade');};m.customProgramCacheKey=()=>'mbh'+(two?2:1)+(dbl===3?'i':dbl?'d':'');m.userData.U=U;return m;}
     yield 0;const mbSl=PL=>{const o=[];for(let i=0;i<9;i++){const k=MBSL[i],q=lin(k===undefined?[255,0,255]:PL[k]||[255,0,255]);o.push(new T.Vector3(q.r,q.g,q.b));}return o;};
     /* lv：0 遠い・1 中くらい・2 近い。動く部品（前輪とフォークの下側、後輪とスイングアーム、ばね）は別々に持つ */
     function mbBuildH(c,o,lv,PL,mk){const H=MBHD.k[mk],U=o.userData,A=H.b.ax,inn=new T.Group(),X={inn:inn,tk:-1,hd3:1,ax:A,nk:H.r.nk,mk:mk,lv:lv};o.add(inn);
@@ -6993,7 +6992,7 @@ P.sort((x,y)=>x.r-y.r);}
        地面の座標は「東・高さ・南」（IG の中）。IG の置き方＝自車の位置と向きの逆 ---------- */
     yield 0;let IGL=null;yield 0;const IGLS={};
     /* 景色はコースごとに 1 組。コースを替えると、別の組に差し替える（形だけ片づけて、絵と描く準備は残す） */
-    yield 0;const newIGL=()=>{IGL={g:null,in:0,frame:o=>{islGL();islGL2();islGL6();islGL3();islGL4();islGL5();islGL7();islGL8();islGL9();islGL10();islGL11();if(ISD.k){IGL.slots=(GSL[ISD.id]||[]).slice(0,16).map(q=>({s:q[0],u:q[1]}));crsGL();}islGL12();IGL.frame(o);}};
+    yield 0;const newIGL=()=>{IGL={g:null,in:0,frame:o=>{islGL();islGL2();islGL6();islGL3();islGL4();islGL5();islGL7();islGL8();islGL9();islGL10();islGL11();if(ISD.k){IGL.slots=(GSL[ISD.id]||[]).slice(0,16).map(q=>({s:q[0],u:q[1]}));crsGL();}islGL12();islGL13();IGL.frame(o);}};
     ISL.GL=IGL;IGL.cam=()=>{const m=IGL.m4||(IGL.m4=new T.Matrix4());cam.matrix.multiply(m.makeRotationX(IR.pt));cam.matrixWorldNeedsUpdate=true;};
     IGL.snp=(S,tx)=>{const e=IGL.g.matrix.elements;S.a=(e[12]*S.x.x+e[13]*S.x.y+e[14]*S.x.z)%tx;S.b=(e[12]*S.y.x+e[13]*S.y.y+e[14]*S.y.z)%tx;};
     IGL.fog=(cl,aK)=>{{const c=hemi.color,y=.2126*c.r+.7152*c.g+.0722*c.b;c.r+=(y*1.02-c.r)*.74;c.g+=(y-c.g)*.74;c.b+=(y*1.0-c.b)*.74;hemi.intensity*=1.28;hemi.groundColor.setRGB(.10,.105,.07).multiplyScalar(y*2.2);}scn.fog.density=.000115+.00042*rain+.00010*cl;const U=IGL.sea.material.uniforms;U.uF.value=scn.fog.density;U.uFc.value.copy(scn.fog.color);};return IGL;};yield 0;IGLS[ISL.key||'iom']=newIGL();
@@ -7608,6 +7607,21 @@ P.sort((x,y)=>x.r-y.r);}
       /* 灯の箱（nx/kit の sgbox）の前の面：5 列×2 段。門の正面（a の向き）を向く */
       for(const x of X){const R=[];L.push(R);for(const y of [5.02,5.64]){const m=new T.Mesh(ge,of);m.position.set(E-c*x+s*.685,h+y,-(N+s*x)-c*.685);m.rotation.y=Math.PI-a;m.updateMatrix();m.matrixAutoUpdate=false;g.add(m);const q=new T.Mesh(IGL.lpG||(IGL.lpG=new T.PlaneGeometry(1.15,1.15)),gl);q.position.copy(m.position);q.position.x+=s*.42;q.position.z-=c*.42;q.rotation.y=Math.PI-a;q.updateMatrix();q.matrixAutoUpdate=false;q.visible=false;q.renderOrder=3.2;g.add(q);R.push([m,q]);}}
       G.add(g);let n=-1;const u0=IGL.upd;IGL.upd=o=>{u0(o);const k=RP.on?0:RC.lit||0;if(k===n)return;n=k;for(let i=0;i<L.length;i++)for(const [m,q] of L[i]){m.material=i<k?on:of;m.visible=i<k||!IGL.K||IGL.K.m.sgbox===undefined;q.visible=i<k&&!!gl.map;}};};
+    /* ---------- タイムアタック：相手とはぶつからない ----------
+       ふだんはそのまま見える。体が重なりそうな相手だけ、向こうの道が見えるくらいまで薄くなり、そのまま通り抜けられる。離れたら元に戻る。レースとツーリングは今までどおり
+       透け方はゴーストと同じ：先に奥行きだけを書き、いちばん手前の面だけを重ねる（中の部品は見えない）。素材の種類は変えないので、薄くなる瞬間に引っかからない */
+    yield 0;const islGL13=()=>{const dpB=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide}),KS=['b','r','h','tl'],ST=(a,b,x)=>{x=x<=a?0:x>=b?1:(x-a)/(b-a);return x*x*(3-2*x);};let wm=4;
+      const mat=(m,a)=>{const b=a<.995;m.userData.U.fA.value=a;if(b===!!m.userData.fd)return;m.userData.fd=b;m.polygonOffset=b;m.polygonOffsetFactor=b?-1:0;m.polygonOffsetUnits=b?-4:0;if(b){m.blending=T.CustomBlending;m.blendSrc=T.SrcAlphaFactor;m.blendDst=T.OneMinusSrcAlphaFactor;m.blendSrcAlpha=T.ZeroFactor;m.blendDstAlpha=T.OneFactor;}else m.blending=T.NormalBlending;};
+      const rel=X=>{if(!X||!X.fd)return;for(const q of X.fd){q[0].renderOrder=q[2];q[1].visible=false;}for(const x of X.fo)x.visible=true;X.fo.length=0;X.fd=null;};
+      const take=(ob,X)=>{const U=ob.userData,M=U.hm;if(!U.dpF){U.dpF=HG.depth(M.r.userData.U);U.dpF.colorWrite=false;U.dpF.side=T.DoubleSide;U.own.push(U.dpF);}
+        const L=[];X.inn.traverse(x=>{if(x.isMesh&&!x.userData.fdp)L.push(x);});X.fd=[];X.fo=[];X.fx=[];for(const x of L){if(x.material!==M.b&&x.material!==M.r&&x.material!==M.h&&x.material!==M.tl){X.fx.push(x);continue;}
+          let d=x.userData.fdm;if(!d){d=x.userData.fdm=new T.Mesh(x.geometry,x===X.rd?U.dpF:dpB);d.userData.fdp=1;d.matrixAutoUpdate=false;d.frustumCulled=d.castShadow=d.receiveShadow=false;d.layers.mask=x.layers.mask;d.renderOrder=98;x.add(d);}X.fd.push([x,d,x.renderOrder]);}};
+      const put=(ob,a)=>{const U=ob.userData,X=U.X,on=a<.995;if(!on&&!U.fdX)return;for(const k of KS)mat(U.hm[k],a);if(U.fdX&&(U.fdX!==X||!on)){rel(U.fdX);U.fdX=null;}if(!on||!X||!X.inn)return;if(!U.fdX){take(ob,X);U.fdX=X;}
+        for(const q of X.fd){q[0].renderOrder=99;q[1].geometry=q[0].geometry;q[1].visible=true;}/* 番号札・灯火などの小物は、薄いあいだ隠す */if(a<.8){for(const x of X.fx)if(x.visible){x.visible=false;X.fo.push(x);}}else if(X.fo.length){for(const x of X.fo)x.visible=true;X.fo.length=0;}};
+      const want=c=>{if(RP.on){const m=RP.me;if(!m||m===c||m.isS===undefined||c.isS===undefined)return 1;let z=c.isS-m.isS;const L=ISD.LAP;if(z>L/2)z-=L;else if(z<-L/2)z+=L;return 1-.78*(1-ST(.55,.9,Math.abs(c.x-m.x)))*(1-ST(1.8,2.8,Math.abs(z)));}
+        const kl=1-ST(.62,1.02,Math.abs(c.x-IR.u));if(kl<=0)return 1;const w=(LC2().v||0)-c.v,z=c.z,/* 前は近づく速さで 0.4 秒ぶん手前から、後ろは 0.3 秒ぶん */k=z>-1?1-ST(.4,.4+Math.max(2.4,w*.40),z-1):1-ST(.3,.3+Math.max(1.6,-w*.30),-3.1-z);/* 目の前を通り抜けるあいだは、さらに薄く（前をふさがない） */return 1-kl*k*(.80+.15*(1-ST(.5,1.9,z)));};
+      const u0=IGL.upd;IGL.upd=o=>{u0(o);if(!RC.slots||(RC.md&&RC.md!=='ta')){return;}const dt=o&&o.dt||.016;for(const c of RC.slots){const ob=carObj.get(c);if(!ob||!ob.userData.hm)continue;if(c.off||!ob.visible){if(c.fa<1){c.fa=1;put(ob,1);}continue;}
+          let t=want(c),a=c.fa===undefined?1:c.fa;a+=(t-a)*(1-Math.exp(-dt/(t<a?.07:.22)));if(t===1&&a>.99)a=1;/* 描く準備は、並んでいるあいだに済ませる（見た目は変わらない濃さで数コマ） */if(wm>0&&c.z>0&&c.z<80&&RC.st>=1){a=Math.min(a,.994);wm--;}c.fa=a;put(ob,a);}};};
     /* ---------- 峠の動く物 ----------
        中央線のポール：TG.pv の 7 つ目（1 緑 2 橙）。車輪が触れると、進む向きへ倒れて、しなって戻る（走りには何も影響しない）
        落ち葉：積もった所を踏むと、速さのぶんだけ舞う（自分・相手・リプレイ）。木の下では、ときどき落ちてくる
