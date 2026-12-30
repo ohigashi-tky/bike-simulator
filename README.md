@@ -1,6 +1,6 @@
 # LEAN SIXTY
 
-公道コースやサーキットを走る、ブラウザ用のバイクレースゲーム。いまはマン島の周回コース（60.7km）を収録。
+公道コースやサーキットを走る、ブラウザ用のバイクレースゲーム。マン島の周回コース（60.7km）、富士、鈴鹿、奥多摩、榛名を収録。
 YZF-R1・Ninja H2R・MT-09 SP・CB400SF に乗り、区間または全周のタイムと順位を競う。
 
 - `public/index.html` と `public/a/` の素材だけで動く（ビルド不要。世界ランキングだけは `functions/` を使う）。描画は three.js（WebGL2）
@@ -21,7 +21,7 @@ Cloudflare Pages にこのリポジトリを接続してあり、`main` への p
 
 `functions/api/`（Cloudflare Pages Functions）と D1 データベースで動く。データベースのつなぎ先は `wrangler.jsonc`、表は最初の呼び出しで自動的に作られる。
 
-- 保存するもの：端末で作った乱数の番号（ハッシュ）、3 文字の名前、コース・車種・タイム、使った日時
+- 保存するもの：端末で作った乱数の番号（ハッシュ）、6 文字までの名前、コース・車種・タイム、使った日時
 - 走り出すときに署名つきの時刻を渡し、ゴールの記録と経過時間のつじつまを確かめる。`lib/limits.js` の「どんなに速く走っても出せないタイム」（道の形と車体の性能から計算）より速い記録は受け付けない
 - `/stats` は利用状況のページ（鍵が要る）
 
@@ -29,4 +29,7 @@ Cloudflare Pages にこのリポジトリを接続してあり、`main` への p
 
 - 地図 © OpenStreetMap contributors（ODbL）
 - 地形 Copernicus GLO-30：© DLR e.V. 2010-2014, © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA
+- 富士・鈴鹿・奥多摩・榛名の地形：国土地理院（標高タイル・地理院タイルを加工して作成）、「VIRTUAL SHIZUOKA」静岡県 点群データ（CC BY 4.0）を加工
+- 乗り手の体の形 MakeHuman（CC0）
+- プログラム three.js（MIT）
 - 音楽の音源 MS Basic（MIT。© Frank Wen, Michael Cowgill, S. Christian Collins ほか）、Virtuosity Drums（CC0）、Stargate Sample Pack（CC0）

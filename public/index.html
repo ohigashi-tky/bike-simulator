@@ -38,8 +38,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="LEAN SIXTY">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,600;1,700;1,800&family=Michroma&display=swap">
-<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=328;</script>
-<link rel="preload" as="script" href="/a/app.f15640d2b4.js">
+<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=329;</script>
+<link rel="preload" as="script" href="/a/app.301541d7d6.js">
 <style>
 :root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (display-mode:standalone){:root{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}}
@@ -744,6 +744,14 @@ html.is-res .tw-s button,html.is-rp .tw-s button{pointer-events:none}
 .tw-r{position:absolute;left:0;right:0;top:0;height:18px;display:flex;align-items:center;font-size:14px;font-weight:600;line-height:18px;background:rgba(10,12,16,.36);will-change:transform;transition:transform .34s cubic-bezier(.3,.7,.2,1),opacity .3s ease}
 .tw-r i{flex:none;width:22px;font-style:normal;font-weight:500;text-align:center;color:rgba(255,255,255,.72)}
 .tw-r b{flex:none;width:32px;padding-left:4px;font-weight:600;letter-spacing:.02em}
+.tw-r b{white-space:nowrap}
+/* オンラインに長い名前があるとき：幅はほとんど変えずに、名前の欄を広く取る（真ん中のタイムと看板に重ねない） */
+.is-tw.lg{width:126px}
+.is-tw.lg .tw-r:not(.me) i{width:19px}
+.is-tw.lg .tw-r:not(.me) b{width:62px;padding-left:3px}
+.is-tw.lg .tw-r:not(.me) u{display:none}
+.is-tw.lg .tw-r:not(.me):not(.ld) span{font-size:12.5px;padding-right:5px}
+@media (max-width:385px){.is-tw.lg{width:119px}.is-tw.lg .tw-r:not(.me) b{width:56px}}
 .tw-r u{flex:none;width:8px;height:7px;visibility:hidden}
 .tw-r span{flex:1;min-width:0;white-space:nowrap;padding-right:6px;font-weight:500;text-align:right;color:rgba(255,255,255,.86);transition:color .3s}
 .tw-r.ld{z-index:2}
@@ -820,8 +828,9 @@ html.fv body main .setup{left:max(14px,env(safe-area-inset-left,0px));right:auto
 /* 幅の狭い端末：1 行に収まるように詰める */
 @media (max-width:374px){.isel .se-tr .rk-t{gap:0}.isel .rk-t [data-r]{padding:0 7px}}
 @media (max-width:359px),(orientation:landscape) and (max-height:559px) and (max-width:740px){.isel .rk-t,.irs .ir-h .rk-t{gap:0;margin-left:-4px}.isel .rk-t [data-r],.irs .ir-h .rk-t [data-r]{padding:0 4px;font-size:12px}.rk-t [data-r]::after{left:4px!important;right:4px!important}.isel .rk-t .rk-p button,.irs .rk-t .rk-p button{padding:0 9px;font-size:12px}.isel .rk-t .rk-f,.irs .rk-t .rk-f{padding:0 9px}.rk-t .rk-f i{gap:3px}.rk-t .rk-f em{font-size:12px}}
-/* 表の車種名：3 文字の名前の右にそろえて、控えめに */
-.se-bd li .nm,.ir-w li .nm{flex:none;width:2.7em}
+/* 表の車種名：名前の右にそろえて、控えめに。名前は 6 文字まで（長い名前は、少し小さく） */
+.se-bd li .nm,.ir-w li .nm{flex:none;width:5.3em;white-space:nowrap}
+.se-bd li .nm.l,.ir-w li .nm.l{width:6.16em;font-size:.86em}
 .se-bd li u.bk,.ir-w li u.bk{flex:1;width:auto;min-width:0;font-size:13px;font-weight:500;white-space:nowrap;color:#9aa3ad}
 .se-bd li.me u.bk,.ir-w li.me u.bk{color:#d5dccb}
 .se-pt .bk{margin-left:9px;font-size:13px;font-weight:500;color:#9aa3ad;white-space:nowrap}
@@ -837,7 +846,7 @@ html.fv body main .setup{left:max(14px,env(safe-area-inset-left,0px));right:auto
 .wr-l{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}
 .wr-l::-webkit-scrollbar{display:none}
 .wr-l ol{padding:0 0 14px}
-.ir-w.wo>.wp,.ir-w.wo>.wr-m{flex:1}
+.ir-w.wo>.wr-m{flex:1}
 .se-bd li.gp,.ir-w li.gp{margin-top:9px}
 .se-bd li.gp:not(.me),.ir-w li.gp:not(.me){box-shadow:0 -5px 0 -4px rgba(255,255,255,.28)}
 .se-bd li.me.gp,.ir-w li.me.gp{position:relative}
@@ -845,23 +854,26 @@ html .wr-b{display:flex;gap:6px}
 .irs .wr-b button:first-child{background:#C8FF3E;color:#12140a}
 .wr-m{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:100%;font-size:15px;color:#b9c0c8;text-align:center}
 .irs .wr-m button{height:38px;padding:0 26px;clip-path:polygon(21.9px 0,100% 0,calc(100% - 21.9px) 100%,0 100%);background:rgba(255,255,255,.14);color:#fff}
-/* 名前を選ぶ */
-.wp{height:100%;min-height:136px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-.wp p{margin:0;font-size:13px;line-height:16px;color:#b9c0c8}
-.wp .wp-e{color:#ffb1a8;min-height:16px}
-.wp-r{display:flex;align-items:center;gap:22px}
-.wp-w{position:relative;display:flex;gap:2px;height:100px;-webkit-mask:linear-gradient(180deg,transparent,#000 34px,#000 66px,transparent);mask:linear-gradient(180deg,transparent,#000 34px,#000 66px,transparent)}
-.wp-w::before{content:"";position:absolute;left:0;right:0;top:32px;height:36px;box-sizing:border-box;border-top:2px solid #C8FF3E;border-bottom:2px solid #C8FF3E;pointer-events:none}
-.wp-c{width:46px;height:100px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;touch-action:pan-y;outline:none;cursor:ns-resize}
-.wp-c:focus-visible{background:rgba(200,255,62,.14)}
-.wp-c::-webkit-scrollbar{display:none}
-.wp-c::before,.wp-c::after{content:"";display:block;height:32px}
-.wp-c span{display:block;height:36px;scroll-snap-align:center;font:400 25px/36px LeanSixty,"Arial Black",sans-serif;text-align:center;color:#fff}
-.isel .wp-ok,.irs .wp-ok{all:unset;box-sizing:border-box;height:46px;width:104px;clip-path:polygon(26.6px 0,100% 0,calc(100% - 26.6px) 100%,0 100%);background:#C8FF3E;color:#12140a;font:600 15px/46px system-ui,"Hiragino Sans",sans-serif;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.wp-ok:disabled{opacity:.5}
-.se-bd.ed{height:140px;overflow:hidden;-webkit-mask:none;mask:none}
-@media (max-height:700px) and (orientation:portrait){.ir-r.w .ir-w{height:150px}.wp{min-height:0;gap:0}}
-@media (orientation:landscape) and (max-height:559px){.isel .se-tr .rk-t button{height:28px;line-height:28px}.rk-t button[aria-pressed="true"]::after{bottom:1px}.se-pn:has(.se-bd.ed) .se-el,.se-pn:has(.se-bd.ed) .se-me{display:none}.se-bd.ed{height:auto;min-height:132px}}
+/* 名前の入力：画面の上のほうに。キーボードが出ても隠れない */
+.wa{position:fixed;inset:0;z-index:2147483600;display:flex;justify-content:center;align-items:flex-start;padding:calc(env(safe-area-inset-top,0px) + clamp(16px,11vh,96px)) max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px));background:rgba(5,6,8,.94);color:#fff;font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;opacity:0;transition:opacity .18s ease}
+.wa.on{opacity:1}
+.wa-b{display:flex;flex-direction:column;align-items:center;width:min(320px,100%);margin:0}
+.wa h2{margin:0 0 12px;font-size:15px;font-weight:700;line-height:20px;letter-spacing:.04em}
+.wa-i{position:relative;width:100%}
+.wa .wa-t{-webkit-user-select:text!important;user-select:text!important;touch-action:manipulation;display:block;box-sizing:border-box;width:100%;height:64px;margin:0;padding:0 10px;border:0;border-radius:4px;outline:none;-webkit-appearance:none;appearance:none;background:#23272d;color:#fff;font:700 30px/64px system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;letter-spacing:.04em;text-align:center;caret-color:#C8FF3E}
+.wa .wa-t:focus{background:#2a2f36}
+.wa .wa-t::placeholder{color:#7d8792;font-size:17px;font-weight:500;letter-spacing:0}
+.wa-i i{position:absolute;right:2px;top:70px;font-style:normal;font-size:13px;line-height:16px;color:#9aa3ad;font-variant-numeric:tabular-nums}
+.wa-i i.ov{color:#ffb1a8}
+.wa .wa-e{margin:6px 0 10px;min-height:18px;padding:0 48px;font-size:13px;line-height:18px;text-align:center;color:#ffb1a8}
+.wa .wa-ok{all:unset;box-sizing:border-box;height:52px;width:200px;clip-path:polygon(30px 0,100% 0,calc(100% - 30px) 100%,0 100%);background:#C8FF3E;color:#12140a;font:700 17px/52px system-ui,"Hiragino Sans",sans-serif;letter-spacing:.06em;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wa .wa-ok:disabled{background:#4b525a;color:#a9b1b9}
+.wa .wa-x{all:unset;position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 8px);width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wa .wa-ok:focus-visible,.wa .wa-x:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+@media (orientation:landscape) and (max-height:500px){.wa{padding-top:calc(env(safe-area-inset-top,0px) + 10px)}.wa-b{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:0 14px;width:min(480px,100%)}.wa h2{width:100%;margin-bottom:8px;text-align:center}.wa-i{flex:1;width:auto}.wa .wa-t{height:52px;line-height:52px}.wa-i i{top:56px}.wa .wa-ok{order:3;width:150px}.wa .wa-e{order:4;width:100%}}
+.isel .wp-ok,.irs .wr-m .wp-ok{all:unset;box-sizing:border-box;height:46px;width:150px;clip-path:polygon(26.6px 0,100% 0,calc(100% - 26.6px) 100%,0 100%);background:#C8FF3E;color:#12140a;font:600 15px/46px system-ui,"Hiragino Sans",sans-serif;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+@media (max-height:700px) and (orientation:portrait){.ir-r.w .ir-w{height:150px}}
+@media (orientation:landscape) and (max-height:559px){.isel .se-tr .rk-t button{height:28px;line-height:28px}.rk-t button[aria-pressed="true"]::after{bottom:1px}}
 /* ツーリングの案内：走行補助の段だけを明るく残し、下にひとこと */
 #dlgSet .set-nt{margin:0;padding:10px 16px 12px;font-size:12px;line-height:1.65;color:#fff;background:rgba(200,255,62,.10);border-bottom:1px solid rgba(255,255,255,.09)}
 #dlgSet.gd .set-row,#dlgSet.gd .set-src{opacity:.3}#dlgSet.gd .set-row:has(#cvT){opacity:1;background:rgba(200,255,62,.10);border-bottom-color:transparent}
@@ -983,7 +995,7 @@ html .wr-b{display:flex;gap:6px}
 /* レース：順位表の場所に、走ったレースの記録（全員の順位とタイム）。上の札で、どのレースかを選ぶ */
 .gp-hs{display:none}
 .isel.gp .se-tr>*:not(.gp-hs){display:none}
-.isel.gp .gp-hs{display:flex;flex:1;min-width:0;gap:2px;margin-left:-8px;height:36px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x}
+/* 段の高さは、どのモードでも同じ（.se-tr の min-height）。札はその真ん中に重ねる */.isel.gp .gp-hs{display:flex;position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);gap:2px;margin-left:-8px;height:36px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x}
 .gp-hs::-webkit-scrollbar{display:none}
 .isel .gp-hs button{all:unset;box-sizing:border-box;position:relative;flex:none;display:flex;align-items:baseline;gap:6px;height:36px;padding:0 8px;line-height:36px;color:rgba(255,255,255,.5);cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .gp-hs b{font-size:15px;font-weight:600}.gp-hs b .th{font-size:.72em}.gp-hs small{font-size:11.5px;font-weight:500}
@@ -1372,6 +1384,398 @@ html[lang=en] .ac-h h2 small{display:none}
 @media (orientation:landscape) and (max-height:559px){.tc-b{display:grid;grid-template-columns:auto 270px;column-gap:26px;justify-content:center;align-items:center;width:auto}.tc-g{grid-row:1/3;margin:0}.tc-t{min-height:0;align-self:end}.tc-c{align-self:start;margin-top:10px}.ul.tc h2{font-size:42px}.ul.tc .ul-o{margin-top:14px}}
 @media (orientation:landscape) and (min-height:560px){.tc-b{display:grid;grid-template-columns:auto 340px;column-gap:48px;justify-content:center;align-items:center;width:auto}.tc-g{grid-row:1/3;margin:0}.tc-t{min-height:0;align-self:end}.tc-c{align-self:start;margin-top:18px}}
 @media (prefers-reduced-motion:reduce){.ul,.ul *{transition:none!important;animation:none!important}}
+/* ホーム（hom.js）。ボタンや板は、光まで計算した絵（--h-…）を使う。角は 60 度、枠は角を 2 か所落とした形でそろえる */
+.ho{--sT:max(0px,env(safe-area-inset-top,0px));--sB:max(0px,env(safe-area-inset-bottom,0px));--jp:"Hiragino Sans","Noto Sans JP",sans-serif;--nu:"Barlow Condensed","Arial Narrow","Hiragino Sans",sans-serif;--ti:LeanSixty,"Arial Black","Hiragino Sans",sans-serif;position:fixed;inset:0;z-index:2147483098;box-sizing:border-box;padding:var(--sT) 0 var(--sB);background:#07080a;color:#fff;font-family:var(--nu);font-variant-numeric:tabular-nums;overflow:hidden;opacity:0;transition:opacity .34s ease;touch-action:none;-webkit-user-select:none;user-select:none}
+.ho[hidden],.ho [hidden]{display:none!important}
+.ho.on{opacity:1}
+.ho *{touch-action:inherit;box-sizing:border-box}
+.ho button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ho button:focus-visible{outline:2px solid #C8FF3E;outline-offset:2px}
+.ho h2,.ho h3,.ho p,.ho ul,.ho ol{margin:0;padding:0;list-style:none}
+.ho em,.ho i{font-style:normal}
+.ho u{text-decoration:none}
+.ho small{font-size:.62em;font-weight:600;letter-spacing:.03em;margin-left:.22em;opacity:.78}
+/* 絵：背景 × バイク。プロフィールのときは、乗り手へ寄る */
+.ho-bl{display:none}
+.ho.w .ho-bl{display:block;position:absolute;inset:-60px;background:50% 45%/cover no-repeat;filter:blur(34px) brightness(.5)}
+.ho-st{position:absolute;left:0;top:0;width:calc(390px*var(--k));height:calc(844px*var(--k));transform:translate(var(--sx),var(--sy)) scale(var(--sz,1));transform-origin:0 0;overflow:hidden}
+.ho.zm .ho-st,.ho.uz .ho-st{transition:transform .62s cubic-bezier(.35,0,.12,1)}
+.ho.w .ho-st{-webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.ho-st img{position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:0;transition:opacity .4s ease}
+.ho-st img.on{opacity:1}
+.ho.nt .ho-st img{transition:none}
+.ho-hx{position:absolute;display:block}
+.ho-rb,.ho-rs{position:absolute;display:block;pointer-events:none}
+.ho-rb[hidden]{display:none}
+.ho-rb canvas{display:block;width:100%!important;height:100%!important}
+.ho-rs{transition:opacity .42s ease}
+.ho-cs{position:absolute;display:block;opacity:0;transition:opacity .4s ease;pointer-events:none}
+.ho-cs.on{opacity:1}
+.ho.nt .ho-cs{transition:none}
+.ho-sd{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(4,5,7,.58),rgba(4,5,7,0) 120px),linear-gradient(0deg,rgba(4,5,7,.80),rgba(4,5,7,.52) calc(var(--b0) + var(--go) + 40px),rgba(4,5,7,0) calc(var(--b0) + var(--go) + var(--tw)*1.06 + 74px))}
+.ho-in{position:absolute;left:50%;top:0;bottom:0;width:var(--iw,100%);transform:translateX(-50%)}
+.ho-ht{position:absolute;inset:0;cursor:pointer}
+/* コイン・ヘルメット・バイクの小さな絵 */
+.ho-c{display:block;flex:none;width:var(--s);height:var(--s);background:var(--h-sp) 63.636% 0/1200% 100% no-repeat}
+.ho-c.sp{animation:hosp .9s steps(1) infinite}
+@keyframes hosp{0%{background-position-x:0}8.33%{background-position-x:9.09%}16.66%{background-position-x:18.18%}25%{background-position-x:27.27%}33.33%{background-position-x:36.36%}41.66%{background-position-x:45.45%}50%{background-position-x:54.54%}58.33%{background-position-x:63.63%}66.66%{background-position-x:72.72%}75%{background-position-x:81.81%}83.33%{background-position-x:90.9%}91.66%{background-position-x:100%}}
+.hhm{display:block;flex:none;background:var(--h-us) calc(var(--hi,0)*100%/12) 0/1300% 100% no-repeat}
+/* 上：名前と残高、背景・お知らせ・設定 */
+.ho-tp{position:absolute;left:max(12px,env(safe-area-inset-left,0px));right:max(4px,env(safe-area-inset-right,0px));top:calc(var(--sT) + 7px);height:44px;display:flex;align-items:center}
+.ho .ho-pf{position:relative;display:flex;align-items:center;height:36px;isolation:isolate}
+.ho-pf::before{content:"";position:absolute;inset:0;z-index:-1;border:solid transparent;border-width:0 14px;border-image:var(--h-ds) 9 96 9 96 fill/0 32px stretch;opacity:.94}
+.ho .ho-pf{padding:0 21px 0 7px;gap:3px}
+.ho-pf .hhm{width:43px;height:41px;margin:-7px 0 -1px 4px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.ho-pf b{font:800 15px/1 var(--ti);font-synthesis:none;letter-spacing:.03em;white-space:nowrap;padding-top:1px}
+/* 残高：押せない、見るだけの札。ただの横長の四角 */
+.ho .ho-cn{position:relative;display:flex;align-items:center;height:32px;margin-left:4px;padding:0 11px 0 8px;border-radius:4px;background:rgba(9,10,13,.60)}
+.ho-cn .ho-c{margin-right:5px}
+.ho-cn.s small{display:none}
+.ho-cn b{font-size:19px;font-weight:600;line-height:1}
+.ho-cn small{font-size:12px}
+.ho-ic{margin-left:auto;display:flex}
+.ho .ho-i{position:relative;width:36px;height:44px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 1px 3px rgba(0,0,0,.75))}
+.ho-i em,.htl em{position:absolute;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:linear-gradient(#dcff7e,#b4ee22);color:#12140a;font-size:12.5px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.55)}
+.ho-i em{left:21px;top:3px}
+/* 下：小さなショーケースのボタン 5 つ */
+.ho-dk{position:absolute;left:0;right:0;bottom:calc(var(--b0) + var(--go) + var(--gg));display:flex;justify-content:center;gap:5px}
+.ho .htl{position:relative;width:var(--tw);height:calc(var(--tw)*76/72);background:var(--h-cs) 50%/100% 100% no-repeat;transition:transform .12s ease,filter .12s ease}
+.htl .o{position:absolute;left:50%;bottom:29.4%;transform:translateX(-50%);background:50% 100%/contain no-repeat;display:block}
+/* バイク・ヘルメット・表彰台：札の上の段いっぱいの絵（低い台つき）。物が枠のちょうど真ん中に来るように、置き方は home/tile.py で決めてある */
+.ho .htl .o.b,.ho .htl .o.h,.ho .htl .o.r{left:0;top:0;bottom:auto;width:100%;aspect-ratio:72/54;transform:none}
+.ho .htl .o.b{background:var(--h-ub) calc(var(--bi,0)*100%/3) 0/400% 100% no-repeat}
+.ho .htl .o.h{background:var(--h-uh) calc(var(--hi,0)*100%/12) 0/1300% 100% no-repeat}
+.ho .htl .o.r{background:var(--h-pd) 0 0/100% 100% no-repeat;filter:brightness(1.25)}
+.ho .o.m{width:calc(var(--tw)*.58);aspect-ratio:46/48;background-image:var(--h-pt);filter:brightness(1.55)}
+.ho .htl .o.m{bottom:27%}
+.ho .o.a{width:calc(var(--tw)*.50);aspect-ratio:37/48;background-image:var(--h-aw)}
+.ho .htl .o.a{bottom:27.2%}
+.htl span{position:absolute;left:0;right:0;bottom:2.5%;height:26%;display:flex;align-items:center;justify-content:center;font:700 calc(var(--tw)*.152)/1 var(--jp);letter-spacing:-.01em;white-space:nowrap}
+.htl em{right:-4px;top:-5px;z-index:1}
+.ho .htl:active{transform:translateY(1px) scale(.965);filter:brightness(1.35)}
+/* 大きなボタン：緑の板（主）と、暗い金属の板（いまのまま・取り消し） */
+.ho .ho-go{position:absolute;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));bottom:var(--b0);height:var(--go);display:flex;align-items:center;justify-content:center;isolation:isolate;color:#12140a;text-align:center;font:400 30px/1 var(--ti);letter-spacing:.03em;transition:transform .12s ease,filter .12s ease}
+.ho-go::before,.hbt::before{content:"";position:absolute;inset:-2px 0;z-index:-1;border:solid transparent;border-width:0 20px;border-image:var(--h-ll) 0 138 0 138 fill/0 46px stretch;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+.ho-go.jp{font:800 18px/1 var(--jp);letter-spacing:.06em}
+.ho .ho-go:active,.ho .hbt:active{transform:translateY(1.5px);filter:brightness(.88)}
+.ho-go.now::before,.ho-go.lo::before,.ho-go.no::before{border-image-source:var(--h-dl)}
+.ho .ho-go.now,.ho .ho-go.no{color:#fff}
+.ho .ho-go.lo{color:#8e979f}
+.ho .ho-go.sk{animation:hosk .3s ease}
+@keyframes hosk{25%{transform:translateX(-7px)}55%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
+.ho .hbt{position:relative;display:flex;align-items:center;justify-content:center;isolation:isolate;height:38px;min-width:92px;padding:0 24px;color:#12140a;font:800 15px/1 var(--jp);letter-spacing:.04em;white-space:nowrap}
+.hbt::before{border-image:var(--h-ls) 0 96 0 96 fill/0 32px stretch;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+/* 横長の低い画面：右にボタンをまとめる */
+.ho.lw .ho-dk{left:auto;right:max(16px,env(safe-area-inset-right,0px));width:calc(var(--tw)*3 + 14px);flex-wrap:wrap;justify-content:flex-start;gap:7px}
+.ho.lw .ho-in>.ho-go{left:auto;width:calc(var(--tw)*3 + 14px);right:max(16px,env(safe-area-inset-right,0px))}
+.ho.lw .ho-sd{background:linear-gradient(rgba(4,5,7,.58),rgba(4,5,7,0) 90px),linear-gradient(270deg,rgba(4,5,7,.74),rgba(4,5,7,0) 60%)}
+.ho.lw .hpr-b{left:auto;right:max(16px,env(safe-area-inset-right,0px));transform:none;width:min(54%,440px);gap:8px}
+.ho.lw .hpr::before{background:linear-gradient(270deg,rgba(6,7,9,.97) 44%,rgba(6,7,9,0) 82%)}
+.ho.lw .hbp-in{width:100%}
+.ho.lw .hbp-sp{left:max(24px,env(safe-area-inset-left,0px));right:auto;width:34%;top:calc(var(--sT) + 50px);gap:9px}
+.ho.lw .hbp-bd{left:max(18px,env(safe-area-inset-left,0px));right:auto;width:36%;top:calc(var(--sT) + 170px)}
+.ho.lw .hbp .hbp-in>h3{left:max(24px,env(safe-area-inset-left,0px));bottom:calc(var(--b0) + 62px)}
+.ho.lw .hbp-rc{left:max(24px,env(safe-area-inset-left,0px));right:auto;width:34%;bottom:calc(var(--b0) + 4px)}
+.ho.lw .hbp .hbp-in>.ho-go{left:auto;width:300px}
+.ho.lw .hbp .hbp-dt{left:38%;bottom:calc(var(--b0) + var(--go) + 12px)}
+.ho.lw .hbp .hbp-sw{left:38%;top:calc(var(--sT) + 50px);bottom:calc(var(--b0) + var(--go) + 20px)}
+.ho.lw .hlg-b{transform:scale(.92)}
+/* 出てくるとき */
+.ho-dk .htl,.ho-in>.ho-go,.ho-tp{opacity:0;transition:opacity .34s ease,transform .46s cubic-bezier(.2,.9,.3,1),filter .12s ease}
+.ho .ho-dk .htl{transform:translateY(22px)}.ho .ho-in>.ho-go{transform:translateY(20px)}.ho-tp{transform:translateY(-10px)}
+.ho.in .ho-dk .htl,.ho.in .ho-in>.ho-go,.ho.in .ho-tp{opacity:1;transform:none}
+.ho.in .htl:nth-child(2){transition-delay:.04s,.04s,0s}.ho.in .htl:nth-child(3){transition-delay:.08s,.08s,0s}.ho.in .htl:nth-child(4){transition-delay:.12s,.12s,0s}.ho.in .htl:nth-child(5){transition-delay:.16s,.16s,0s}
+.ho.in .ho-dk .htl:active{transform:translateY(1px) scale(.965);transition-delay:0s}
+/* 中の画面を開いているあいだ */
+.ho.pg .ho-dk,.ho.pg .ho-in>.ho-go,.ho.pg .ho-tp{visibility:hidden}
+.ho-fy{position:absolute;left:0;top:0;z-index:30;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.ho-fy i{display:block;width:26px;height:26px;background:var(--h-sp) 0 0/1200% 100% no-repeat;animation:hosp .5s steps(1) infinite}
+/* コース選択の左上：ホームへ戻るボタンと、いまのバイクの名前 */
+.se-bi.hhm{background:none;gap:2px;margin-left:-6px;display:flex}
+.isel .se-bi.hhm .se-bk{width:44px;height:44px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.7))}
+.se-bi.hhm span{min-width:0;font:400 14px/1 LeanSixty,"Arial Black",sans-serif;letter-spacing:.02em;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+/* 走り終えたとき：報酬と、達成したミッション */
+.ho-t{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:47;transform:translate(-50%,-16px);opacity:0;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;color:#fff;font:600 14px/1.25 "Barlow Condensed","Hiragino Sans",sans-serif;transition:opacity .25s,transform .4s cubic-bezier(.2,.9,.3,1)}
+.ho-t.on{opacity:1;transform:translate(-50%,0)}
+.ho-t p{margin:0;display:flex;align-items:center;gap:7px;height:38px;padding:0 16px;white-space:nowrap;border-radius:4px;background:rgba(9,10,13,.78)}
+.ho-t b{font-size:23px;line-height:1}.ho-t small{font-size:13px;opacity:.78}
+.ho-t .m{font-size:15px}
+.ho-t .m i{font-style:normal;color:#C8FF3E;font-weight:700}
+
+/* ===== 中の画面 ===== */
+.ho-pg{position:absolute;inset:0;z-index:10;padding:var(--sT) 0 var(--sB);opacity:0;transition:opacity .26s ease}
+.ho-pg.on{opacity:1}
+.ho-pg header{position:absolute;z-index:20;left:0;right:0;top:calc(var(--sT) + 5px);height:46px;display:flex;align-items:center;padding:0 10px 0 6px}
+.ho .ho-x{width:44px;height:44px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 1px 3px rgba(0,0,0,.7))}
+.ho-pg h2{font:800 18px/1 var(--jp);letter-spacing:.05em}
+.ho-pg header .ho-cn{margin-left:auto}
+.hbp-bg{position:absolute;left:0;right:0;top:0;bottom:0;background:#0c0d0f 50% 50%/cover no-repeat}
+.hbp-in{position:absolute;left:50%;top:0;bottom:0;width:min(100%,460px);transform:translateX(-50%);z-index:12}
+.hbp-dt{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:7px}
+.hbp-dt i{width:9px;height:4px;transform:skewX(-30deg);background:rgba(255,255,255,.30);transition:width .25s,background .25s}
+.hbp-dt i.on{width:26px;background:#fff}
+.hbp-sw{position:absolute;left:0;right:0;touch-action:none;cursor:grab}
+/* 枠つきの札：絵の枠を 9 つに分けて広げる。中は、くもった黒い板 */
+.hcd,.hms li button,.hms-a,.hrk-3 div,.hrk-y ol,.hlg li{position:relative;isolation:isolate}
+.hcd::before,.hms li button::before,.hms-a::before,.hlg li::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(155deg,rgba(46,50,56,.86),rgba(17,19,22,.90) 45%,rgba(12,13,15,.93));clip-path:polygon(15px 1px,calc(100% - 1px) 1px,calc(100% - 1px) calc(100% - 15px),calc(100% - 15px) calc(100% - 1px),1px calc(100% - 1px),1px 15px)}
+.hcd::after,.hms li button::after,.hms-a::after,.hlg li::after,.hlk-c u{content:"";position:absolute;inset:-1px;pointer-events:none;border:20px solid transparent;border-image:var(--h-fr) 60 fill/20px stretch}
+/* 背景選び */
+.hlk{background:#08090b}
+.hlk:not(.rd){background:none}
+.hlk header,.hlk .hbp-in{opacity:0;transition:opacity .25s ease}
+.hlk.rd header,.hlk.rd .hbp-in{opacity:1;transition-delay:.12s}
+.hlk.go header,.hlk.go .hbp-in{opacity:0;transition-delay:0s}
+.hlk-w{position:absolute;inset:0;overflow:hidden}
+.hlk-c{position:absolute;left:0;top:0;overflow:hidden;will-change:transform;clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c))}
+.hlk-i{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h)}
+.hlk-i img{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+.hlk-c .ho-hx{margin:0}
+.hlk-c::after{content:"";position:absolute;inset:0;background:#050608;opacity:var(--d)}
+.hlk-c u{inset:0;z-index:1;opacity:.9}
+.hlk .hbp-sw{top:calc(var(--sT) + 56px);bottom:calc(var(--b0) + var(--go) + 80px)}
+.hlk .hbp-in>h3{height:21px;position:absolute;left:0;right:0;bottom:calc(var(--b0) + var(--go) + 40px);text-align:center;font:800 20px/1 var(--jp);letter-spacing:.06em}
+.hlk .hbp-dt{bottom:calc(var(--b0) + var(--go) + 20px)}
+/* プロフィール */
+.hpr::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(5,6,8,.50),rgba(5,6,8,0) 110px),linear-gradient(0deg,rgba(6,7,9,.97) 0,rgba(6,7,9,.93) 40%,rgba(6,7,9,.55) 54%,rgba(6,7,9,0) 66%)}
+.hpr-b{position:absolute;left:50%;bottom:calc(var(--b0) + 2px);width:min(100%,460px);transform:translateX(-50%);padding:0 16px;display:flex;flex-direction:column;gap:14px}
+.hpr-b>*{opacity:0;transform:translateY(16px);transition:opacity .34s ease,transform .5s cubic-bezier(.2,.9,.3,1)}
+.hpr.on .hpr-b>*{opacity:1;transform:none}.hpr.on .hpr-g{transition-delay:.07s}.hpr.on .hpr-t{transition-delay:.14s}
+.hpr-n{display:flex;align-items:center;gap:2px}
+.ho .hpr-n h2{font:800 40px/1 var(--ti);font-synthesis:none;letter-spacing:.03em;white-space:nowrap}
+.ho .hpr-e{width:44px;height:44px;display:flex;align-items:center;justify-content:center;opacity:.78}
+.hpr-g{display:flex;align-items:stretch;gap:14px}
+.hpr-g .g{position:relative;flex:1.32;height:148px}
+.hpr-g svg{position:absolute;left:0;bottom:0;height:148px;width:auto;overflow:visible}
+.hpr-g path{fill:none}
+.hpr-g .a{stroke:rgba(255,255,255,.16);stroke-width:5}
+.hpr-g .f{stroke:#C8FF3E;stroke-width:5;filter:drop-shadow(0 0 5px rgba(200,255,62,.55))}
+.hpr-g .t path{stroke:rgba(255,255,255,.55);stroke-width:1.3}.hpr-g .t .z{stroke:#fff;stroke-width:2.2}
+.hpr-g .n path{stroke:#fff;stroke-width:2.4;stroke-linecap:round}.hpr-g .n circle{fill:#fff}
+.hpr-g .g p{position:absolute;right:4px;top:0;text-align:right}
+.hpr-g .g b{display:block;font:400 34px/1 var(--ti)}
+.hpr-g .g b small{font:500 34px/.8 var(--nu);margin-left:1px;opacity:1;vertical-align:3px}
+.hpr-g span{display:block;margin-top:6px;font:700 11.5px/1 var(--jp);color:#aab2ba;letter-spacing:.02em}
+.hpr-g .s{flex:1;display:flex;flex-direction:column;justify-content:space-between}
+.hpr-g .s p{display:flex;flex-direction:column}
+.hpr-g .s b{font-size:28px;font-weight:600;line-height:1}
+.hpr-g .s small{font-size:15px}
+.hpr-t{display:flex;gap:7px}
+.ho .hcd{position:relative;isolation:isolate;flex:1;height:98px;overflow:visible}
+.hcd .o{background:50% 100%/contain no-repeat;position:absolute;left:50%;top:8px;transform:translateX(-50%);--tw:98px}
+.ho .hcd .o.b{width:104px;top:1px;aspect-ratio:72/54;background:var(--h-ub) calc(var(--bi,0)*100%/3) 0/400% 100% no-repeat}.ho .hcd .tr .o{position:static;transform:none;width:44px;height:57px}
+.hcd>span{position:absolute;left:0;right:0;bottom:9px;text-align:center;font:700 13px/1 var(--jp);white-space:nowrap}
+.hcd>span em{margin-left:6px;font:600 14px/1 var(--nu);color:#aab2ba}
+.hcd .im{position:absolute;inset:2px;background:50% 40%/cover;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.hcd.ph .im::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(6,7,9,.90),rgba(6,7,9,.35) 40%,rgba(6,7,9,0) 70%)}
+.hcd.ph>span{z-index:1}
+.hcd .tr{position:absolute;left:0;right:0;top:8px;height:62px;display:flex;justify-content:center}
+.hcd canvas{width:47px;height:62px;margin:0 -6px}
+.ho .hcd:active{filter:brightness(1.25)}
+/* バイク選び */
+.hbp-st{position:absolute;left:50%;top:0;width:calc(390px*var(--bk,1));height:calc(844px*var(--bk,1));margin-left:calc(-195px*var(--bk,1) + var(--bx,0px));transform:translateY(var(--by,0px))}
+.hbp-st img{position:absolute;left:calc(-45px*var(--bk,1));top:calc(307px*var(--bk,1));width:calc(480px*var(--bk,1));height:calc(470px*var(--bk,1));max-width:none;transform-origin:50% 54%;will-change:transform;-webkit-user-drag:none}
+.hbp-sp{position:absolute;left:24px;right:24px;top:calc(var(--sT) + 62px);display:flex;flex-direction:column;gap:13px}
+.hbp-sp p{display:flex;align-items:center;gap:12px;height:14px;opacity:0;transform:translateX(-14px);transition:opacity .3s,transform .45s cubic-bezier(.2,.9,.3,1)}
+.ho .on .hbp-sp p{opacity:1;transform:none}
+.hbp-sp p:nth-child(2){transition-delay:.05s}.hbp-sp p:nth-child(3){transition-delay:.10s}.hbp-sp p:nth-child(4){transition-delay:.15s}.hbp-sp p:nth-child(5){transition-delay:.20s}
+.hbp-sp span{flex:none;width:62px;font:700 13px/1 var(--jp);text-shadow:0 1px 4px #000}
+.hbp-sp i{position:relative;flex:1;height:9px;transform:skewX(-30deg);background:rgba(255,255,255,.13);overflow:hidden}
+.hbp-sp i::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 1.6px),#0b0c0e calc(5% - 1.6px) 5%)}
+.hbp-sp b,.hbp-sp s{position:absolute;left:0;top:0;bottom:0;width:0}
+.hbp-sp b{background:linear-gradient(90deg,#8fbf1f,#C8FF3E 70%,#efffbf);transition:width .52s cubic-bezier(.25,.9,.25,1) var(--d,0ms)}
+.hbp-sp s{background:rgba(255,255,255,.62);transition:width .75s cubic-bezier(.5,.1,.3,1) calc(var(--d,0ms) + 130ms)}
+.hbp-bd{position:absolute;left:18px;right:18px;top:calc(var(--sT) + 207px);display:flex;gap:8px}
+/* ボタンではない札は、ただの横長の四角（押せる物だけ、斜めの板にする） */
+.hbp-bd span{flex:1;height:32px;text-align:center;font:700 13px/32px var(--jp);white-space:nowrap;border-radius:4px;background:rgba(9,10,13,.60)}
+.hbp-bd.in span{animation:bpb .42s cubic-bezier(.2,.9,.3,1) both}
+.hbp-bd.in span:nth-child(2){animation-delay:.07s}
+@keyframes bpb{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0)}}
+.hbp .hbp-sw{top:calc(var(--sT) + 250px);bottom:calc(var(--b0) + 200px)}
+.hbp .hbp-dt{bottom:calc(var(--b0) + 186px)}
+.hbp-in>h3{position:absolute;left:24px;font:400 20px/1 var(--ti);letter-spacing:.03em}
+.hbp .hbp-in>h3{bottom:calc(var(--b0) + 145px)}
+.hbp-rc{position:absolute;left:24px;right:24px;bottom:calc(var(--b0) + 80px);display:flex;justify-content:space-between}
+.hbp-rc p:nth-child(2){text-align:center}.hbp-rc p:nth-child(3){text-align:right}
+.hbp-rc span{display:block;font:700 11.5px/1.2 var(--jp);color:#aeb5bd}
+.hbp-rc b{display:block;margin-top:5px;font-size:26px;font-weight:600;line-height:1.1}
+.hbp-rc small{font-size:15px}
+@media (max-height:700px) and (orientation:portrait){.hbp-sp{top:calc(var(--sT) + 54px);gap:9px}.hbp-bd{top:calc(var(--sT) + 176px)}.hbp-bd span{height:30px;line-height:30px}.hbp .hbp-dt{bottom:calc(var(--b0) + 166px)}.hbp .hbp-in>h3{bottom:calc(var(--b0) + 130px)}.hbp-rc{bottom:calc(var(--b0) + 68px)}}
+/* ヘルメット */
+.hhp-st{position:absolute;left:50%;top:calc(var(--sT) + (100% - var(--sT) - var(--sB) - 220px)*.5 + 30px);width:0;height:0}
+.hhp-st img{position:absolute;width:calc(300px*var(--k));height:calc(300px*var(--k));left:calc(-150px*var(--k));top:calc(-150px*var(--k));max-width:none;will-change:transform;-webkit-user-drag:none}
+.hhp-st img.bu{animation:hpb .7s ease}
+@keyframes hpb{0%{filter:brightness(3.2)}100%{filter:none}}
+.hhp .hbp-sw{top:calc(var(--sT) + 56px);bottom:calc(var(--b0) + var(--go) + 40px)}
+.hhp .hbp-in>h3{left:0;right:0;bottom:calc(var(--b0) + var(--go) + 78px);text-align:center;font:800 21px/1.2 var(--jp);letter-spacing:.05em}
+.hhp-pr{position:absolute;left:0;right:0;bottom:calc(var(--b0) + var(--go) + 44px);height:26px;display:flex;align-items:center;justify-content:center;gap:6px;font:700 13.5px/1 var(--jp);color:#c3cad2}
+.hhp-pr b{font:600 24px/1 var(--nu);color:#fff}
+.hhp-pr small{font-family:var(--nu);font-size:14px;margin-left:-2px}
+.hhp-pr .ar{margin:0 5px;font-size:15px}
+.hhp-pr .need{margin-left:9px;color:#ffb04a;font:600 16px/1 var(--nu)}
+.hhp .hbp-dt{bottom:calc(var(--b0) + var(--go) + 22px)}
+.hhp .hbp-dt i{width:7px}.hhp .hbp-dt i.on{width:20px}
+.hhp-bt{position:absolute;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));bottom:var(--b0);height:var(--go);display:flex}
+.ho .hhp-bt .ho-go{position:relative;left:auto;right:auto;bottom:auto;flex:1}
+.ho .hhp-bt .no{flex:0 0 0;width:0;overflow:hidden;visibility:hidden}
+.ho .cf .hhp-bt .no{flex:.72;overflow:visible;visibility:visible;margin-right:-22px}
+/* ミッション */
+.hms .hbp-bg,.hrk .hbp-bg{filter:brightness(.62)}
+.hms-b{position:absolute;left:50%;width:min(100%,460px);transform:translateX(-50%);top:calc(var(--sT) + 56px);bottom:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;padding:0 14px calc(var(--sB) + 22px)}
+.hms-b::-webkit-scrollbar{display:none}
+.hms-b *{touch-action:pan-y}
+.hms h3{display:flex;align-items:baseline;justify-content:space-between;margin:16px 4px 9px;font:800 15px/1 var(--jp);letter-spacing:.05em}
+.hms h3:first-child{margin-top:6px}
+.hms h3 small{font:700 12px/1 var(--jp);color:#aab2bb;opacity:1;letter-spacing:0}
+.hms li{margin-bottom:7px}
+.ho .hms li button{display:block;width:100%;height:92px}
+.hms .im{position:absolute;right:2px;top:2px;bottom:2px;width:66%;background:60% 45%/cover;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);-webkit-mask:linear-gradient(90deg,transparent 0,rgba(0,0,0,.55) 34%,#000 66%);mask:linear-gradient(90deg,transparent 0,rgba(0,0,0,.55) 34%,#000 66%)}
+.hms .im.bk{background:radial-gradient(70% 80% at 62% 62%,rgba(120,130,142,.42),transparent)}
+.ho .hms .im .o.b{display:block;position:absolute;left:auto;top:auto;right:14px;bottom:5px;width:112px;aspect-ratio:72/54;background:var(--h-ub) calc(var(--bi,0)*100%/3) 0/400% 100% no-repeat}
+.hms .t{position:absolute;left:18px;top:15px;font:800 16px/1.2 var(--jp);letter-spacing:.01em;text-shadow:0 1px 5px rgba(0,0,0,.9)}
+.hms .b{position:absolute;left:18px;right:40%;top:43px;display:flex;align-items:center;gap:9px}
+.hms .b i{flex:1;height:7px;transform:skewX(-30deg);background:rgba(255,255,255,.20);overflow:hidden}
+.hms .b b{display:block;height:100%;background:linear-gradient(90deg,#93c71c,#C8FF3E);transition:width .5s}
+.hms .b u{flex:none;font-size:15px;font-weight:600;line-height:1;text-shadow:0 1px 4px #000}
+.hms .r{position:absolute;left:16px;bottom:11px;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;text-shadow:0 1px 4px #000}
+.hms .r b{font-size:20px;line-height:1}.hms .r small{font-size:12px;margin-left:-1px}
+.hms .r svg{color:#C8FF3E;margin-left:-3px}
+.ho .hms .hbt{position:absolute;right:8px;bottom:9px;animation:msg 1.5s ease-in-out infinite}
+@keyframes msg{50%{filter:brightness(1.14)}}
+.ho .hms .go,.ho .hms .go .hbt{animation:none;pointer-events:none}
+.ho .hms .go .hbt,.ho .hms .hbt.go{transform:scale(.92);opacity:0;transition:transform .2s,opacity .2s}
+.hms li.dn button{filter:saturate(.25) brightness(.55)}
+.ho .hms li button:active{filter:brightness(1.18)}
+.hms li.dn .r{font:700 12.5px/1 var(--jp)}
+.hms-a{height:54px;display:flex;align-items:center;padding:0 16px 0 18px;gap:14px}
+.hms-a>b{font:800 14px/1 var(--jp)}
+.hms-a .d{display:flex;gap:5px}
+.hms-a .d i{width:22px;height:9px;transform:skewX(-30deg);background:rgba(255,255,255,.20)}
+.hms-a .d i.on{background:#C8FF3E}
+.hms-a .r{position:static;margin-left:auto}
+.hms-a.ok .r{margin-right:104px}
+.hms-a.dn{filter:brightness(.6)}
+/* ログインボーナス */
+.hlg{background:rgba(5,6,8,.80);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center}
+.hlg-b{width:min(100%,430px);padding:0 14px;display:flex;flex-direction:column;align-items:center}
+.hlg h2{font:800 21px/1 var(--jp);letter-spacing:.08em;margin-bottom:20px}
+.hlg ol{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:100%}
+.hlg li{height:104px;display:flex;flex-direction:column;align-items:center;transition:transform .3s cubic-bezier(.2,1.6,.4,1)}
+.hlg li.l{grid-column:span 2}
+.hlg li.l>b{position:absolute;left:18px;top:0}
+.hlg li>b{margin-top:10px;font:800 11.5px/1 var(--jp);color:#b9c0c7}
+.hlg li>i{display:block;width:70px;height:50px;margin-top:4px;background:var(--h-pl) calc(var(--i)*100%/5) 0/600% 100% no-repeat}
+.hlg li>i.p7{width:150px;height:64px;margin-top:11px;background:var(--h-p7) 50%/contain no-repeat}
+.hlg li>span{margin-top:3px;font-size:19px;font-weight:600;line-height:1}
+.hlg li.on::before{background:radial-gradient(90% 74% at 50% 62%,rgba(200,255,62,.42),rgba(120,170,20,.16) 60%,transparent),linear-gradient(#22271a,#14180d)}
+.hlg li.on::after{filter:brightness(1.9) sepia(1) saturate(4.5) hue-rotate(28deg)}
+.hlg li.on>b{color:#C8FF3E}
+.hlg li.dn>*{opacity:.30}
+.hlg li>em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#C8FF3E;opacity:1!important}
+.hlg li>em svg{width:38px;height:38px;filter:drop-shadow(0 2px 5px #000)}
+.hlg li.gt{transform:scale(1.06)}
+/* 見るだけのとき */
+.hlg.v ol{margin-bottom:22px}
+.hlg.v li.dn>*{opacity:.42}
+.hlg.v li.nx::after{filter:brightness(1.9) sepia(1) saturate(4.5) hue-rotate(28deg)}
+.hlg.v li.nx>b{color:#C8FF3E}
+.hlg .g{display:flex;align-items:center;margin:26px 0 24px!important}
+.hlg .g b{margin-left:12px;font:400 42px/1 var(--ti)}
+.hlg .g small{font:400 20px/1 var(--ti);align-self:flex-end;margin:0 0 4px 8px}
+.ho .hlg .ho-go{position:relative;left:auto;right:auto;bottom:auto;width:100%}
+/* ランキング */
+.hrk-p{position:absolute;left:0;right:0;top:0;height:calc(var(--sT) + 330px);background:50% 30%/cover no-repeat;opacity:0;transition:opacity .4s ease;-webkit-mask:linear-gradient(rgba(0,0,0,.55),#000 30%,rgba(0,0,0,.62) 62%,transparent);mask:linear-gradient(rgba(0,0,0,.55),#000 30%,rgba(0,0,0,.62) 62%,transparent)}
+.hrk-p.on{opacity:.80}
+.hrk-w{position:absolute;left:50%;top:calc(var(--sT) + 54px);bottom:0;width:min(100%,460px);transform:translateX(-50%);display:flex;flex-direction:column}
+.hrk-c{display:flex;align-items:center;justify-content:space-between;padding:0 8px;height:62px}
+.hrk-c p{text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+.hrk-c b{display:block;font:400 25px/1 var(--ti);letter-spacing:.03em}
+.hrk-c span{display:block;margin-top:6px;font:700 13px/1 var(--jp)}
+.hrk-c span:empty{display:none}
+.ho .hrk-c button{width:46px;height:46px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 1px 4px rgba(0,0,0,.8))}
+.hrk-s{display:flex;justify-content:center;margin:4px 0 6px}
+.ho .hrk-s button{position:relative;isolation:isolate;height:34px;width:112px;text-align:center;font:800 13px/34px var(--jp);color:#c9d0d7}
+.hrk-s button+button{margin-left:-9px}
+.hrk-s button::before{content:"";position:absolute;inset:0;z-index:-1;border:solid transparent;border-width:0 14px;border-image:var(--h-ds) 9 96 9 96 fill/0 28px stretch}
+.ho .hrk-s button[aria-pressed=true]{color:#12140a}
+.hrk-s button[aria-pressed=true]::before{border-image-source:var(--h-ls)}
+.hrk-3{display:flex;align-items:flex-end;padding:0 12px;min-height:0}
+.hrk-3 div{flex:1;text-align:center;padding-bottom:10px}
+.hrk-3 canvas{display:block;width:84px;height:112px;margin:0 auto -4px}
+.hrk-3 .p1 canvas{width:105px;height:140px}
+.hrk-3 b{display:block;font:800 17px/1 var(--ti);font-synthesis:none;letter-spacing:.04em;white-space:nowrap}
+.hrk-3 .p1 b{font-size:21px}
+.hrk-3 u{display:block;margin-top:5px;font-size:12.5px;font-weight:600;line-height:1;color:#aab2bb}
+.hrk-3 span{display:block;margin-top:4px;font-size:19px;font-weight:600;line-height:1}
+.hrk-3 .me b{color:#C8FF3E}
+.hrk-m{text-align:center;font:700 14px/1.4 var(--jp);color:#c3cad2}
+.hrk-m:empty{display:none}
+.hrk ol li{display:flex;align-items:center;height:42px;padding:0 6px;font-size:19px;font-weight:600;border-top:1px solid rgba(255,255,255,.09)}
+.hrk ol li[data-g]{border-top:1px solid rgba(255,255,255,.34)}
+.hrk ol i{width:38px;text-align:center;color:#aab2bb;font-size:17px}
+.hrk ol span{width:98px;font:800 15px/1 var(--ti);font-synthesis:none;letter-spacing:.03em;white-space:nowrap}
+.hrk ol span.l{font-size:13.5px;letter-spacing:0}
+.hrk ol u{flex:1;font-size:14px;color:#aab2bb}
+.hrk ol b{font-weight:600}
+.hrk-l{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:0 14px calc(var(--b0) + 66px)!important}
+.hrk-l::-webkit-scrollbar{display:none}
+.hrk-l,.hrk-l *{touch-action:pan-y}
+.hrk ol .me i,.hrk ol .me span,.hrk ol .me b{color:#C8FF3E}
+.hrk-y{position:absolute;left:50%;bottom:0;width:min(100%,460px);transform:translateX(-50%);padding:26px 10px calc(var(--b0) - 2px);background:linear-gradient(0deg,rgba(8,9,11,.98) 62%,transparent)}
+.hrk .hrk-y ol{border-radius:4px;background:#23272d}
+.hrk .hrk-y li{height:46px;border:0;padding:0 20px 0 12px}
+.hrk .sm{margin-left:auto;margin-right:6px;font:700 12px/1 var(--jp);color:#aab2bb}
+@media (max-width:400px){.ho .ho-i{width:33px}.ho .ho-pf{padding:0 17px 0 3px}}
+@media (max-width:385px){.ho .ho-i{width:32px}.ho-pf b{font-size:14px}.ho-tp{left:9px;right:2px}}
+@media (max-height:700px){.hrk-3 canvas{width:66px;height:88px}.hrk-3 .p1 canvas{width:81px;height:108px}.hrk-c{height:52px}.hlg li{height:94px}.hlg li>i{height:42px;width:59px}.hlg .g{margin:18px 0 16px!important}.hpr-g .g,.hpr-g svg{height:126px}.hpr-g .s b{font-size:22px}.hpr-g .s span{margin-top:3px}.hlg li>i.p7{height:54px;margin-top:10px}.ho .hcd{height:90px}.hpr-b{gap:10px}}
+@media (prefers-reduced-motion:reduce){.ho,.ho *,.ho *::before,.ho *::after{transition-duration:.01s!important;transition-delay:0s!important;animation:none!important}}
+/* コース選択：レースの賞金（下の空いている所）と、タイムアタックの表の金額 */
+.se-pz{height:100%;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;padding-bottom:4px}
+.se-pz[hidden]{display:none}
+.se-pz i{font-style:normal}
+.se-pz .t{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.16fr 1fr;align-items:end}
+.se-pz .t div{display:flex;flex-direction:column;align-items:center;text-align:center}
+.se-pz canvas{display:block;width:78px;height:104px;margin-top:-30px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
+.se-pz .p1 canvas{width:99px;height:132px}
+.se-pz .t i{margin-top:3px;font:600 13px/1.1 "Barlow Condensed","Hiragino Sans",sans-serif;color:#a9b0b8}
+.se-pz .t span,.se-pz .u p{display:flex;align-items:center;justify-content:center}
+.se-pz b{font:600 19px/1.15 "Barlow Condensed",sans-serif;color:#fff;letter-spacing:.01em}
+.se-pz .p1 b{font-size:25px;color:#C8FF3E}
+.se-pz .p1 i{color:#fff}
+.se-pz .ho-c{flex:none;margin-right:4px}
+.se-pz .u{display:grid;grid-template-columns:1fr 1fr 1fr;margin-top:7px;padding-top:7px;border-top:1px solid rgba(255,255,255,.13)}
+.se-pz .u p{margin:0;gap:0}
+.se-pz .u i{margin-right:7px;font:600 13px/1 "Barlow Condensed","Hiragino Sans",sans-serif;color:#a9b0b8}
+.se-pz .u b{font-size:16px}
+.se-bd li em .ho-c{width:var(--s)}
+.se-bd li em{display:flex;align-items:center;gap:4px;margin-right:6px;font-style:normal;font-size:14px;font-weight:600;color:#e8c98a}
+.se-bd:has(.se-pz:not([hidden])){-webkit-mask:none;mask:none;overflow:visible}
+.isel.tour .se-pz{display:none}
+@media (max-height:700px){.se-pz canvas{width:51px;height:68px;margin-top:-22px}.se-pz .p1 canvas{width:66px;height:88px}.se-pz .p1 b{font-size:21px}.se-pz .u{margin-top:4px;padding-top:4px}}
+/* 受け取りの演出（rwd.js）：立体のコインを描く面と、回って止まる金額 */
+.rwd{position:absolute;inset:0;width:100%;height:100%;z-index:40;pointer-events:none}
+.hlg-n{position:absolute;left:0;right:0;z-index:41;display:flex;justify-content:center;align-items:flex-end;pointer-events:none;opacity:0;transform:translateY(16px) scale(.82);transition:opacity .22s ease .10s,transform .52s cubic-bezier(.16,1.5,.3,1) .10s;filter:drop-shadow(0 2px 3px rgba(0,0,0,.75)) drop-shadow(0 0 22px rgba(255,205,120,.38))}
+.hlg-n.on{opacity:1;transform:none}
+.hlg-n.out{opacity:0;transform:translateY(-14px) scale(.94);transition:opacity .24s ease,transform .3s ease}
+.hlg-n b{display:flex;font:400 62px/1 var(--ti);letter-spacing:0}
+.hlg-n b>*{display:block;font-style:normal;text-decoration:none}
+.hlg-n b s,.hlg-n b u{background:linear-gradient(180deg,#fff 22%,#ffe9bd 52%,#e2b768 78%,#fff0cf);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hlg-n b i{height:1em;overflow:hidden}
+.hlg-n b em{display:block;transform:translateY(calc((10 + var(--d))*-1em));animation:hlgr calc(.72s + var(--n)*.13s) cubic-bezier(.12,.72,.18,1) .06s backwards}
+.hlg-n b s{display:block;height:1em;text-align:center;text-decoration:none}
+.hlg-n small{font:400 25px/1 var(--ti);margin:0 0 7px 10px;color:#e9d3a4;opacity:1}
+@keyframes hlgr{from{transform:translateY(0)}}
+.hlg.tk h2,.hlg.tk li:not(.on),.hlg.tk .g,.hlg.tk .ho-go{opacity:0;transition:opacity .26s ease;pointer-events:none}
+.hlg.tk li.on{z-index:3}
+.hlg li.go{opacity:0;transition:opacity .10s linear}
+.hlg.out{opacity:0;transition:opacity .42s ease;pointer-events:none}
+@media (max-width:359px){.hlg-n b{font-size:50px}}
+/* はじめての案内（ミッション）：下のボタンを四角で囲んで、上に吹き出し */
+.cm.q{background:none}
+.cm.q>i{left:var(--x);top:var(--y);width:var(--w);height:var(--h);margin:0;border-radius:9px;box-shadow:0 0 0 200vmax rgba(4,7,11,.66)}
+.cm.q>i+i{box-shadow:none;animation:cmq 1.7s ease-out infinite}
+@keyframes cmq{from{transform:scale(1);opacity:.9}to{transform:scale(1.32);opacity:0}}
+.cm.q .cm-b::after{bottom:auto;top:calc(100% - .5px);transform:scaleY(-1)}
+@media (prefers-reduced-motion:reduce){.cm.q>i+i{display:none}}
 html:not(.kb) :focus,html:not(.kb) :focus-visible{outline:none!important}
 /* 操作ボタン移動（opm.js）と、設定のタブ */
 html.fv main .ops.xc .lane-main{margin:0 0 calc(var(--opb,0px)*-1) var(--opa,0px)}
@@ -1570,7 +1974,7 @@ html.lg .opm-b{zoom:var(--uz,1)}
 <div class="tt-ft" id="ttFt"></div>
 <i class="tt-pr" aria-hidden="true"></i>
 </div>
-<script>window.AP_F={"mob0":"a/mob0.72452404aa.bin","mob1":"a/mob1.cce55c64b9.bin","mobn":"a/mobn.1f3c0fe9ff.bin","mob2":"a/mob2.4c649f859c.bin","mob3":"a/mob3.defa56ad38.bin","road":"a/road.5f6c153a7c.bin","kit":"a/kit.99e8d22bc7.bin","car":"a/car.87423b306d.bin","bldk":"a/bldk.1d22fb606f.bin","tank":"a/tank.79356994fc.bin","tree":"a/tree.b636367eca.bin","town":"a/town.07af8cdf41.bin","crsfuji":"a/crsfuji.e62d026735.bin","crssuzuka":"a/crssuzuka.765ad6e287.bin","crsokutama":"a/crsokutama.55bb00bb46.bin","crsharuna":"a/crsharuna.66d25436c8.bin","ctg":"a/ctg.0eed875be5.bin","ckt":"a/ckt.096e88c7e3.bin","shelf":"a/shelf.1714cd7a07.bin","trA":"a/trA.58e8b376bc.bin","trt1":"a/trt1.9ac663ca87.bin","trt2":"a/trt2.20d5aa3e0f.bin","trt3":"a/trt3.755cbaf45b.bin","trr1":"a/trr1.b68f99cd34.bin","trr2":"a/trr2.e0737e7a19.bin","trr3":"a/trr3.99f182ed2c.bin","trO1":"a/trO1.8f38a6608e.bin","trO2":"a/trO2.f38af18498.bin","trO3":"a/trO3.5cdd946082.bin","trS1":"a/trS1.186261a821.bin","trS2":"a/trS2.1264c1a4a9.bin","trS3":"a/trS3.bca6e04d98.bin","hang":"a/hang.b34a6bef28.bin","slv":"a/slv.310db1f116.bin","isl":"a/isl.1c1e09bb9d.bin","ppl":"a/ppl.1460282148.bin","ikt":"a/ikt.a1536c8389.bin","isn":"a/isn.3a1522634f.bin","isb":"a/isb.825310fd11.bin","isc":"a/isc.80d1960110.bin","h2rst":"a/h2rst.ec370db5ce.bin","cbsnd":"a/cbsnd.3fbf913f19.bin","mtsnd":"a/mtsnd.9c1547c83f.bin","news":"a/news.02238b566d.bin","ckR1":"a/ckR1.99610786ea.bin","ckMT":"a/ckMT.be984150a2.bin","ckCB":"a/ckCB.72d1af0117.bin","ckH2":"a/ckH2.7fb5ebb808.bin","tex":"a/tex.afc33493e7.bin","duel":"a/duel.8637c43a6a.bin","bgmT":"a/bgmT.ddd62f4f55.bin","bgmR":"a/bgmR.f7154e4e5e.bin"};</script>
+<script>window.AP_F={"mob0":"a/mob0.72452404aa.bin","mob1":"a/mob1.cce55c64b9.bin","mobn":"a/mobn.1f3c0fe9ff.bin","mob2":"a/mob2.4c649f859c.bin","mob3":"a/mob3.defa56ad38.bin","road":"a/road.5f6c153a7c.bin","kit":"a/kit.99e8d22bc7.bin","car":"a/car.87423b306d.bin","bldk":"a/bldk.1d22fb606f.bin","tank":"a/tank.79356994fc.bin","tree":"a/tree.b636367eca.bin","town":"a/town.07af8cdf41.bin","crsfuji":"a/crsfuji.e62d026735.bin","crssuzuka":"a/crssuzuka.765ad6e287.bin","crsokutama":"a/crsokutama.55bb00bb46.bin","crsharuna":"a/crsharuna.66d25436c8.bin","ctg":"a/ctg.0eed875be5.bin","ckt":"a/ckt.096e88c7e3.bin","shelf":"a/shelf.1714cd7a07.bin","trA":"a/trA.58e8b376bc.bin","trt1":"a/trt1.9ac663ca87.bin","trt2":"a/trt2.20d5aa3e0f.bin","trt3":"a/trt3.755cbaf45b.bin","trr1":"a/trr1.b68f99cd34.bin","trr2":"a/trr2.e0737e7a19.bin","trr3":"a/trr3.99f182ed2c.bin","trO1":"a/trO1.8f38a6608e.bin","trO2":"a/trO2.f38af18498.bin","trO3":"a/trO3.5cdd946082.bin","trS1":"a/trS1.186261a821.bin","trS2":"a/trS2.1264c1a4a9.bin","trS3":"a/trS3.bca6e04d98.bin","hang":"a/hang.b34a6bef28.bin","slv":"a/slv.310db1f116.bin","isl":"a/isl.1c1e09bb9d.bin","ppl":"a/ppl.1460282148.bin","ikt":"a/ikt.a1536c8389.bin","isn":"a/isn.3a1522634f.bin","isb":"a/isb.825310fd11.bin","isc":"a/isc.80d1960110.bin","h2rst":"a/h2rst.ec370db5ce.bin","cbsnd":"a/cbsnd.3fbf913f19.bin","mtsnd":"a/mtsnd.9c1547c83f.bin","news":"a/news.7d1de4669f.bin","ckR1":"a/ckR1.99610786ea.bin","ckMT":"a/ckMT.be984150a2.bin","ckCB":"a/ckCB.72d1af0117.bin","ckH2":"a/ckH2.7fb5ebb808.bin","tex":"a/tex.afc33493e7.bin","duel":"a/duel.8637c43a6a.bin","bgmT":"a/bgmT.ddd62f4f55.bin","bgmR":"a/bgmR.f7154e4e5e.bin"};</script>
 <script>(function(){var d=document.documentElement.classList;addEventListener('keydown',function(e){if(e.key==='Tab'||/^Arrow/.test(e.key))d.add('kb');},true);['pointerdown','touchstart','mousedown'].forEach(function(t){addEventListener(t,function(){d.remove('kb');},true);});})();</script>
 <script>
 /* 素材の読み込み。q は base64 か '@パック/番号'。パックは最初に使うときに 1 回だけ取りに行く（失敗したら間を空けて 7 回まで） */
@@ -1599,7 +2003,8 @@ window.AP=(function(){var F=window.AP_F||{},P={};
 <script type="text/plain" id="mbD-b3">{"h":[{"body":{"n":34681,"t":78612,"lo":[-0.44828,-0.00216,-2.07498],"sc":[0.89656,1.26736,2.08214],"o":0,"rx":75684},"wf":{"n":5146,"t":15378,"lo":[-0.44828,-0.30216,-0.29998],"sc":[0.89656,1.26736,2.08214],"o":1320197,"rx":15378},"wr":{"n":4706,"t":15060,"lo":[-0.44828,-0.33416,-1.74998],"sc":[0.89656,1.26736,2.08214],"o":1530943,"rx":15060},"fk":{"n":3099,"t":7104,"lo":[-0.44828,-0.00216,-2.07498],"sc":[0.89656,1.26736,2.08214],"o":1727657,"rx":7104},"sw":{"n":4708,"t":10314,"lo":[-0.44828,-0.40716,-1.15498],"sc":[0.89656,1.26736,2.08214],"o":1845944,"rx":10314},"sh":{"n":2309,"t":6093,"lo":[-0.44828,-0.69216,-1.40998],"sc":[0.89656,1.26736,2.08214],"o":2023732,"rx":6093},"scr":{"n":97,"t":432,"lo":[-0.44828,-0.00216,-2.07498],"sc":[0.89656,1.26736,2.08214],"o":2115065,"rx":432},"hl":{"n":58,"t":150,"lo":[-0.44828,-0.00216,-2.07498],"sc":[0.89656,1.26736,2.08214],"o":2119606,"rx":150},"tail":{"n":76,"t":189,"lo":[-0.44828,-0.00216,-2.07498],"sc":[0.89656,1.26736,2.08214],"o":2121888,"rx":189},"bl":{"n":115,"t":321,"lo":[-0.44828,-0.00216,-2.07498],"sc":[0.89656,1.26736,2.08214],"o":2124848,"rx":321},"br":{"n":114,"t":321,"lo":[-0.44828,-0.00216,-2.07498],"sc":[0.89656,1.26736,2.08214],"o":2129467,"rx":321}},{"body":{"n":18984,"t":26793,"lo":[-0.43371,0.11629,-1.71911],"sc":[0.86743,1.14891,1.69978],"o":2134057,"rx":25641},"wf":{"n":2825,"t":4950,"lo":[-0.06745,-0.2982,-0.2982],"sc":[0.13491,0.5964,0.5964],"o":2791765,"rx":4950},"wr":{"n":2963,"t":5775,"lo":[-0.1217,-0.33416,-0.32962],"sc":[0.23695,0.66432,0.66178],"o":2893490,"rx":5775},"fk":{"n":1437,"t":2010,"lo":[-0.146,0.25129,-1.98085],"sc":[0.29199,0.37044,0.50238],"o":3002517,"rx":2010},"sw":{"n":2595,"t":3762,"lo":[-0.182,-0.18493,-0.03708],"sc":[0.36201,0.46226,0.84581],"o":3052230,"rx":3762},"sh":{"n":4779,"t":4905,"lo":[-0.1831,-0.32754,-0.02125],"sc":[0.3662,0.35041,0.29715],"o":3142533,"rx":4905},"scr":{"n":20,"t":78,"lo":[-0.07679,0.78439,-1.7236],"sc":[0.15358,0.15331,0.02223],"o":3300744,"rx":78},"hl":{"n":36,"t":36,"lo":[-0.019,0.84579,-1.6477],"sc":[0.038,0.03793,0.00475],"o":3301636,"rx":36},"tail":{"n":66,"t":66,"lo":[-0.04307,0.82525,-0.228],"sc":[0.08589,0.04757,0.024],"o":3302824,"rx":66},"bl":{"n":127,"t":132,"lo":[-0.108,0.72974,-0.231],"sc":[0.042,0.02613,0.066],"o":3305002,"rx":132},"br":{"n":136,"t":138,"lo":[0.066,0.72974,-0.231],"sc":[0.042,0.02613,0.066],"o":3309213,"rx":138}},{"body":{"n":4619,"t":7887,"lo":[-0.43149,0.12067,-1.7179],"sc":[0.86477,1.14453,1.68954],"o":3313709,"rx":7566},"wf":{"n":1183,"t":2193,"lo":[-0.06745,-0.29744,-0.28651],"sc":[0.13491,0.58395,0.58395],"o":3479208,"rx":2193},"wr":{"n":1277,"t":2415,"lo":[-0.1217,-0.33244,-0.32409],"sc":[0.23695,0.66088,0.65453],"o":3522287,"rx":2415},"fk":{"n":250,"t":453,"lo":[-0.13679,0.25129,-1.97944],"sc":[0.27579,0.37044,0.50098],"o":3568980,"rx":453},"sw":{"n":753,"t":1332,"lo":[-0.16299,-0.18493,-0.03708],"sc":[0.32599,0.46116,0.84581],"o":3578042,"rx":1332},"sh":{"n":257,"t":315,"lo":[-0.17771,-0.32241,-0.02125],"sc":[0.35543,0.34203,0.29266],"o":3605207,"rx":315},"scr":{"n":7,"t":21,"lo":[-0.07679,0.78439,-1.72028],"sc":[0.15358,0.13277,0.01891],"o":3613920,"rx":21},"hl":{"n":3,"t":3,"lo":[-0.00727,0.84561,-1.64603],"sc":[0.00727,0.00144,0.00308],"o":3614207,"rx":3},"tail":{"n":3,"t":3,"lo":[0.03741,0.82525,-0.228],"sc":[0.00342,0.00454,0.016],"o":3614306,"rx":3},"bl":{"n":3,"t":3,"lo":[-0.10275,0.7428,-0.173],"sc":[0.0105,0.00472,0.008],"o":3614405,"rx":3},"br":{"n":3,"t":3,"lo":[0.07125,0.7428,-0.173],"sc":[0.0105,0.00472,0.008],"o":3614504,"rx":3}}],"b":"@mob3/0","im":{"A":"@mob3/1","NX":"@mob3/2","NY":"@mob3/3","K":"@mob3/4"},"tab":[[0.34,0.25,1,1],[0.34,0.1,1,3],[0.52,0,0,0],[0.8,0,0,0],[0.14,0,1,0],[0.9,0,0,0],[0.86,0,0,0],[0.8,0,0,0],[0.85,0,0,0],[0.27,1,0,0],[0.36,1,0,0],[0.33,1,0,0],[0.36,1,0,0],[0.44,1,0,0],[0.5,0.8,0,0],[0.24,1,0,0],[0.27,1,0,0],[0.26,1,0,0],[0.3,1,0,4],[0.3,1,0,0],[0.4,1,0,0],[0.42,0,0.7,0],[0.42,0,0,0],[0.42,1,0,0],[0.32,0.8,0.5,4],[0.35,0,1,4],[0.35,0,1,4],[0.25,1,0,4],[0.72,0,0,0],[0.08,0,1,0],[0.05,0,1,0],[0.15,0,1,0],[0.3,0,1,0],[0.15,0,1,0],[0.15,0,1,0],[0.06,1,0,0],[0.07,1,0,0],[0.42,0.7,0.0,0],[0.04,0.0,1,0],[0.1,1,1,0],[0.6,0,0,0],[0.55,0,0,0],[0.55,0,0,0],[0.3,1,0,0],[0.3,0.75,1,0],[0.1,0.1,1,0],[0.5,0,0,0],[0.35,0.1,1,0]],"ax":{"FA":[1.775,0.3],"RA":[0.325,0.332],"PV":[0.92,0.405],"FD":[-0.4817,0.8763],"S0":[0.41000000000000003,0.385],"S1":[0.665,0.69],"sr":0.86,"rd":[0,0.01,0],"pl":[0.0421,0.6,0.2632],"rf":[0.0,0.00055,0.00138,0.00301,0.00484,0.00737,0.01019,0.01324,0.01689,0.02041,0.02465,0.02897,0.03307,0.03795,0.04257],"rr":[0.00216,0.0026,0.00479,0.00734,0.01143,0.01562,0.02098,0.02683,0.03248,0.03957,0.04636,0.05295,0.06047,0.06754,0.0743],"tl":[0.211,0.848]}}</script>
 <script>
 /* ---------- 言語（日本語／English） ---------- 既定は日本語。画面の文字は日本語のまま作り、English のときだけ、出てきた文字をここの対訳へ置き換える。日本語のときは何もしない */
-window.LG=(function(){var J=/[\u3040-\u30ff\u4e00-\u9fff]/,D={"タイトル":"Title","サウンド":"Sound","設定":"Settings","走行ビューとメーター":"Riding view and gauges","ニュートラル":"Neutral","油圧警告":"Oil pressure warning","操作":"Controls","エンジン始動・停止":"Engine start / stop","シフトダウン":"Shift down","シフトアップ":"Shift up","左へ寄る":"Move left","右へ寄る":"Move right","ブレーキ":"Brake","アクセル":"Throttle","アクセル・ブレーキ・シフト":"Throttle, brake and shift","メニュー":"Menu","車種":"Bike","タイトルへ戻る":"Back to title","操作ボタン移動":"Move controls","マップ":"Map","画質":"Quality","ゲーム":"Game","閉じる":"Close","戻る":"Back","走行BGM":"Riding music","グラフィック":"Graphics","低":"Low","中":"Mid","高":"High","最高":"Max","フレームレート":"Frame rate","端末負荷表示":"Performance","表示":"Show","非表示":"Hide","レコードライン":"Racing line","カーブの矢印":"Corner arrows","走行補助":"Riding assist","なし":"Off","弱":"Low","強":"High","スタート地点":"Start point","方向":"Direction","上り（東京方面）":"Eastbound (Tokyo)","下り（西宮方面）":"Westbound (Nishinomiya)","データの出典":"Data sources","前の車種":"Previous bike","次の車種":"Next bike","コース":"Course","コース選択":"Course select","全周":"Full lap","デジタルメーター":"Digital gauges","アナログ回転計と液晶のメーター":"Analog tachometer and LCD","スピードメーター":"Speedometer","タコメーター":"Tachometer","グランドスタンド → グレンヘレン":"Grandstand → Glen Helen","グレンヘレン → バラフ橋":"Glen Helen → Ballaugh Bridge","バラフ橋 → ラムジー":"Ballaugh Bridge → Ramsey","ラムジー → バンガロー":"Ramsey → Bungalow","バンガロー → グランドスタンド":"Bungalow → Grandstand","グレンヘレン":"Glen Helen","バラフ":"Ballaugh","ラムジー":"Ramsey","バンガロー":"Bungalow","ゴール":"Finish","自己ベスト更新":"New personal best","はじめての記録":"First record","自己ベスト":"Personal best","ペナルティ +10 秒":"Penalty +10 s","平均":"Average","抜いた":"Passed","台":" ","もう一度":"Retry","もう一度送る":"Send again","表を見る":"See ranking","リプレイ":"Replay","走り続ける":"Keep riding","オフライン":"Offline","全車種":"All bikes","車種で絞り込む":"Filter by bike","月間":"Monthly","全期間":"All time","ランキングの期間":"Ranking period","順位":"Rank","今月の最初の記録を残そう":"Set the first time this month","オンライン":"Online","ゴースト":"Ghost","ランキングの種類":"Ranking type","まだ記録がありません":"No records yet","3文字の名前で登録":"Enter a 3-letter name","読み込み中":"Loading","名前を変更":"Change name","登録":"OK","トップタイム":"Top time","実際の最速記録 16:36.1（2023 年）":"Real-world record 16:36.1 (2023)","完走すると登録できます":"Finish a race to enter","その名前は使えません":"That name is not allowed","通信できなかったため、この走りは登録できません":"Offline at the start: this run cannot be entered","混み合っています。少し待ってください":"Busy. Please wait a moment","通信できません":"No connection","この記録は登録できませんでした":"This record could not be entered","自動":"Auto","沿道":"Roadside","追走":"Chase","前から":"Front","車載":"Onboard","ヘリ":"Heli","再生位置":"Position","再生・一時停止":"Play / pause","カメラ":"Camera","再生速度":"Speed","バイクを準備しています":"Preparing the bike","変更しない":"Keep","スキップ":"Skip","コースを選んでレースへ":"Pick a course and race","バトルをやめる":"Stop battle","富士・鈴鹿：© OpenStreetMap contributors（ODbL）／「VIRTUAL SHIZUOKA」静岡県 点群データ（静岡県、CC BY 4.0）を加工／出典：国土地理院（地理院タイルを加工して作成）／motorsports_data_notebook（MIT、© 2025 Christopher Dewan）／Mapzen Terrain Tiles。コース・施設・車両メーカーの公式の物ではありません。":"Fuji and Suzuka: © OpenStreetMap contributors (ODbL) / modified from \"VIRTUAL SHIZUOKA\" point cloud data (Shizuoka Prefecture, CC BY 4.0) / created by processing GSI Tiles (Geospatial Information Authority of Japan) / motorsports_data_notebook (MIT, © 2025 Christopher Dewan) / Mapzen Terrain Tiles. Not affiliated with any circuit, venue or manufacturer.","奥多摩・榛名：© OpenStreetMap contributors（ODbL）／出典：国土地理院（標高タイルを加工して作成）。道路や施設の公式の物ではありません。":"Okutama and Haruna: © OpenStreetMap contributors (ODbL) / created by processing GSI elevation tiles (Geospatial Information Authority of Japan). Not affiliated with any road operator or facility.","このゲームについて":"About this game","マン島：© OpenStreetMap contributors（ODbL）／地形 Copernicus GLO-30（© DLR e.V. 2010-2014, © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA）、Bernhard Wymann（Free Art License）を加工。選手名・記録は架空で、実在の大会とは関係ありません。":"Isle of Man: © OpenStreetMap contributors (ODbL) / terrain: Copernicus GLO-30 (© DLR e.V. 2010-2014, © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA) and Bernhard Wymann (Free Art License), modified. Riders and records are fictional and not related to any real event.","道路と沿道のデータ：© OpenStreetMap contributors／出典：国土地理院（地理院タイルを加工して作成）／国土数値情報（高速道路時系列）をもとにした HighwayOrderedDS（CC BY-SA）":"Road data: © OpenStreetMap contributors / Geospatial Information Authority of Japan (GSI Tiles, modified) / HighwayOrderedDS (CC BY-SA), based on National Land Numerical Information (expressway time series)","オンラインランキングと利用者数の集計：この端末で作った乱数の番号、3文字の名前、タイム、使った日時をサーバーに保存します。番号と名前は、次に開いたときのために Cookie にも保存します。":"Online ranking and player count: a random ID made on this device, your 3-letter name, times and dates of use are stored on the server. The ID and name are also kept in a cookie for your next visit.","タイムアタック":"Time attack","フリー":"Free","レース":"Race","モード":"Mode","走る向き":"Direction","上り":"Up","下り":"Down","公道":"Road","サーキット":"Circuit","峠":"Mountain pass","ツーリング":"Touring","ツーリングにすると、左車線を保ち、カーブの手前でやさしく減速します。景色を楽しみながら、のんびり走れます。":"Touring keeps you in the left lane and gently slows down before corners. Sit back and enjoy the ride.","高速コーナー":"Fast corners","ロングストレート":"Long straight","テクニカル":"Technical","ワインディング":"Winding","タイトコーナー":"Tight corners","全線":"Full","前半":"1st half","後半":"2nd half","最高順位":"Best finish","前のコース":"Previous course","次のコース":"Next course","コース一覧":"All courses","三頭橋 → 九頭竜橋":"Mito Bridge → Kuzuryu Bridge","九頭竜橋 → 三頭橋":"Kuzuryu Bridge → Mito Bridge","三頭橋 → 月夜見":"Mito Bridge → Tsukiyomi","月夜見 → 九頭竜橋":"Tsukiyomi → Kuzuryu Bridge","九頭竜橋 → 月夜見":"Kuzuryu Bridge → Tsukiyomi","月夜見 → 三頭橋":"Tsukiyomi → Mito Bridge","榛名湖 → 高根展望台":"Lake Haruna → Takane","高根展望台 → 伊香保":"Takane → Ikaho","伊香保 → 高根展望台":"Ikaho → Takane","高根展望台 → 榛名湖":"Takane → Lake Haruna","伊香保 → 榛名湖":"Ikaho → Lake Haruna","榛名湖 → 伊香保":"Lake Haruna → Ikaho","開発を応援する・要望を送る":"Support & Feedback","ホーム画面に追加":"Add to Home Screen","X で共有":"Share on X","実績":"Achievements","盾":"Medals","トロフィー":"Trophies","月間ランキング":"Monthly ranking","表示の切り替え":"View","お知らせ":"News","新しい実績を解除しました":"New achievement unlocked","実績機能を追加しました":"Achievements are here","トロフィーを押してみてください":"Tap the trophy to take a look","こちらで獲得した実績を確認できます。":"See the achievements you have earned here.","コースを走って盾を獲得しましょう。":"Ride the courses to earn medals.","1周":"Lap"},P=[
+window.LG=(function(){/* 名前を入力している間は、キーをゲームの操作へ渡さない（いちばん先に登録する） */['keydown','keyup','keypress'].forEach(function(t){addEventListener(t,function(e){var a=e.target;if(!a||!a.classList||!a.classList.contains('wa-t'))return;e.stopImmediatePropagation();if(t==='keydown'&&e.key==='Escape'&&window.__waX)window.__waX();},true);});
+  var J=/[\u3040-\u30ff\u4e00-\u9fff]/,D={"タイトル":"Title","サウンド":"Sound","設定":"Settings","走行ビューとメーター":"Riding view and gauges","ニュートラル":"Neutral","油圧警告":"Oil pressure warning","操作":"Controls","エンジン始動・停止":"Engine start / stop","シフトダウン":"Shift down","シフトアップ":"Shift up","左へ寄る":"Move left","右へ寄る":"Move right","ブレーキ":"Brake","アクセル":"Throttle","アクセル・ブレーキ・シフト":"Throttle, brake and shift","メニュー":"Menu","車種":"Bike","タイトルへ戻る":"Back to title","操作ボタン移動":"Move controls","マップ":"Map","画質":"Quality","ゲーム":"Game","閉じる":"Close","戻る":"Back","走行BGM":"Riding music","グラフィック":"Graphics","低":"Low","中":"Mid","高":"High","最高":"Max","フレームレート":"Frame rate","端末負荷表示":"Performance","表示":"Show","非表示":"Hide","レコードライン":"Racing line","カーブの矢印":"Corner arrows","走行補助":"Riding assist","なし":"Off","弱":"Low","強":"High","スタート地点":"Start point","方向":"Direction","上り（東京方面）":"Eastbound (Tokyo)","下り（西宮方面）":"Westbound (Nishinomiya)","データの出典":"Data sources","前の車種":"Previous bike","次の車種":"Next bike","コース":"Course","コース選択":"Course select","全周":"Full lap","デジタルメーター":"Digital gauges","アナログ回転計と液晶のメーター":"Analog tachometer and LCD","スピードメーター":"Speedometer","タコメーター":"Tachometer","グランドスタンド → グレンヘレン":"Grandstand → Glen Helen","グレンヘレン → バラフ橋":"Glen Helen → Ballaugh Bridge","バラフ橋 → ラムジー":"Ballaugh Bridge → Ramsey","ラムジー → バンガロー":"Ramsey → Bungalow","バンガロー → グランドスタンド":"Bungalow → Grandstand","グレンヘレン":"Glen Helen","バラフ":"Ballaugh","ラムジー":"Ramsey","バンガロー":"Bungalow","ゴール":"Finish","自己ベスト更新":"New personal best","はじめての記録":"First record","自己ベスト":"Personal best","ペナルティ +10 秒":"Penalty +10 s","平均":"Average","抜いた":"Passed","台":" ","もう一度":"Retry","もう一度送る":"Send again","表を見る":"See ranking","リプレイ":"Replay","走り続ける":"Keep riding","オフライン":"Offline","全車種":"All bikes","車種で絞り込む":"Filter by bike","月間":"Monthly","全期間":"All time","ランキングの期間":"Ranking period","順位":"Rank","今月の最初の記録を残そう":"Set the first time this month","オンライン":"Online","ゴースト":"Ghost","ランキングの種類":"Ranking type","まだ記録がありません":"No records yet","名前を登録":"Enter your name","読み込み中":"Loading","名前を変更":"Change name","登録":"OK","トップタイム":"Top time","実際の最速記録 16:36.1（2023 年）":"Real-world record 16:36.1 (2023)","完走すると登録できます":"Finish a race to enter","この名前は使えません":"That name can’t be used","通信できなかったため、この走りは登録できません":"Offline at the start: this run cannot be entered","混み合っています。少し待ってください":"Busy. Please wait a moment","通信できません":"No connection","この記録は登録できませんでした":"This record could not be entered","自動":"Auto","沿道":"Roadside","追走":"Chase","前から":"Front","車載":"Onboard","ヘリ":"Heli","再生位置":"Position","再生・一時停止":"Play / pause","カメラ":"Camera","再生速度":"Speed","バイクを準備しています":"Preparing the bike","変更しない":"Keep","スキップ":"Skip","コースを選んでレースへ":"Pick a course and race","バトルをやめる":"Stop battle","富士・鈴鹿：© OpenStreetMap contributors（ODbL）／「VIRTUAL SHIZUOKA」静岡県 点群データ（静岡県、CC BY 4.0）を加工／出典：国土地理院（地理院タイルを加工して作成）／motorsports_data_notebook（MIT、© 2025 Christopher Dewan）／Mapzen Terrain Tiles。コース・施設・車両メーカーの公式の物ではありません。":"Fuji and Suzuka: © OpenStreetMap contributors (ODbL) / modified from \"VIRTUAL SHIZUOKA\" point cloud data (Shizuoka Prefecture, CC BY 4.0) / created by processing GSI Tiles (Geospatial Information Authority of Japan) / motorsports_data_notebook (MIT, © 2025 Christopher Dewan) / Mapzen Terrain Tiles. Not affiliated with any circuit, venue or manufacturer.","奥多摩・榛名：© OpenStreetMap contributors（ODbL）／出典：国土地理院（標高タイルを加工して作成）。道路や施設の公式の物ではありません。":"Okutama and Haruna: © OpenStreetMap contributors (ODbL) / created by processing GSI elevation tiles (Geospatial Information Authority of Japan). Not affiliated with any road operator or facility.","このゲームについて":"About this game","マン島：© OpenStreetMap contributors（ODbL）／地形 Copernicus GLO-30（© DLR e.V. 2010-2014, © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA）、Bernhard Wymann（Free Art License）を加工。選手名・記録は架空で、実在の大会とは関係ありません。":"Isle of Man: © OpenStreetMap contributors (ODbL) / terrain: Copernicus GLO-30 (© DLR e.V. 2010-2014, © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA) and Bernhard Wymann (Free Art License), modified. Riders and records are fictional and not related to any real event.","道路と沿道のデータ：© OpenStreetMap contributors／出典：国土地理院（地理院タイルを加工して作成）／国土数値情報（高速道路時系列）をもとにした HighwayOrderedDS（CC BY-SA）":"Road data: © OpenStreetMap contributors / Geospatial Information Authority of Japan (GSI Tiles, modified) / HighwayOrderedDS (CC BY-SA), based on National Land Numerical Information (expressway time series)","オンラインランキングと利用者数の集計：この端末で作った乱数の番号、名前、タイム、使った日時をサーバーに保存します。番号と名前は、次に開いたときのために Cookie にも保存します。":"Online ranking and player count: a random ID made on this device, your name, times and dates of use are stored on the server. The ID and name are also kept in a cookie for your next visit.","タイムアタック":"Time attack","フリー":"Free","レース":"Race","モード":"Mode","走る向き":"Direction","上り":"Up","下り":"Down","公道":"Road","サーキット":"Circuit","峠":"Mountain pass","ツーリング":"Touring","ツーリングにすると、左車線を保ち、カーブの手前でやさしく減速します。景色を楽しみながら、のんびり走れます。":"Touring keeps you in the left lane and gently slows down before corners. Sit back and enjoy the ride.","高速コーナー":"Fast corners","ロングストレート":"Long straight","テクニカル":"Technical","ワインディング":"Winding","タイトコーナー":"Tight corners","全線":"Full","前半":"1st half","後半":"2nd half","最高順位":"Best finish","前のコース":"Previous course","次のコース":"Next course","コース一覧":"All courses","三頭橋 → 九頭竜橋":"Mito Bridge → Kuzuryu Bridge","九頭竜橋 → 三頭橋":"Kuzuryu Bridge → Mito Bridge","三頭橋 → 月夜見":"Mito Bridge → Tsukiyomi","月夜見 → 九頭竜橋":"Tsukiyomi → Kuzuryu Bridge","九頭竜橋 → 月夜見":"Kuzuryu Bridge → Tsukiyomi","月夜見 → 三頭橋":"Tsukiyomi → Mito Bridge","榛名湖 → 高根展望台":"Lake Haruna → Takane","高根展望台 → 伊香保":"Takane → Ikaho","伊香保 → 高根展望台":"Ikaho → Takane","高根展望台 → 榛名湖":"Takane → Lake Haruna","伊香保 → 榛名湖":"Ikaho → Lake Haruna","榛名湖 → 伊香保":"Lake Haruna → Ikaho","開発を応援する・要望を送る":"Support & Feedback","ホーム画面に追加":"Add to Home Screen","X で共有":"Share on X","実績":"Achievements","盾":"Medals","トロフィー":"Trophies","月間ランキング":"Monthly ranking","表示の切り替え":"View","お知らせ":"News","新しい実績を解除しました":"New achievement unlocked","実績機能を追加しました":"Achievements are here","トロフィーを押してみてください":"Tap the trophy to take a look","こちらで獲得した実績を確認できます。":"See the achievements you have earned here.","コースを走って盾を獲得しましょう。":"Ride the courses to earn medals.","1周":"Lap"},P=[
   [/^自己ベスト (.+)$/,'Personal best $1'],[/^自分のタイム (.+)$/,'Your time $1'],[/^トップまで (.+) 秒$/,'$1 s off the top'],
   [/^標高 (.+)$/,'Elevation $1'],[/^高低差 (.+)$/,'Elev. $1'],[/^(.+) × (\d+) 周$/,'$1 × $2 laps'],[/^(.+) まで (.+) 秒$/,'$2 s to $1'],[/^(.+) まで$/,'to $1'],[/^(\d) 文字目$/,'Letter $1'],[/^ペナルティ \+10 秒$/,'Penalty +10 s'],[/^(.+) 秒$/,'$1 s'],[/^(.+) 台$/,'$1']];
   var v='ja',nt=new WeakMap(),at=new WeakMap(),A=['aria-label','title','placeholder'],ob=null;
@@ -2074,7 +2479,7 @@ html.fv main #ign:active,html.fv main #hmN:active,html.fv main #hmN.down{opacity
 <script type="text/plain" id="ap-h2rst">{"s": "@h2rst/0"}</script>
 <script type="text/plain" id="ap-cbsnd">{"s": "@cbsnd/0", "t": "@cbsnd/1", "h": [[1250.0, 420, 4.179e-06], [1294.5, 420, 4.153e-06], [1340.6, 420, 4.134e-06], [1388.4, 420, 4.236e-06], [1437.8, 420, 4.457e-06], [1489.1, 420, 5.273e-06], [1542.1, 420, 5.441e-06], [1597.0, 420, 5.445e-06], [1653.9, 420, 5.416e-06], [1712.8, 420, 5.428e-06], [1773.8, 420, 5.431e-06], [1837.0, 420, 5.425e-06], [1902.5, 420, 5.344e-06], [1970.2, 420, 5.029e-06], [2040.4, 420, 4.119e-06], [2113.1, 420, 4.043e-06], [2188.3, 420, 4.149e-06], [2266.3, 420, 4.318e-06], [2347.0, 420, 4.559e-06], [2430.6, 420, 4.959e-06], [2517.2, 420, 5.492e-06], [2606.9, 420, 5.948e-06], [2699.7, 420, 6.241e-06], [2795.9, 420, 6.372e-06], [2895.5, 420, 6.348e-06], [2998.6, 420, 6.212e-06], [3105.4, 420, 5.929e-06], [3216.0, 420, 5.374e-06], [3330.6, 420, 4.464e-06], [3449.2, 420, 4.914e-06], [3572.1, 420, 4.984e-06], [3699.3, 420, 4.717e-06], [3831.1, 407, 4.24e-06], [3967.5, 393, 4.532e-06], [4108.9, 379, 4.638e-06], [4255.2, 366, 4.497e-06], [4406.8, 354, 4.959e-06], [4563.7, 341, 5.228e-06], [4726.3, 330, 5.218e-06], [4894.7, 318, 5.366e-06], [5069.0, 307, 5.71e-06], [5249.6, 297, 5.871e-06], [5436.5, 286, 5.614e-06], [5630.2, 277, 4.835e-06], [5830.7, 267, 5.628e-06], [6038.4, 258, 6.299e-06], [6253.5, 249, 6.674e-06], [6476.3, 240, 6.891e-06], [6706.9, 232, 7.088e-06], [6945.8, 224, 7.274e-06], [5950.0, 262, 1.294e-05], [6161.9, 253, 1.358e-05], [6381.4, 244, 1.421e-05], [6608.7, 236, 1.463e-05], [6844.1, 227, 1.482e-05], [7087.9, 220, 1.466e-05], [7340.4, 212, 1.394e-05], [7601.8, 205, 1.315e-05], [7872.6, 198, 1.349e-05], [8153.0, 191, 1.415e-05], [8443.5, 184, 1.469e-05], [8744.2, 178, 1.514e-05], [9055.7, 172, 1.445e-05], [9378.2, 166, 1.419e-05], [9712.3, 160, 1.369e-05], [10058.2, 155, 1.371e-05], [10416.5, 149, 1.382e-05], [10787.5, 144, 1.41e-05], [11171.8, 139, 1.437e-05], [11569.7, 134, 1.464e-05], [11981.8, 130, 1.49e-05], [12408.6, 125, 1.513e-05], [12850.6, 121, 1.534e-05], [13308.3, 117, 1.552e-05]], "nb": [50, 24], "dl": 0.035, "rg": 2.5, "m": "@cbsnd/2", "o": 2880}</script>
 <script type="text/plain" id="ap-mtsnd">{"s": "@mtsnd/0", "t": "@mtsnd/1", "h": [[1130.0, 260, 3.485e-06], [1187.9, 260, 3.396e-06], [1248.8, 260, 3.315e-06], [1312.9, 260, 3.243e-06], [1380.2, 260, 3.181e-06], [1450.9, 260, 3.141e-06], [1525.3, 260, 3.113e-06], [1603.5, 260, 3.069e-06], [1685.8, 260, 2.84e-06], [1772.2, 260, 3.452e-06], [1863.1, 260, 3.85e-06], [1958.6, 260, 5.635e-06], [2059.0, 260, 6.057e-06], [2164.6, 260, 6.17e-06], [2275.5, 260, 6.276e-06], [2392.2, 260, 6.392e-06], [2514.9, 260, 6.488e-06], [2643.8, 260, 6.578e-06], [2779.4, 260, 6.618e-06], [2921.9, 260, 6.595e-06], [3071.7, 260, 6.494e-06], [3229.1, 260, 6.312e-06], [3394.7, 260, 6.051e-06], [3568.8, 260, 5.75e-06], [3751.7, 260, 5.442e-06], [3944.1, 260, 5.106e-06], [4146.3, 260, 4.823e-06], [4358.9, 260, 4.684e-06], [4582.4, 260, 5.041e-06], [4817.3, 260, 5.321e-06], [5064.3, 260, 5.521e-06], [5324.0, 260, 5.647e-06], [5596.9, 257, 5.766e-06], [5883.9, 244, 5.894e-06], [6185.6, 232, 6.048e-06], [6502.7, 221, 6.22e-06], [6836.1, 210, 6.397e-06], [7186.6, 200, 6.585e-06], [7555.1, 190, 6.784e-06], [7942.4, 181, 6.988e-06], [8349.6, 172, 7.208e-06], [8777.7, 164, 7.437e-06], [9227.8, 156, 7.692e-06], [9700.9, 148, 7.949e-06], [10198.3, 141, 8.177e-06], [10721.1, 134, 8.409e-06], [11270.8, 127, 8.643e-06], [1130.0, 380, 3.485e-06], [1187.9, 380, 3.396e-06], [1248.8, 380, 3.315e-06], [1312.9, 380, 3.243e-06], [1380.2, 380, 3.18e-06], [1450.9, 380, 3.188e-06], [1525.3, 380, 3.204e-06], [1603.5, 380, 3.086e-06], [1685.8, 380, 3.616e-06], [1772.2, 380, 4.433e-06], [1863.1, 380, 4.807e-06], [1958.6, 380, 4.945e-06], [2059.0, 380, 5.087e-06], [2164.6, 380, 5.281e-06], [2275.5, 380, 5.516e-06], [2392.2, 380, 5.779e-06], [2514.9, 380, 6.053e-06], [2643.8, 380, 6.321e-06], [2779.4, 380, 6.562e-06], [2921.9, 380, 6.749e-06], [3071.7, 380, 6.852e-06], [3229.1, 380, 6.865e-06], [3394.7, 380, 6.8e-06], [3568.8, 380, 6.716e-06], [3751.7, 380, 6.841e-06], [3944.1, 365, 7.09e-06], [4146.3, 347, 7.069e-06], [4358.9, 330, 6.84e-06], [4582.4, 314, 6.809e-06], [4817.3, 298, 6.972e-06], [5064.3, 284, 7.216e-06], [5324.0, 270, 7.441e-06], [5596.9, 257, 7.554e-06], [5883.9, 244, 7.624e-06], [6185.6, 232, 7.64e-06], [6502.7, 221, 7.82e-06], [6836.1, 210, 8.131e-06], [7186.6, 200, 8.31e-06], [7555.1, 190, 7.978e-06], [7942.4, 181, 7.701e-06], [8349.6, 172, 8.419e-06], [8777.7, 164, 9.671e-06], [9227.8, 156, 1.043e-05], [9700.9, 148, 1.077e-05], [10198.3, 141, 1.101e-05], [10721.1, 134, 1.125e-05], [11270.8, 127, 1.146e-05]], "nb": [47, 47], "dl": 0.05, "rg": 2.5, "m": "@mtsnd/2", "o": 2880}</script>
-<script type="text/plain" id="ap-news">{"a": "@news/0", "b": "@news/1", "c": "@news/2"}</script>
+<script type="text/plain" id="ap-news">{"a": "@news/0", "b": "@news/1", "c": "@news/2", "d": "@news/3"}</script>
 <main>
   <section class="cockpit" aria-label="走行ビューとメーター">
     <canvas id="road" class="road" aria-hidden="true"></canvas>
@@ -2899,7 +3304,7 @@ function makeSim(b){
 /*PHYS-END*/
 </script>
 
-<script src="/a/app.f15640d2b4.js"></script>
+<script src="/a/app.301541d7d6.js"></script>
 <script>if(window.__ttl&&window.__ttl.vid)window.__ttl.vid();</script>
 <script>window.TTL_BGM="@bgmT/0";if(window.__ttl&&window.__ttl.auto)window.__ttl.auto();</script>
 <script>window.RIDE_BGM={i:"@bgmR/0",m:"@bgmR/1"};if(window.__rb&&window.__ttl&&window.__ttl.on&&!window.__ttl.on())window.__rb.start();</script>
