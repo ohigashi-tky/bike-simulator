@@ -38,7 +38,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="LEAN SIXTY">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,600;1,700;1,800&family=Michroma&display=swap">
-<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=325;</script>
+<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=326;</script>
 <link rel="preload" as="script" href="/a/app.ddb6819b21.js">
 <style>
 :root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1178,6 +1178,8 @@ html[lang=en] .ac-h h2 small{display:none}
 /* 実績のショーケース（shw.js）：横に並んだケースを、スワイプで見て回る */
 .shw{display:block;box-sizing:border-box;padding:var(--sT) 0 var(--sB);background:#050607;overflow:hidden;touch-action:none}
 .sw-s{position:absolute;inset:0;display:flex;overflow:auto hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-x;-webkit-overflow-scrolling:touch}
+/* ページ全体の *{touch-action:pan-y} が中の部品に効くと、指で横に送れない */
+.sw-s *{touch-action:pan-x}
 .sw-s::-webkit-scrollbar{display:none}
 .shw.al .sw-s{overflow:hidden;scroll-snap-type:none}
 .sw-f{flex:none;position:relative;width:var(--f)}
