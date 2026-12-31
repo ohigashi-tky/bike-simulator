@@ -1,6 +1,10 @@
 # LEAN SIXTY
 
-公道コースやサーキットを走る、ブラウザ用のバイクレースゲーム。マン島の周回コース（60.7km）、富士、鈴鹿、奥多摩、榛名を収録。
+スマホ（iPhone・Android）とPCのブラウザですぐ走れる、無料のバイクゲーム。ダウンロードと会員登録は不要。
+
+**遊ぶ → https://leansixty.com** ／ [どんなゲームか](https://bike-simulator.pages.dev/about/)
+
+公道コースやサーキットを走る、3Dのバイクレースゲーム。マン島の周回コース（60.7km）、富士、鈴鹿、奥多摩、榛名を収録。
 YZF-R1・Ninja H2R・MT-09 SP・CB400SF に乗り、区間または全周のタイムと順位を競う。
 
 - `public/index.html` と `public/a/` の素材だけで動く（ビルド不要。世界ランキングだけは `functions/` を使う）。描画は three.js（WebGL2）
