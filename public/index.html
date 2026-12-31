@@ -38,8 +38,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="LEAN SIXTY">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,600;1,700;1,800&family=Michroma&display=swap">
-<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=348;</script>
-<link rel="preload" as="script" href="/a/app.d7c412ec8c.js">
+<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=349;</script>
+<link rel="preload" as="script" href="/a/app.1a66c328db.js">
 <style>
 :root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (display-mode:standalone){:root{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}}
@@ -833,6 +833,9 @@ html.fv body main .setup{left:max(14px,env(safe-area-inset-left,0px));right:auto
 .se-bd li .nm.l,.ir-w li .nm.l{width:6.16em;font-size:.86em}
 .se-bd li u.bk,.ir-w li u.bk{flex:1;width:auto;min-width:0;font-size:13px;font-weight:500;white-space:nowrap;color:#9aa3ad}
 .se-bd li.me u.bk,.ir-w li.me u.bk{color:#d5dccb}
+/* 車種の限界のタイムに、どれだけ近いか（今月の全車種の表） */
+.se-bd li em.wp,.ir-w li em.wp{display:block;flex:none;margin:0;font-style:normal;font-size:13px;font-weight:500;color:#9aa3ad;font-variant-numeric:tabular-nums}
+.se-bd li.me em.wp,.ir-w li.me em.wp{color:#d5dccb}
 .se-pt .bk{margin-left:9px;font-size:13px;font-weight:500;color:#9aa3ad;white-space:nowrap}
 .ir-r:not(.w) .wo,.ir-r.w .lo{display:none}
 .ir-w.wo li{position:static}
@@ -1233,6 +1236,13 @@ html[lang=en] .ac-h h2 small{display:none}
 .shw .sw-n{position:absolute;z-index:1;transform:translateY(-50%);font:400 10px/1 LeanSixty,"Arial Black",sans-serif;letter-spacing:.05em;color:var(--ik);text-shadow:0 1px 0 rgba(0,0,0,.7);white-space:nowrap;opacity:.92;pointer-events:none}
 .sw-n b{font-weight:400}
 .shw[data-s=mus] .sw-n{text-shadow:0 1px 0 rgba(255,255,255,.65)}
+/* 取得条件：オンラインのケースの上の縁。押すと、短い説明が出る */
+.shw .sw-i{position:absolute;z-index:2;transform:translateY(-50%);padding:13px 10px;font:600 12.5px/1.2 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;letter-spacing:.03em;color:var(--ik);text-shadow:0 1px 1px rgba(0,0,0,.8);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;white-space:nowrap;cursor:pointer}
+.sw-m{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:rgba(3,4,6,.74);opacity:0;transition:opacity .2s ease;cursor:pointer}
+.sw-m.on{opacity:1}
+.sw-m>div{width:min(320px,100%);box-sizing:border-box;padding:19px 21px 21px;border:1px solid rgba(255,255,255,.26);background:#13161a;text-align:left}
+.sw-m h3{margin:0;font:600 16px/1.3 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;color:#fff}
+.shw .sw-m p{margin:11px 0 0;font-size:15px;font-weight:400;line-height:1.75;color:#dfe4ea}
 .sw-h{position:absolute;inset:0;z-index:1}
 .shw .sw-h button{position:absolute}
 .shw .sw-h button:focus-visible{outline-offset:-3px;border-radius:6px}
@@ -1875,6 +1885,8 @@ html:lang(en) .hbp-sp span{width:84px;white-space:nowrap}
 .hrk ol span{width:98px;font:800 15px/1 var(--ti);font-synthesis:none;letter-spacing:.03em;white-space:nowrap}
 .hrk ol span.l{font-size:13.5px;letter-spacing:0}
 .hrk ol u{flex:1;font-size:14px;color:#aab2bb}
+.hrk ol em{margin-right:12px;font-style:normal;font-size:15px;font-weight:600;color:#aab2bb}
+.hrk-3 u em{margin-left:6px;font-style:normal;color:#dfe4ea}
 .hrk ol b{font-weight:600}
 .hrk-l{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:0 14px calc(var(--b0) + 66px)!important}
 .hrk-l::-webkit-scrollbar{display:none}
@@ -2004,6 +2016,21 @@ html.no-map .smap{display:none!important}
 html.fv.lg .isl,html.fv.lg .smap,html.fv.lg .hm-btn,html.fv.lg main .setup,html.fv.lg main .ops.xc .lane-main,html.fv.lg main .ops.xc .xp-track,html.fv.lg main #ign,html.fv.lg main #hmN,html.fv.lg .perf{zoom:var(--uz,1)}
 html.lg #dlgSet.set{zoom:var(--uz,1);max-height:calc((100dvh - 24px)/var(--uz,1))}
 html.lg .opm-b{zoom:var(--uz,1)}
+/* 走行中の操作の目盛りとボタンの影（nx/mkhud.py が作る）：毎コマかけ直すフィルターをやめて、はじめから絵と線に付けておく */
+html.fv body main .ops.xc .lane-main,html.fv body main .ops.xc .xp-track,html.fv body main #ign,html.fv body main #hmN,html.fv body .hm-btn{filter:none}
+html.fv body main .ops.xc .lane-main{background:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHQAAAAqCAQAAADIF7crAAAD60lEQVR42u1Z23IsIQhs0P//45XzMAqNOtk5N5NKZVKVTQhBGhBaB/h5fp6f5ys/8qnr2XcFKmlFOwlVjsO8vl8gD0KVwzC1Q71gtnNQy3GYCnW4ci7Y9WBGBYIChQIAGgQvyKmM1qN7VKEoUAisQ7RTe7QebUMCRUGBwPCCoUE6aPsuGRXPqHagBoWieQ/+Rns0yldgUJccKV49ukfFCzh+PvTo0Vkty9exeV4/cMseyOWGucrbrMqjdd/bt0feT0DFP81/sxT3nXzMQv5k+bxLhVivTHY/siOPvJmtbYBmBywt91QuCVK0GiGmC5+j4y82Zdgm65Gj3/XGVqAx65Bmm01kfJVLMmoJlH1YvLIE2Lar3snfeUlQ6+KCejG0ZGCVZ3cbwRQKwPUlS8/lfCoFJrjS0AbZwa03OznWjIai9sWN1NXdY3noX0u1rp3lLTmYR4t451cHOqyAvMnyvTervHFO65a7hGqM+ZJMKMy1lRZrrh0BeFGm1aOuBDYHDO64upytr96sXrZeBTely6S7UfUP6gYAr2VJdQdHEQ6iB494LlxNxYxFfzSYCJhQgV7S4c3s5c2RoU6NSJyLCjWWi4qX6RJkUHR1iXlGR6abl1cUtKYCVrcvrm+U0UJAA1BJJ+kRguJpgge3Z7VueqJ6zyq+K7SfJBtdgUiPLAMFhUVpOHDE1bM4Wk0EZug3X7V4Jy0JKHtj/RIhMtpmQlK3MLWbDkClL6m9WITkCulLggrxDmghoIX2dOiHnWE/jxFdvMkBuHrIxL32hEF7hK5GIlBUP0eCRn5B7Y6PdtC8hGpfMoDW7rYSDOu5q+7itfN0AcoB23kTGY1Qycdcl7uhUMTZdJsyyqNCptIVyn+UbulAZcmoOIm7wqXElOzWG9BZd3MqqhNpjpmHXhzcdMK0Ts1o6DdqCprYJ/fQGAbmudN0krJNM4KDmL0RD5jcXaXW6ebciMtccJDG/CjsGNHiO8o2l5qjr5rPT3ZB+n/t9JHoS3AkuFTcgrifkjBsrjtlAbQW80zFQJrm7QiJvmfiFry14YWXz+qdfrbO1YZbb7LtxvfGdcpn61eQZToux0UWG7fe3zDJo8Fboh5Gdlp35l5fOrFcqeTqjRGKlwdxW7pMpoah9Vyzi/leLmk7rBzYiBzs9fOquJHn3ZgzaiupN48bn0GwnPTmV0Pv5EZnCLl1UdIB+7l1lueqaVRH267bqLzyRcb+UuPJVYqlTYB0YLY/tLPXNoI6tSPZEoYVJlIMn8jlwU2SvdH//VVtqhXbL727wPgTQP8e6PMArOV8c1snn/g+/G8fw+3bdPkir/z/F9yf59s+vwCw0h29dYZk/QAAAABJRU5ErkJggg==) center calc(50% - 10px)/calc(100% - 60px) 42px no-repeat,radial-gradient(closest-side,rgba(0,0,0,0.604) 0%,rgba(0,0,0,0.479) 25%,rgba(0,0,0,0.336) 50%,rgba(0,0,0,0.176) 75%,rgba(0,0,0,0.000) 100%)}
+html.fv body main .ops.xc .xp-track{background:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACoAAAC2CAQAAAAFbtfoAAAEzUlEQVR42u1b7XLDKAyUBO//xkb3AxACZMcC566ZszNN20y7UfjY1QoZ4Fcu3PwP3gU9/1teA0V5niPlERhvQ6J6zq9kQBZg9oBWMAQE6qLNkKmDBoB4M9IMSEAC3yAREiQdabw9mhkyAAECAQAWyENizq85IgWJNUi0AAxHeVP3x8dhXLEMAwDLMKQa5V1QLv/A8qjjzAAQIMmblb+89/G5jGCOyIq9W0Xh5txby72NZlLL6jaoBVkHoEKmtTGFMh01znS2eXxjimqzpjK+vAraFk/+OQHpMVwFBbVjRrgJmlwEzdOzeRF84foDoDg9m5xMDsB+Y857zQ2KiqyxkB+daYePT7UChALLc7zRBUlC1LHQNQAU7l+IFDtBCRAgQij7aiFSrVEVsD6wY1jnRLUBCAU8lJ+wIxkHKE7pBJ5x/n1QVtmIVio+YyqvRh0AgDLfqIDZw/yVSZOKugLQmPD4Is1ikgFJICx23dSoQ95quIJj7/O0GaDAHkVRnYTCKnWsyWM6U4A9jeInSNrWKH5STvgbGoXPa9RDwjeSyrbwnTHURoKGXd5fNYCKoYA9jaqQlaRrSr6pUdhJCgEX6EWNGlUqAknWOgzA/TFt8lyjDIVn2yRu+yg6X7W0tB01pWxoFMsH7R88Wkhfzl8ZtHd92uqwz5xZ1AfKlx5waOYPTj7iyQdmc5a85kxbXhQNSCKD02R5NKrpUxI3+qBGwZiT7GvUUNt5RqP4x3zUgxoFRnluy5x9QaNgIj6d7y9qFIjTC0qlTCsZHVPaVLS5E1gTPuyEr9co6ior7khRpFn7PZQsdUGjcNKnmkqAtQa+sqOii/aaUlVHyqvupFX0xgyaFCCvaBSaLJUJe9Co++s0ifMLhbDxTPnDUiKuE98N4YNO+lCmCCyd8mgUDhbtEY1iszT7aAHx39aoCH45wU8mLTrdHA6Mj/cyFDyFnStpeK/Wh8OXdchFXVUqfXInYzETJ8DKqFE06kNZrolbOx5CsyrZzBmXAiLazN8gw3Sc1VvIqqcEAMmyZ9H0dXYlj5SNpBLnAUnMz8VEaVgNSobZNbXUnqixTNyPp12VvpBoHhQpqcOryp40GaGPZbkKdcgEoLnsSUqy6Vr4WAwsGJB9glanKhV1OomUyzsTHOW7Tr7QWB/Z76frUidLjZmHIywc1jJBLCsUrAGIFyYML0re7fc081S88HZ8Qn1c4kvKR3+gvuaPr2QlrZyc8QlF977v7wrf66NeH/X6qNdHvT7q9VF/uxEDvyF8j2qUXp1o85OXT3v3QirLfqARo2WnN83Zp1457DQq56e4o1E0yF4sCTrPiurRKBzaMAIgJKWmuN7WSMax4TBhtLTYP3T3rDULpq4Jc6MRI4nc6Qk0GzG8zYI8aVQ2vcca81cbXhsxUD7BViNG/k6yMrWoLDdiWIlQG4AFiebOBj2sUWw0tPx9jfqVRoy3WfBtFnybBd9mwbdZ8P/XLPh7De0bE4VTwvNAs+CsUY80C86VKVxPzy2NqvaMdyLFrnzYToHMLGtFo+rXaWObV6P68Tzh/7VmQd0/d0jNX+Jd9VEst4cd8zmPT6OyxqfhRrZjPJTxahQMbo+76hmv+Si+vDnwv76N8Us3XH7p1lDXTay/c/0DSZD4wWat2W4AAAAASUVORK5CYII=) calc(50% - 10px) center/42px 182px no-repeat,radial-gradient(closest-side,rgba(0,0,0,0.604) 0%,rgba(0,0,0,0.479) 25%,rgba(0,0,0,0.336) 50%,rgba(0,0,0,0.176) 75%,rgba(0,0,0,0.000) 100%)}
+html.fv body main .ops.xc .xp-zone svg{filter:drop-shadow(0 0 3px rgba(0,0,0,.85))}
+html.fv body main .ops.xc .xp-fill,html.fv body main .ops.xc .xp-fill::after,html.fv body main .ops.xc .st-f{box-shadow:0 0 6px rgba(0,0,0,.85)}
+html.fv body main .ops.xc .lane-main.act .st-knob i{box-shadow:0 0 6px rgba(0,0,0,.85)}
+html.fv body main .ops.xc .xp-fill::before,html.fv body main .ops.xc .lane-main.on .st-knob{box-shadow:0 0 9px rgba(0,0,0,.13),inset 0 0 9px rgba(0,0,0,.13)}
+html.fv body main .hl-val{text-shadow:0 0 6px rgba(0,0,0,.85)}
+html.fv body main #ign,html.fv body main #hmN,html.fv:not(.hm-open) body .hm-btn{background:rgba(0,0,0,.305);box-shadow:0 0 8px rgba(0,0,0,.33),inset 0 0 8px rgba(0,0,0,.18);text-shadow:0 0 6px rgba(0,0,0,.85)}
+html.fv:not(.hm-open) body .hm-btn:active{background:rgba(255,255,255,.2)}
+html.fv:not(.hm-open) body .hm-btn svg{filter:drop-shadow(0 0 3px rgba(0,0,0,.85))}
+/* 地図のうしろのぼかしは、景色を描く仕上げの段で付ける（gl の uMp） */
+html.fv.fv:not(.lg) .smap{-webkit-backdrop-filter:none;backdrop-filter:none}
+html.fv body main #btnN.btl{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.6)}
 </style>
 
 <style>
@@ -3480,7 +3507,7 @@ function makeSim(b){
 /*PHYS-END*/
 </script>
 
-<script src="/a/app.d7c412ec8c.js"></script>
+<script src="/a/app.1a66c328db.js"></script>
 <script>if(window.__ttl&&window.__ttl.vid)window.__ttl.vid();</script>
 <script>window.TTL_BGM="@bgmT/0";if(window.__ttl&&window.__ttl.auto)window.__ttl.auto();</script>
 <script>window.RIDE_BGM={i:"@bgmR/0",m:"@bgmR/1"};if(window.__rb&&window.__ttl&&window.__ttl.on&&!window.__ttl.on())window.__rb.start();</script>
