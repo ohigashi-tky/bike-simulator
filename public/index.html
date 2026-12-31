@@ -38,8 +38,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="LEAN SIXTY">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,600;1,700;1,800&family=Michroma&display=swap">
-<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=339;</script>
-<link rel="preload" as="script" href="/a/app.329b052a98.js">
+<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=340;</script>
+<link rel="preload" as="script" href="/a/app.280e18d204.js">
 <style>
 :root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (display-mode:standalone){:root{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}}
@@ -1504,6 +1504,28 @@ html[lang=en] .ac-h h2 small{display:none}
 .ho-t b{font-size:23px;line-height:1}.ho-t small{font-size:13px;opacity:.78}
 .ho-t .m{font-size:15px}
 .ho-t .m i{font-style:normal;color:#C8FF3E;font-weight:700}
+
+/* 結果の画面の賞金（ずっと残る 1 段） */
+.ir-pz{display:flex;align-items:center;gap:12px;height:54px;margin-top:14px;padding:0 14px 0 12px;border-radius:4px;background:linear-gradient(90deg,rgba(226,183,104,.20),rgba(226,183,104,.06));box-shadow:inset 0 0 0 1px rgba(233,200,136,.38);white-space:nowrap}
+.ir-pz>i{font-size:13px;font-weight:600;color:#e9d3a4}
+.ir-pz>div{display:flex;align-items:center;flex:1;min-width:0}
+.ir-pz .ho-c{margin-right:8px}
+.ir-pz>div>b{display:flex;font:400 30px/1 var(--ti,LeanSixty,"Arial Black",sans-serif);letter-spacing:0}
+.ir-pz>div>b>*{display:block;font-style:normal;text-decoration:none}
+.ir-pz>div>b s,.ir-pz>div>b u{background:linear-gradient(180deg,#fff 22%,#ffe9bd 52%,#e2b768 78%,#fff0cf);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ir-pz>div>b i{height:1em;overflow:hidden}
+.ir-pz>div>b em{display:block;transform:translateY(calc(var(--d)*0em))}
+.ir-pz.on>div>b em{transform:translateY(calc((10 + var(--d))*-1em));animation:hlgr calc(.72s + var(--n)*.13s) cubic-bezier(.12,.72,.18,1) backwards}
+.ir-pz>div>b s{display:block;height:1em;text-align:center;text-decoration:none}
+.ir-pz small{margin:0 0 -8px 6px;font:400 13px/1 var(--ti,LeanSixty,"Arial Black",sans-serif);color:#e9d3a4}
+.ir-pz p{font-size:12px;color:#b9c0c8;text-align:right;line-height:1.25}
+.ir-pz p b{display:block;font-size:15px;font-weight:600;color:#fff}
+.irs .ho-fy{position:fixed;left:0;top:0;z-index:3;pointer-events:none}
+/* 縦の画面：増えた 1 段の分だけ、順位表の見える高さを縮める（時計・ホームバーの下へはみ出さない） */
+@media (orientation:portrait) and (min-height:701px) and (max-width:899px){.ir-in.pz .ir-w{height:clamp(140px,calc(100vh - 556px),204px)}.ir-in.pz.sc .ir-w{height:clamp(140px,calc(100vh - 616px),204px)}}
+@media (max-width:374px){.ir-pz>div>b{font-size:25px}.ir-pz{gap:8px}}
+@media (orientation:landscape) and (max-height:559px){.ir-pz{height:44px;margin-top:8px}.ir-pz>div>b{font-size:25px}}
+@media (max-height:700px) and (orientation:portrait){.ir-pz{height:46px;margin-top:10px}.ir-pz>div>b{font-size:26px}}
 
 /* ===== 中の画面 ===== */
 .ho-pg{position:absolute;inset:0;z-index:10;padding:var(--sT) 0 var(--sB);opacity:0;transition:opacity .26s ease}
@@ -3368,7 +3390,7 @@ function makeSim(b){
 /*PHYS-END*/
 </script>
 
-<script src="/a/app.329b052a98.js"></script>
+<script src="/a/app.280e18d204.js"></script>
 <script>if(window.__ttl&&window.__ttl.vid)window.__ttl.vid();</script>
 <script>window.TTL_BGM="@bgmT/0";if(window.__ttl&&window.__ttl.auto)window.__ttl.auto();</script>
 <script>window.RIDE_BGM={i:"@bgmR/0",m:"@bgmR/1"};if(window.__rb&&window.__ttl&&window.__ttl.on&&!window.__ttl.on())window.__rb.start();</script>
