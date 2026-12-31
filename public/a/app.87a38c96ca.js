@@ -9699,7 +9699,8 @@ const NWS=(()=>{const ON=/*NEWS*/1,X={on:0,i:0},CT={n:{n:['お知らせ','Notice
   ND=[
     {id:'2026-12-update8',d:'2026.12.31',k:'u',t:['ホーム画面とショップを追加','Home screen and shop'],s:[
       {h:['ホーム画面を追加','Home screen'],p:[['走ると|クレジット（CR）がもらえます。','Riding now earns you credits (CR).'],['ミッションとログインボーナスも|あります。','There are daily missions and a login bonus.'],['ライダー名も|自由に変えられます。','You can also pick your own rider name.']],img:'d'},
-      {h:['ショップを追加','Shop'],p:[['ヘルメット・ウェア・|シューズ・グローブを|CR で買えます。','Buy helmets, wear, shoes and gloves with CR.'],['ホームとリプレイの|自分の姿が変わります。','You wear them on the home screen and in replays.']],img:'e'}]},
+      {h:['ショップを追加','Shop'],p:[['ヘルメット・ウェア・|シューズ・グローブを|CR で買えます。','Buy helmets, wear, shoes and gloves with CR.'],['ホームとリプレイの|自分の姿が変わります。','You wear them on the home screen and in replays.']],img:'e'},
+      {h:['タイムアタックを改善','Time attack'],p:[['CPU に|ぶつからないようにしました。','You no longer collide with CPU riders.']]}]},
     {id:'2026-12-update6',d:'2026.12.30',k:'u',t:['実績のショーケース','Trophy showcase'],s:[
       {h:['実績のショーケース','Trophy showcase'],p:[['獲得した盾とトロフィーが、|ショーケースに並びます。','Your medals and trophies now stand in a showcase.'],['横に送ると、|コースごとの棚が見られます。','Swipe sideways for the other courses.'],['右上の丸いボタンで、|棚の見た目を|切り替えられます。','The round button at the top right changes the case.']],img:'c'}]},
     {id:'2026-12-update5',d:'2026.12.30',k:'u',t:['駐車場と展望台をリアルに','Real parking areas and viewpoints'],s:[
