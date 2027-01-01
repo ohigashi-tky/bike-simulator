@@ -4049,7 +4049,7 @@ else
   const EV = (s, cc) => { if (!X.fast.env) return s; for (const [a, k] of [['iblIrradiance += getLightProbeIndirectIrradiance(', 'lsK < .996'], ['\tradiance += getLightProbeIndirectRadiance(', 'lsK < .996'], ['clearcoatRadiance += getLightProbeIndirectRadiance(', cc]]) { if (s.split(a).length !== 2) throw new Error('EV ' + a); s = s.replace(a, a[0] === '\t' ? '\tif ( ' + k + ' ) ' + a.slice(1) : 'if ( ' + k + ' ) ' + a); } return s; };
   /* 車種ごとの違い。eye・pitch・pp＝焼き付けに使ったカメラ（目の位置 m、下向きの角度、中心の画素）、box＝カウルの内側の範囲（映り込みをさえぎる）、cap＝給油口まわりに映る光を使うか、metal＝焼いた所の塗装の金属感（null は材質のまま）、
      match＝隠れていた所の色の拾い方（部品の色を見てなめらかに）、nite＝夜に焼き付けた質感を明るくする割合、silver＝銀のメタリック塗装の性格（景色のぼけ、景色の強さ、景色の明暗の移り、粒、影の濃さ、影のやわらかさ、日なたの拡散、日なたの照り）、
-     dash＝メーターの絵の 縦÷横 と、表示の高さ÷幅、mir＝後ろの景色のどこをミラーに映すか、slv＝ミラーに映る袖の色、top＝描く範囲の上の余り（m。ミラーの枠がガラスより外へ出ている分） */
+     dash＝メーターの絵の 縦÷横 と、表示の高さ÷幅、mir＝後ろの景色のどこをミラーに映すか、slv＝ミラーに映る袖の色、slvz＝その大きさ（1 未満で、内側の下の隅へ寄せて小さくする）、top＝描く範囲の上の余り（m。ミラーの枠がガラスより外へ出ている分） */
   // 映り込みの光を、方角で決める：az 左への角度、el 高さの角度、w・h 横と縦の半分の角度（度）。タンクの肩から D m 先に、こちらを向けて置く
   const lamp = (az, el, w, h, s, D = 3, q = [.2, .93, .88]) => { const r = Math.PI / 180, a = az * r, e = el * r, S = Math.sin, C = Math.cos, W = D * Math.tan(w * r), H = D * Math.tan(h * r); return [[q[0] + D * S(a) * C(e), q[1] + D * S(e), q[2] + D * C(a) * C(e)], [W * C(a), 0, -W * S(a)], [-H * S(e) * S(a), H * C(e), -H * S(e) * C(a)], s]; };
   const LAMP_MT = [lamp(33, 16, 28, 2.8, [.48, .31, 0]), lamp(33, 37, 18, 18, [.95, .18, 0]), lamp(97, 30, 24, 8, [.60, .25, 0])];      // 銀のメタリック：細い光の筋でツヤを、広い光で面のふくらみを見せる
@@ -4196,9 +4196,10 @@ else
   `;
   const SPEC = 'material.specularRoughness, maxMipLevel );';
   function hook(M, key, fn, lk, pal) {
-    if (M.userData.ls) return; M.userData.ls = 1; const fk = fn === silver ? '-g' : ''; const d = '#define LS_NN ' + X.fast.loop + '\n' + (X.lite ? '#define LS_LITE\n' : '') + (lk ? '#define LS_LOOK\n' + (lk.skin ? '#define LS_SKIN\n' + (BIKES[X.cur].match ? '#define LS_NB\n' : '') : BIKES[X.cur].match ? '#define LS_MATCH\n' : '') : '') + (key === 'paint' ? '#define LS_COAT\n' : key === 'panel' ? '#define LS_PANEL\n' : '') + (pal ? 'varying vec3 vCol, vMt;\n' : '') + (lk && lk.skin ? 'varying float vFi;\n' : '');
+    if (M.userData.ls) return; M.userData.ls = 1; const fk = fn === silver ? '-g' : ''; const d = '#define LS_NN ' + X.fast.loop + '\n' + (X.lite ? '#define LS_LITE\n' : '') + (lk ? '#define LS_LOOK\n' + (lk.skin ? '#define LS_SKIN\n' + (BIKES[X.cur].match ? '#define LS_NB\n' : '') : BIKES[X.cur].match ? '#define LS_MATCH\n' : '') : '') + (key === 'cp' ? '#define LS_MATCH\n#define LS_SN ' + (X.lite ? 9 : 18) + '\n' : '') + (key === 'paint' ? '#define LS_COAT\n' : key === 'panel' ? '#define LS_PANEL\n' : '') + (pal ? 'varying vec3 vCol, vMt;\n' : '') + (lk && lk.skin ? 'varying float vFi;\n' : '');
     M.onBeforeCompile = c => {
-      Object.assign(c.uniforms, TK); c.fragmentShader = c.fragmentShader.replace('#include <common>', '#include <common>\n' + d + GL); if (X.fast.sh) c.fragmentShader = c.fragmentShader.replace('#include <shadowmap_pars_fragment>', SH4()); if (BIKES[X.cur].match && lk && !lk.skin && fn !== silver) softShadow(c, '.92', '4.5');
+      Object.assign(c.uniforms, TK); c.fragmentShader = c.fragmentShader.replace('#include <common>', '#include <common>\n' + d + GL); if (X.fast.sh) c.fragmentShader = c.fragmentShader.replace('#include <shadowmap_pars_fragment>', SH4()); if (BIKES[X.cur].match && (key === 'cp' || lk && !lk.skin && fn !== silver)) softShadow(c, '.92', '4.5');
+      if (key === 'cp') c.fragmentShader = c.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = vec3( vColor.b * vColor.b );').replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n lsK = 1.; lsV = .3 * vColor.r; lsA = vec3( .98, .986, 1.034 ) * .6 * vColor.g * vColor.g;');
       if (lk) {
         Object.assign(c.uniforms, lk.u); c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\n uniform mat4 uCan; varying vec3 vLs;' + (lk.skin ? ' attribute vec3 aRest; attribute float aFi; uniform float uFi; varying float vFi;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n vLs = ( uCan * vec4( ' + (lk.skin ? 'aRest' : 'position') + ', 1. ) ).xyz;' + (lk.skin ? ' vFi = aFi * uFi;\n#ifdef USE_COLOR\n vColor.r = mix( vColor.r, max( vColor.r, .85 ), vFi );\n#endif' : ''));
         c.fragmentShader = c.fragmentShader.replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n lsLook( geometryNormal, normal, diffuseColor.rgb, roughnessFactor, vColor.r );' + (key === 'paint' ? '\n metalnessFactor = mix( metalnessFactor, ' + (BIKES[X.cur].metal === null ? 'metalnessFactor' : BIKES[X.cur].metal.toFixed(3)) + ', lsK ); lsV = mix( 1., max( lsV, ' + (BIKES[X.cur].vmin === undefined ? .5 : BIKES[X.cur].vmin).toFixed(3) + ' ), lsK );' : '') + '\n #ifdef CLEARCOAT\n if ( lsK > 0. ) clearcoatNormal = ' + (key === 'paint' ? 'lsCn' : 'normal') + ';\n #endif');
@@ -4345,7 +4346,7 @@ else
     const inSteer = o => { for (; o; o = o.parent) if (o.name === 'steering') return true; return false; };
     m.traverse(o => {
       if (!o.isMesh) return; let M = o.material; const n = M.name; o.receiveShadow = !M.transparent; let k = null; if (LK && (/^paint/.test(n) || n === 'palette' || /^g_/.test(n))) { M = o.material = M.clone(); k = lookOf(LK, inSteer(o) ? 'steer' : 'body', o); } M.envMapIntensity = X.fill * (n === 'paint_in' ? X.pin : /^paint/.test(n) ? .30 : n === 'dash_screen' ? .22 : 1);
-      if (/^paint/.test(n)) hook(M, 'paint', bk.silver && k && n === 'paint_silver' ? silver : paint, k); else if (n === 'palette' || /^g_/.test(n)) hook(M, /^g_plastic/.test(n) ? 'panel' : 'parts', parts, k); else if (n === 'rim') { hook(M, 'rim', rim); M.color.setScalar(.42); M.envMapIntensity = X.fill * .5; }
+      if (/^paint/.test(n)) hook(M, 'paint', bk.silver && k && n === 'paint_silver' ? silver : paint, k); else if (/^cp_/.test(n)) hook(M, 'cp', parts, null); else if (n === 'palette' || /^g_/.test(n)) hook(M, /^g_plastic/.test(n) ? 'panel' : 'parts', parts, k); else if (n === 'rim') { hook(M, 'rim', rim); M.color.setScalar(.42); M.envMapIntensity = X.fill * .5; }
       else if (n === 'glass_screen') { hook(M, 'glass', glass); M.premultipliedAlpha = true; M.depthWrite = false; M.envMapIntensity = X.fill * .7; M.color.setRGB(0, 0, 0); }
     });
     X.bike = root.LSXR1.create(T, m); tilt.add(m); X.bike.shadow(far); if (X.fast.cut) far.traverse(o => { if (!o.isMesh) return; o.onBeforeRender = (r, s, c, g) => g.setDrawRange(0, 0); o.onAfterRender = (r, s, c, g) => g.setDrawRange(0, Infinity); }); if (LK) lookRest(LK, m); if (g0 && s0) dress([g0, s0]);
@@ -4370,8 +4371,8 @@ else
   function mirrors(tex) {
     if (mirU) { mirU.t.value = tex; mirU.w.value = X.arms && X.arms.object.visible && mirU.s.value ? 1 : 0; return; } mirU = { t: { value: tex }, s: { value: IT.suit && IT.suit.slv || null }, w: { value: 0 } };
     for (const s of 'LR') { const o = X.bike.nodes['mirror_' + s]; if (!o) continue; const U = o.geometry.attributes.uv, m = [9, 9, -9, -9]; for (let i = 0; i < U.count; i++) { m[0] = Math.min(m[0], U.getX(i)); m[1] = Math.min(m[1], U.getY(i)); m[2] = Math.max(m[2], U.getX(i)); m[3] = Math.max(m[3], U.getY(i)); }
-      o.material = new T.ShaderMaterial({ uniforms: { b: { value: new T.Vector4(m[0], m[1], 1 / (m[2] - m[0]), 1 / (m[3] - m[1])) }, t: mirU.t, s: mirU.s, w: mirU.w, e: exp, l: TK.uLk, c: { value: new T.Vector2(.5 + (s === 'L' ? 1 : -1) * BK.mir[0], BK.mir[1]) }, k: { value: new T.Vector2(BK.mir[2], BK.mir[3]) }, h: { value: s === 'L' ? 0 : .5 }, q3: { value: new T.Vector3(...(BK.slv || [1.12, 1, .88])) } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader: 'varying vec2 v;uniform sampler2D t,s;uniform float e,h,w;uniform vec2 c,k;uniform vec3 l,q3;uniform vec4 b;void main(){vec2 q=(v-b.xy)*b.zw;vec3 M=texture2D(t,c+(q-.5)*k).rgb*e;vec4 S=texture2D(s,vec2(h+clamp(1.-q.x,.004,.996)*.5,1.-q.y));M=mix(M,S.rgb*S.rgb*dot(l,vec3(.333))*e*1.15*q3,S.a*w);M=(M*(2.51*M+.03))/(M*(2.43*M+.59)+.14);gl_FragColor=vec4(pow(clamp(M,0.,1.),vec3(1./2.2))*vec3(.84,.87,.91)+.008,1.);}', side: T.DoubleSide, toneMapped: false }); }      // s＝乗り手の袖
+      o.material = new T.ShaderMaterial({ uniforms: { b: { value: new T.Vector4(m[0], m[1], 1 / (m[2] - m[0]), 1 / (m[3] - m[1])) }, t: mirU.t, s: mirU.s, w: mirU.w, e: exp, l: TK.uLk, c: { value: new T.Vector2(.5 + (s === 'L' ? 1 : -1) * BK.mir[0], BK.mir[1]) }, k: { value: new T.Vector2(BK.mir[2], BK.mir[3]) }, h: { value: s === 'L' ? 0 : .5 }, q3: { value: new T.Vector3(...(BK.slv || [1.12, 1, .88])) }, z: { value: new T.Vector2(BK.slvz || 1, s === 'L' ? 1 : 0) } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader: 'varying vec2 v;uniform sampler2D t,s;uniform float e,h,w;uniform vec2 c,k;uniform vec3 l,q3;uniform vec4 b;uniform vec2 z;void main(){vec2 q=(v-b.xy)*b.zw;vec3 M=texture2D(t,c+(q-.5)*k).rgb*e;vec2 g=vec2(z.y,1.)+(vec2(1.-q.x,1.-q.y)-vec2(z.y,1.))/z.x;vec4 S=texture2D(s,vec2(h+clamp(g.x,.004,.996)*.5,g.y));S.a*=step(0.,g.y)*step(0.,g.x)*step(g.x,1.);M=mix(M,S.rgb*S.rgb*dot(l,vec3(.333))*e*1.15*q3,S.a*w);M=(M*(2.51*M+.03))/(M*(2.43*M+.59)+.14);gl_FragColor=vec4(pow(clamp(M,0.,1.),vec3(1./2.2))*vec3(.84,.87,.91)+.008,1.);}', side: T.DoubleSide, toneMapped: false }); }      // s＝乗り手の袖
   }
 
   /* メーター：ゲームの今の表示（dashR1）を、そのまま 3D の画面に描いてもらう。描画先（2D の ctx）を返すので、ゲームの ctx をこれに替えて dashR1(0, 0, LSX60.dashW) を呼ぶ。
@@ -4495,5 +4496,74 @@ const faceH2R = (() => {
   LSX60.add("ninja-h2r", "H2R", { throw: {lever: 0, brake: 0.15, clutch: 0.25, throttle: 1.13, rearBrake: 0.09, shift: 0.15},
     dim: {wheelbase: 1.45, frontRadius: 0.3, rearRadius: 0.325, frontAxle: [0, 0.3, 1.45], rearAxle: [0, 0.325, 0], rake: 24.5, frontWidth: 0.12, rearWidth: 0.2, eyeLook: [0, 0.956, 1.17], tuckEye: [0, 1.13, 0.68], tuckLook: [0, 0.9, 1.3], maxSteer: 0.262, maxDive: 0.06, maxSquat: 0.05, swing: 0.59, eye: [0.0, 1.2292, 0.5544], pp: [642.5, 392.0], view: {pitch: 0.41713, focal: 1280.4, row: 470.4, width: 1536}, arms: {SH: [0.195, 0.9841, 0.4993], POLE: [0.46, -0.8714, -0.1619], YAW: -0.21, ROLL: 0.2, rest: 0, pull: {L: 0.25, R: 0.15}, use: {L: [1, 1, 0, 0], R: [1, 1, 0, 0]}, pose: {L_rest: [[1.94, -0.164, 0.621], [1.857, -0.077, 0.649], [1.615, 0.146, 0.659], [1.015, 0.924, 0.49]], L_pull: [[1.956, -0.5, 0.644], [1.802, -0.466, 0.659], [1.581, -0.411, 0.644], [1.111, -0.054, 0.537]], R_rest: [[1.94, -0.164, 0.621], [1.857, -0.077, 0.649], [1.615, 0.146, 0.659], [1.015, 0.924, 0.49]], R_pull: [[1.963, -0.379, 0.629], [1.853, -0.346, 0.671], [1.645, -0.249, 0.654], [1.065, 0.38, 0.534]]}, X: {L: [0.99904, -0.04353, 0.00396, 0.0518, 0.03063, 0.76189, 0.64699, -0.51743, -0.03118, -0.64624, 0.76249, 0.88103], R: [0.99904, -0.04353, 0.00396, 0.0518, 0.03063, 0.76189, 0.64699, -0.51743, -0.03118, -0.64624, 0.76249, 0.88103]}}} },
     {ride: "H2R_ride", look: "H2R_look", far: "H2R_shadow", eye: [0.0, 1.2292, 0.5544], pitch: 0.41713, pp: [642.5, 392.0], box: [[-0.24, 0.5, 1.06], [0.24, 0.97, 1.52]], cap: 0, match: 1, nite: 1.6, metal: 0, coat: [0.11, 0.20], vmin: 0, dash: [0.7238095238095238, 0.7238095238095238], top: 0.02, rimc: [0.45, 0.44, 0.4], soft: 12, face: faceH2R, lamp: [lamp(33, 42, 20, 7, [.05, 0, 0]), lamp(33, 37, 18, 18, [.10, 0, 0]), lamp(97, 30, 24, 8, [.07, 0, 0])]});
+})();
+;
+/* LX400SF：車種ごとのファイル。lsxr1.js・lsxr1-arms.js・lsxr1-ls60.js のあとに置く（同じ束の最後に足すだけでよい） */
+(function () {
+  'use strict'; if (!window.LSX60 || !window.LSX60.add) return;
+/* LX400SF のメーター：丸い二眼（左 速度・右 回転）と、真ん中の暗い液晶（時計・ギア・トリップ・燃料）。座標は文字盤の mm（原点は二眼の真ん中、右と下が正）。
+   g＝描く先、w＝絵の幅、s＝{ rpm 回転数, kmh 速度, spd 針の速度, gear 0=N, trip '12.3', clk '12:34', ign キー, abs ABS 作動中, oil 油圧の警告 } */
+const face400 = (() => {
+  const F = '"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif', X0 = -131, Y0 = -51, W = 262, H = 110, CX = 80.4, R = Math.PI / 180, INK = '#eceeea', AMB = '#d9c98f';
+  const SP = [[0, 144.4], [20, 159], [40, 184.7], [60, 212.6], [80, 240.7], [100, 270], [120, 297], [140, 324], [160, 352], [180, 379.7], [190, 393.6]], RP = [[0, 143.3], [2, 164.1], [3, 181.3], [15, 388.2]];
+  const at = (T, v) => { let i = 0; while (i < T.length - 2 && v > T[i + 1][0]) i++; const a = T[i], b = T[i + 1]; return (a[1] + (b[1] - a[1]) * (v - a[0]) / (b[0] - a[0])) * R; };
+  /* 角の丸い四角ばった数字。w＝幅（高さ 1 に対して） */
+  const w0 = .74, G = {
+    0: [w0, [[0, .5], [0, 0], [w0, 0], [w0, 1], [0, 1], [0, .5]]], 1: [.34, [[.02, .17], [.34, 0], [.34, 1]]], 2: [w0, [[0, .24], [0, 0], [w0, 0], [w0, .5], [0, .5], [0, 1], [w0, 1]]], 3: [w0, [[0, .2], [0, 0], [w0, 0], [w0, 1], [0, 1], [0, .8]], [[.2, .49], [w0, .49]]], 4: [w0, [[w0 * .74, 1], [w0 * .74, 0], [0, .69], [w0, .69]]],
+    5: [w0, [[w0 * .96, 0], [0, 0], [0, .42], [w0, .42], [w0, 1], [0, 1], [0, .8]]], 6: [w0, [[w0 * .94, 0], [0, 0], [0, 1], [w0, 1], [w0, .43], [0, .43]]], 7: [w0 * .92, [[0, 0], [w0 * .92, 0], [w0 * .3, 1]]], 8: [w0, [[.37, .46], [0, .46], [0, 0], [w0, 0], [w0, .46], [.37, .46]], [[.37, .46], [0, .46], [0, 1], [w0, 1], [w0, .46], [.37, .46]]], 9: [w0, [[w0 * .06, 1], [w0, 1], [w0, 0], [0, 0], [0, .57], [w0, .57]]] };
+  const soft = { 2: [1, 1, 1, 1, 0], 7: [0], 4: [0, 0], 1: [0] };
+  function num(g, t, x, y, h, lw) {
+    t = String(t); const gap = .27; let L = -gap; for (const c of t) L += G[c][0] + gap; let q = x - L * h / 2; g.lineWidth = lw; g.lineJoin = 'round'; g.lineCap = 'butt';
+    for (const c of t) { G[c].slice(1).forEach(p => { g.beginPath(); g.moveTo(q + p[0][0] * h, y + (p[0][1] - .5) * h); for (let i = 1; i < p.length - 1; i++) { const r = (soft[c] ? soft[c][i - 1] : 1) ? h * .2 : 0; g.arcTo(q + p[i][0] * h, y + (p[i][1] - .5) * h, q + p[i + 1][0] * h, y + (p[i + 1][1] - .5) * h, r); } const e = p[p.length - 1]; g.lineTo(q + e[0] * h, y + (e[1] - .5) * h); g.stroke(); }); q += (G[c][0] + gap) * h; }
+  }
+  const tick = (g, cx, a, r0, r1, lw) => { const C = Math.cos(a), S = Math.sin(a); g.lineWidth = lw; g.beginPath(); g.moveTo(cx + C * r0, S * r0); g.lineTo(cx + C * r1, S * r1); g.stroke(); };
+  const word = (g, t, x, y, h, k, wt) => { g.save(); g.translate(x, y); g.scale(k || 1, 1); g.font = (wt || 600) + ' ' + h + 'px ' + F; g.fillText(t, 0, 0); g.restore(); };
+  let base = null;
+  /* 動かない所：文字盤と液晶の枠。1 度だけ描いて使い回す */
+  function dial(w, h) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), k = w / W; g.scale(k, k); g.translate(-X0, -Y0); g.fillStyle = '#060607'; g.fillRect(X0, Y0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const cx of [-CX, CX]) {
+      let q = g.createRadialGradient(cx - 9, -13, 4, cx, 0, 49); q.addColorStop(0, '#1d1e20'); q.addColorStop(.55, '#151618'); q.addColorStop(.88, '#0e0f10'); q.addColorStop(1, '#070708'); g.fillStyle = q; g.beginPath(); g.arc(cx, 0, 49, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.035)'; g.lineWidth = .35; g.beginPath(); g.arc(cx, 0, 47.3, 0, 7); g.stroke(); g.beginPath(); g.arc(cx, 0, 30, 0, 7); g.stroke();
+    }
+    // 速度：2 km/h ごとの線、10 ごとに長く、20 ごとに太く
+    g.strokeStyle = INK; for (let v = 0; v <= 188; v += 2) { const a = at(SP, v), m = v % 20 === 0, n = v % 10 === 0; tick(g, -CX, a, m ? 40.6 : n ? 41.6 : 43.2, 46.4, m ? 1.15 : n ? .8 : .55); }
+    for (const [v, x, y] of [[0, -27.6, 28.8], [20, -32, 14.6], [40, -34, -2.5], [60, -28.3, -18.7], [80, -17, -31.2], [100, 0, -36.4], [120, 17.6, -31.2], [140, 28.4, -19.8], [160, 34.6, -3.7], [180, 32.8, 13.6]]) num(g, v, -CX + x, y, 4.35, .92);
+    // 回転：200 回転ごとの線。6 から上は明るい帯、13 から上は赤い帯
+    const arc = (a, b, r, lw, c) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(CX, 0, r, at(RP, a), at(RP, b)); g.stroke(); }; arc(6, 13, 44.9, 2.9, '#b9bcc0'); arc(13, 15.02, 44.9, 2.9, '#e23a22');
+    for (let i = 0; i <= 75; i++) { const v = i / 5, a = at(RP, v), m = i % 5 === 0, red = v > 12.95; if (v > 6.01 && !m) { if (i % 5 === 2 || i % 5 === 3) continue; } g.strokeStyle = v > 6.01 && !m ? 'rgba(14,15,16,.95)' : red ? '#e23a22' : INK; if (v > 6.01 && !m) { tick(g, CX, a, 43.3, 46.5, .5); continue; } tick(g, CX, a, m ? 40.6 : 43.2, 46.4, m ? 1.1 : .5); }
+    for (const [v, x, y] of [[0, -29, 29.7], [1, -33.4, 21.6], [2, -36.8, 12], [3, -38.2, .2], [4, -36.2, -11.6], [5, -30.4, -21.8], [6, -22.2, -30], [7, -12, -35.2], [8, -1, -36.6], [9, 9.6, -35.4], [10, 19, -30.6], [11, 26.9, -22.4], [12, 32, -12.7], [13, 34.6, -2], [14, 34.4, 8.7], [15, 30.6, 18.8]]) { g.strokeStyle = INK; num(g, v, CX + x, y, v < 10 ? 4.2 : 3.9, .88); }
+    g.fillStyle = INK; word(g, 'km/h', -CX, -19.6, 5.4, 1.22); word(g, '×1000 r/min', CX, -19.4, 3.9, 1.18);
+    // 消えている表示灯：うっすら見える印だけ
+    lamps(g, { off: 1 }); return c;
+  }
+  const oil = (g, x, y) => { g.beginPath(); g.moveTo(x - 3, y - .6); g.lineTo(x - 1.6, y + 1.5); g.lineTo(x + 1.6, y + 1.5); g.lineTo(x + 3.6, y - 1.3); g.lineTo(x + 1.4, y - .5); g.lineTo(x - 1.7, y - .5); g.closePath(); g.fill(); g.fillRect(x - .8, y - 1.5, 1.6, .7); g.beginPath(); g.arc(x + 4, y + .7, .55, 0, 7); g.fill(); };
+  function lamps(g, s) {
+    const L = (on, x, y, c, f) => { if (on) { const q = g.createRadialGradient(x, y, .4, x, y, 7); q.addColorStop(0, 'rgba(' + c + ',.42)'); q.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = q; g.fillRect(x - 7, y - 7, 14, 14); } else if (!s.off) return; g.fillStyle = on ? 'rgb(' + c + ')' : 'rgba(' + c + ',.13)'; f(x, y); };
+    g.textAlign = 'center'; g.textBaseline = 'middle'; L(s.n, -CX + 2, 27.6, '70,226,138', (x, y) => word(g, 'N', x, y, 7.4, 1.1, 700)); L(s.abs, -CX + 2, 38.2, '255,168,48', (x, y) => word(g, 'ABS', x, y, 5.2, 1.1, 700)); L(s.oil, CX - 14, 36.6, '240,58,38', (x, y) => oil(g, x, y));
+  }
+  const clock = () => { const d = new Date(); return d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); };
+  function needle(g, cx, a) {
+    const C = Math.cos(a), S = Math.sin(a), P = (d, o) => [cx + C * d - S * o, S * d + C * o], poly = (p, dx, dy) => { g.beginPath(); p.forEach((v, i) => i ? g.lineTo(v[0] + dx, v[1] + dy) : g.moveTo(v[0] + dx, v[1] + dy)); g.closePath(); g.fill(); };
+    const N = [P(-15, -1.5), P(-15, 1.5), P(0, 1.75), P(43.6, .72), P(45, 0), P(43.6, -.72), P(0, -1.75)]; g.fillStyle = 'rgba(0,0,0,.5)'; poly(N, .9, 1.5); g.fillStyle = '#f0f0ec'; poly(N, 0, 0); g.fillStyle = 'rgba(0,0,0,.16)'; poly([P(0, .1), P(44, .05), P(43.6, .72), P(0, 1.75)], 0, 0);
+  }
+  const draw = (g, w, s) => {
+    const k = w / W, h = Math.round(w * H / W); if (!base || base.width !== w) base = dial(w, h); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(base, 0, 0); g.setTransform(k, 0, 0, k, -X0 * k, -Y0 * k); g.textBaseline = 'middle';
+    lamps(g, { n: s.ign && s.gear === 0, abs: s.ign && s.abs, oil: s.oil });
+    // 液晶：電源が入ると薄い黄色の字が出る
+    const q = g.createLinearGradient(-22, -14, 22, 54); q.addColorStop(0, '#0c0c0b'); q.addColorStop(1, '#070706'); g.fillStyle = q; g.fillRect(-25, -15, 50, 71); g.fillStyle = g.strokeStyle = AMB; g.globalAlpha = s.ign ? 1 : .10; g.textAlign = 'center'; word(g, s.clk || clock(), 1.6, -4.4, 9.6, 1.1);
+    g.save(); g.translate(2.4, 11.6); g.transform(1, 0, -.16, 1, 0, 0); if (s.gear === 0 && s.ign) g.fillStyle = '#58dc92'; g.font = '700 17px ' + F; g.fillText(s.gear === 0 ? 'N' : String(s.gear || '-'), 0, .6); g.restore(); g.fillStyle = AMB;
+    g.textAlign = 'left'; word(g, 'TRIP', -17, 26.6, 4.6, 1.15); g.textAlign = 'right'; word(g, String(s.trip || '0.0'), 13.6, 35, 10.2, 1.06); word(g, 'km', 18.8, 37, 4.2, 1.05);
+    g.lineWidth = .55; for (let i = 0; i < 6; i++) { g.globalAlpha = (s.ign ? 1 : .10) * (i < 5 ? .92 : .22); g.fillRect(-13.4 + i * 4.6, 43.6, 3.9, 4.2); } g.globalAlpha = s.ign ? 1 : .10; g.beginPath(); g.moveTo(-14.2, 49.6); g.lineTo(14.2, 49.6); g.stroke(); g.textAlign = 'center'; word(g, 'E', -17, 46, 5, 1.05, 700); word(g, 'F', 17, 46, 5, 1.05, 700); g.globalAlpha = 1;
+  };
+  draw.key = s => [s.ign ? 1 : 0, s.gear, s.abs ? 1 : 0, s.oil ? 1 : 0, s.clk, s.trip].join();
+  draw.nd = { f: [X0, Y0, W, H], p: [-15, 1.5, 1.75, .72], q: [0, 43.6, 45, 0], s: [.9, 1.5, .5, 2350], c: [.941, .941, .925], at: s => [[-CX, 0, at(SP, Math.max(0, Math.min(188, s.spd === undefined ? s.kmh || 0 : s.spd)))], [CX, 0, at(RP, Math.max(0, Math.min(15.4, (s.rpm || 0) / 1000)))]] };
+  return draw;
+})();
+
+  const lamp = window.LSX60.lamp;
+  LSX60.add("cb400sf-nc42", "LX400SF", { throw: {lever: 0, brake: 0.15, clutch: 0.25, throttle: 1.13, rearBrake: 0.09, shift: 0.15},
+    dim: {wheelbase: 1.41, frontRadius: 0.288, rearRadius: 0.312, frontAxle: [0, 0.288, 1.41], rearAxle: [0, 0.312, 0], rake: 25.1, frontWidth: 0.12, rearWidth: 0.16, eyeLook: [0, 0.952, 1.083], tuckEye: [0, 1.245, 0.69], tuckLook: [0, 0.901, 1.24], maxSteer: 0.262, maxDive: 0.06, maxSquat: 0.05, swing: 0.505, eye: [0.0, 1.355, 0.56], pp: [642.5, 392.0], view: {pitch: 0.65624, focal: 1280.4, row: 470.4, width: 1536}, arms: {SH: [0.195, 1.1299, 0.4484], POLE: [0.46, -0.8083, -0.3637], YAW: -0.21, ROLL: 0.2, rest: 0, pull: {L: 0.25, R: 0.15}, use: {L: [1, 1, 0, 0], R: [1, 1, 0, 0]}, pose: {L_rest: [[0.999, 0.293, 0.632], [0.97, 0.403, 0.67], [0.683, 0.814, 0.632], [0.416, 0.946, 0.525]], L_pull: [[1.044, -0.069, 0.62], [1.005, -0.073, 0.665], [0.855, -0.016, 0.666], [0.403, 0.342, 0.518]], R_rest: [[0.999, 0.293, 0.632], [0.97, 0.403, 0.67], [0.683, 0.814, 0.632], [0.416, 0.946, 0.525]], R_pull: [[1.046, 0.041, 0.632], [1.021, 0.068, 0.677], [0.851, 0.214, 0.657], [0.264, 0.881, 0.518]]}, X: {L: [0.94814, -0.11063, -0.29798, 0.41282, 0.22996, 0.88592, 0.40281, -0.31635, 0.21943, -0.45045, 0.86542, 0.41307], R: [0.94814, -0.11063, -0.29798, 0.41282, 0.22996, 0.88592, 0.40281, -0.31635, 0.21943, -0.45045, 0.86542, 0.41307]}}} },
+    {ride: "LX400SF_ride", look: "LX400SF_look", far: "LX400SF_shadow", eye: [0.0, 1.355, 0.56], pitch: 0.65624, pp: [642.5, 392.0], box: [[0, -9, 0], [0, -9, 0]], cap: 0, match: 1, nite: 2.0, metal: 0, coat: [0.11, 0.20], vmin: 0, dash: [0.4198473282442748, 0.4198473282442748], mir: [0.172, 0.52, 0.3, 0.87], slv: [0.7, 0.7, 0.73], slvz: 0.62, top: 0.02, rimc: [0.45, 0.44, 0.4], soft: 12, face: face400, lamp: [lamp(33, 42, 20, 7, [.05, 0, 0]), lamp(33, 37, 18, 18, [.10, 0, 0]), lamp(97, 30, 24, 8, [.07, 0, 0])]});
 })();
 ;
