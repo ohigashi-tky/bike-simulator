@@ -5,7 +5,7 @@
 **遊ぶ → https://leansixty.com** ／ [どんなゲームか](https://bike-simulator.pages.dev/about/)
 
 公道コースやサーキットを走る、3Dのバイクレースゲーム。マン島の周回コース（60.7km）、富士、鈴鹿、奥多摩、榛名を収録。
-YZF-R1・Ninja H2R・MT-09 SP・CB400SF に乗り、区間または全周のタイムと順位を競う。
+R1・H2R・09SP・400SF に乗り、区間または全周のタイムと順位を競う。
 
 - `public/index.html` と `public/a/` の素材だけで動く（ビルド不要。世界ランキングだけは `functions/` を使う）。描画は three.js（WebGL2）
 - コースの線形・高低差は OpenStreetMap と Copernicus GLO-30 から作成。木・壁・家・観客・車体は 3D モデル
