@@ -38,8 +38,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="LEAN SIXTY">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,600;1,700;1,800&family=Michroma&display=swap">
-<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=351;</script>
-<link rel="preload" as="script" href="/a/app.6f9b420d5f.js">
+<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=352;</script>
+<link rel="preload" as="script" href="/a/app.9b4999661f.js">
 <style>
 :root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (display-mode:standalone){:root{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}}
@@ -2312,7 +2312,7 @@ window.LG=(function(){/* 名前を入力している間は、キーをゲーム�
   /* 準備がまだなら、START の下に進み具合の線を出して待つ（できしだい、そのまま走り出す） */
   var wT=0;function wait(){var w=window.__wmS;if(!w||wT===2)return false;var s=w.st();if(s.ok||!s.on)return false;if(wT)return true;wT=1;w.hurry();if(window.AP&&AP.go)AP.go();T.classList.add('tt-ld');var t0=Date.now(),pm=0;
     var iv=setInterval(function(){var q=w.st();pm=Math.max(pm,q.p||0);T.style.setProperty('--pg',Math.min(1,pm).toFixed(3));if(q.ok||!q.on||Date.now()-t0>15000){clearInterval(iv);T.style.setProperty('--pg','1');wT=2;setTimeout(function(){T.classList.remove('tt-ld');go();},120);}},60);return true;}
-  function go(m){if(m)md=m;if(gone)return;if(wait())return;if(md!=='i'&&window.__islOut)window.__islOut();if(gate){gate=false;T.classList.remove('tt-gate');if(TP)TP.style.visibility='hidden';}gone=true;T.classList.add('tt-out');{var f1=!went;went=1;if(f1&&md!=='i'&&window.__preStart){try{window.__preStart();}catch(e){}}setTimeout(function(){if(window.__onStart)window.__onStart(f1,md);},360);}      /* 最初の 1 回は、押した瞬間に位置を左の車線の左寄りへ（タイトルが消えていく間に、前の位置が一瞬見えないように） */      /* 走行画面へ：エンジンを自動でかける。最初の 1 回は、いちばん左の車線の左寄りから */
+  function go(m){if(m)md=m;if(gone)return;if(wait())return;if(md!=='i'&&window.__islOut)window.__islOut();if(gate){gate=false;T.classList.remove('tt-gate');if(TP)TP.style.visibility='hidden';}gone=true;T.classList.add('tt-out');{var f1=!went;went=1;if(f1&&md!=='i'&&window.__preStart){try{window.__preStart();}catch(e){}}setTimeout(function(){if(window.__onStart)window.__onStart(f1,md);},md==='i'?0:360);}      /* 最初の 1 回は、押した瞬間に位置を左の車線の左寄りへ（タイトルが消えていく間に、前の位置が一瞬見えないように） */      /* 走行画面へ：エンジンを自動でかける。最初の 1 回は、いちばん左の車線の左寄りから */
     removeEventListener('keydown',key,true);if(window.__tb)window.__tb.stop();if(window.__snd&&window.__snd.hold)window.__snd.hold(false);
     setTimeout(function(){T.hidden=true;vid();},430);}
   function key(e){if(gone||window.__iselOn||e.metaKey||e.ctrlKey||e.altKey)return;
@@ -3524,7 +3524,7 @@ function makeSim(b){
 /*PHYS-END*/
 </script>
 
-<script src="/a/app.6f9b420d5f.js"></script>
+<script src="/a/app.9b4999661f.js"></script>
 <script>if(window.__ttl&&window.__ttl.vid)window.__ttl.vid();</script>
 <script>window.TTL_BGM="@bgmT/0";if(window.__ttl&&window.__ttl.auto)window.__ttl.auto();</script>
 <script>window.RIDE_BGM={i:"@bgmR/0",m:"@bgmR/1"};if(window.__rb&&window.__ttl&&window.__ttl.on&&!window.__ttl.on())window.__rb.start();</script>
