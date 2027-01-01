@@ -8909,7 +8909,7 @@ const WR=(()=>{const on=!!window.WR_ON&&(!navigator.webdriver||!!window.__wrT),l
       while(i<L.length&&L[i].c===c)n+=await one(L[i++]);if(i<L.length)sy=(async()=>{for(;i<L.length;i++){await one(L[i]);await new Promise(r=>setTimeout(r,2500));}})().catch(()=>{}).then(()=>{sy=null;});return n;};
     return (sy||Promise.resolve()).then(go).catch(()=>0);};
   /* 何を保存しているかを、設定の「データの出典」に書く */
-  try{const p=document.querySelector('#dlgSet .set-src p');if(p)p.insertAdjacentHTML('beforeend','<br>オンラインランキングと利用者数の集計：この端末で作った乱数の番号、名前、タイム、使った日時をサーバーに保存します。番号と名前は、次に開いたときのために Cookie にも保存します。'+'');}catch(e){}
+  try{const p=document.querySelector('#dlgSet .set-src p');if(p)p.insertAdjacentHTML('beforeend','<br>オンラインランキングと利用者数の集計：この端末で作った乱数の番号、名前、タイム、使った日時をサーバーに保存します。番号と名前は、次に開いたときのために Cookie にも保存します。'+/*SV*/'<br>記録の控え：遊んだ記録をサーバーにも保存し、端末から消えたときと、データの引き継ぎに使います。'+/*SV*/'');}catch(e){}
   W.setTab=t=>{W.tab=t;ls('wrTab',t);};W.setPer=p=>{W.per=p;ls('wrPer',p);};{const s=document.getElementById('bikeSel');if(s)s.addEventListener('change',W.fit);}
   /* 「車種」のプルダウン：全車種と 4 車種。外を押す・Esc で閉じる。↑↓ で動かせる */
   W.menu=(bt,done)=>{if(W.mn){W.mn();return;}const d=document.createElement('div');d.className='rk-bd';d.innerHTML='<div class="rk-m" role="menu" aria-label="車種で絞り込む">'+[['all','全車種']].concat(Object.keys(WRB).map(k=>[k,WRB[k][0]])).map(q=>'<button type="button" role="menuitemradio" data-v="'+q[0]+'" aria-checked="'+(q[0]===W.fb)+'"><span>'+q[1]+'</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#C8FF3E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>').join('')+'</div>';document.body.appendChild(d);
@@ -9718,13 +9718,14 @@ const SHW=(()=>{const D={"o":["wal","opa"],"n":{"wal":["ウォールナット","
    ON＝0 のあいだは、ベルごと出さない（確認用のアーティファクトだけ 1 にする） */
 const NWS=(()=>{const ON=/*NEWS*/1,X={on:0,i:0},CT={n:{n:['お知らせ','Notices'],p:['過去のお知らせ','Past notices'],o:['ほかのお知らせ','More notices']},u:{n:['アップデート','Updates'],p:['過去のアップデート','Past updates'],o:['ほかのアップデート','More updates']}},
   ND=[
-    {id:'2027-01-update3',was:'2027-01-update2',d:'2027.01.01',k:'u',t:['バイクの3Dモデルと月間トロフィー','New bike models and monthly trophies'],s:[
+    {id:'2027-01-update4',was:'2027-01-update3',d:'2027.01.01',k:'u',t:['バイクの3Dモデルと月間トロフィー','New bike models and monthly trophies'],s:[
       {h:['動作を軽量化','Smoother riding'],p:[['走行中の描き方を見直して、|動作を軽くしました。','Riding now runs more smoothly.']]},
       {h:['月間トロフィーの決め方','Monthly trophies'],p:[['1 月分から、|区間ごとの上位 3 人に贈ります。','From January, the top 3 riders in each section win a trophy.'],['車種の限界を|より引き出したタイムが|上位になります。','You rank higher the closer you get to your bike’s limit.']]},
       {h:['峠を 1 方向に','One-way mountain roads'],p:[['榛名は下り、|奥多摩は上りになりました。','Haruna is now downhill, and Okutama is uphill.']]},
       {h:['実績の棚','Trophy shelves'],p:[['持っている物だけを|並べるようにしました。','The shelves now show only what you have won.'],['取り方は、棚の右上の|「取得条件」で見られます。','Tap “How to win” at the top right to see what to aim for.']]},
       {h:['バイクの3Dモデル','Bike models'],p:[['一部バイクの|3Dモデルを変更しました。','Some bikes have new 3D models.']],img:'r'},
-      {h:['ライダー視点の腕','Arms in rider view'],p:[['ライダー視点の腕を|装備と同じ見た目にしました。','In rider view, your arms now match the gear you wear.']],img:'v'}]},
+      {h:['ライダー視点の腕','Arms in rider view'],p:[['ライダー視点の腕を|装備と同じ見た目にしました。','In rider view, your arms now match the gear you wear.']],img:'v'}/*SV*/,
+      {h:['データの引き継ぎ','Transfer data'],p:[['機種変更や、|ホーム画面に追加したときも、|続きから遊べます|（設定 → データの引き継ぎ）。','Keep your progress on a new phone or in the home screen app (Settings, Transfer data).']]}/*SV*/]},
     {id:'2026-12-update10',was:'2026-12-update9',d:'2026.12.31',k:'u',t:['ホーム画面とショップを追加','Home screen and shop'],s:[
       {h:['二つ名を追加','Rider titles'],p:[['走り方の特徴から、|自分だけの二つ名が付きます。','Your riding style now earns you a title.'],['プロフィールで見られます。','See it on your profile.']],img:'t'},
       {h:['共有ボタンを追加','Share button'],p:[['ホームとプロフィールを|1 枚の画像にして、|共有できます。','Share your home screen or profile as a picture.']]},
@@ -9735,7 +9736,7 @@ const NWS=(()=>{const ON=/*NEWS*/1,X={on:0,i:0},CT={n:{n:['お知らせ','Notice
       {h:['ライダー名','Rider name'],p:[['ほかの人と同じ名前は|付けられなくなりました。','Names already in use can no longer be taken.']]},
       {h:['小さい画面と英語の表示','Small phones and English'],p:[['小さいスマホのホームと、|英語の表示を整えました。','The home screen now fits small phones, and leftover Japanese text is gone.']]},
       {h:['プレゼントボックスを追加','Present box'],p:[['ホームの右上の箱から、|プレゼントを受け取れます。','Open the box at the top right of the home screen to collect presents.']]},
-      {h:['ショーケースの見た目','Trophy case design'],p:[['実績で選んだ見た目が、|ホームの棚にも|出るようになりました。','The home screen shelves now match the case you picked for your trophies.']]},]},
+      {h:['ショーケースの見た目','Trophy case design'],p:[['実績で選んだ見た目が、|ホームの棚にも|出るようになりました。','The home screen shelves now match the case you picked for your trophies.']]}]},
     {id:'2026-12-update6',d:'2026.12.30',k:'u',t:['実績のショーケース','Trophy showcase'],s:[
       {h:['実績のショーケース','Trophy showcase'],p:[['獲得した盾とトロフィーが、|ショーケースに並びます。','Your medals and trophies now stand in a showcase.'],['横に送ると、|コースごとの棚が見られます。','Swipe sideways for the other courses.'],['右上の丸いボタンで、|棚の見た目を|切り替えられます。','The round button at the top right changes the case.']],img:'c'}]},
     {id:'2026-12-update5',d:'2026.12.30',k:'u',t:['駐車場と展望台をリアルに','Real parking areas and viewpoints'],s:[
@@ -9874,7 +9875,96 @@ const SHR=(()=>{const X={r:null},HOME='https://bike-simulator.pages.dev/',PEN={i
     const vis=IU.rs&&!IU.rs.hidden;if(vis&&!X.a&&IU.rs.querySelector('.ir-t'))mk();
     if(vis&&X.a){rank(now);if(now-(X.sy||0)>200){X.sy=now;sync();}}};
   X.href=href;X.text=text;X.wave=wave;return X;})();
-const SAV={on:0,touch(){},said:()=>''};/* ---------- ヘルメット：商品の一覧と、作る所（どちらも、ここ 1 か所） ----------
+/* ---------- 遊んだ記録の控えと、引き継ぎ ----------
+   端末（ブラウザー）に保存している物のうち K の分を、まとめて縮めて、サーバーに 1 つだけ預ける（公開サイトだけ）。ひもづけは、ランキングと同じ番号（Cookie の ls60）。
+   ・送るのは、走り終わったとき・買い物や着替え・ごほうびを受け取ったときだけ。続けて起きた分は 1 回にまとめ、中身が前と同じなら送らない
+   ・端末から消えていたら（Safari は、しばらく開かないサイトの保存を消す）、開いたときに戻す
+   ・引き継ぎ：元の端末で 12 文字のコードを出し、新しい端末（ホーム画面のアプリ・機種変更・PC・紛失や故障のあと）で入れる。番号・名前・控えが移り、どちらでも続けられる。コードに期限は無い（控えておける）。1 回使うと、次は新しいコードになる。入れまちがいは 1 時間に 3 回まで（svL＝次に入れられる時刻）
+   ・svR＝預けた回数。サーバーの回数とちがうときは、ほかの所で控えが新しくなっているので、上書きせずに、合わせてから預ける。svC＝最後に合わせたときのクレジット
+   ・ゴースト（gh_…）は入れない：1 つで 10〜150KB あり、控え全体（1〜15KB）よりずっと重い。消えても、次に走ったときにまた作られる
+   ・別の住所（独自ドメイン）へ移るとき：元の住所のページで window.MV_TO に新しい住所を入れると、コードを付けて自動で送り出す（新しい側は #mv=コード を受け取る）
+   保存する物を増やしたら、K（預ける）か N（預けない）に必ず足す。どちらにも無い物があると、リリースの点検（tst/sav_keys.py）で止まる */
+const SAV=(()=>{const K='islRec gpRec hmS awSt trSt trOn awIn lang sndOn rideBgm duBgm recLine paceNote mapOn ghost gfx5 fps2 cvAssist fastCars accHud mapHud ctlX thrDn opPos opShf swS swC twTab wrTab wrPer shfD shfU trgI tut1 tut2 tu1 rtStart nwSeen crsId runMd islCo'.split(' '),/* コースごとに分かれている物（最後に選んだ区間・向き） */KP=/^(run_|dir_)[a-z0-9]+$/,
+  N='wrId wrName wrPick wrNg hmA hmL ttlN2 gfx4 perfHud gaOff gaRide svR svH svN svC svP svA svL lsx3d lsx3d2 lsxLog scrI'.split(' '),/* 画面の大きさや端末の力に合わせた設定。同じ大きさの画面にだけ移す */DV='gfx5 fps2 opPos opShf ctlX thrDn mapHud accHud'.split(' '),
+  X={on:WR.on,K,KP,N,touch(){},said:()=>'',mix,ok:WR.on||!!window.STG},demo=!WR.on;
+  const J=(a,b)=>window.LG?LG.t(a,b):a,ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}return null;},P=s=>{try{return JSON.parse(s)||{};}catch(e){return {};}},ss=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k)||'';if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch(e){}return '';},
+    SZ=(()=>{try{return Math.min(screen.width,screen.height)+'x'+Math.max(screen.width,screen.height);}catch(e){return '';}})();
+  /* 管理者モード（本人だけ）：持ち物とお金が 2 組ある（hom_mid.js の AF・az）。RL＝ふつうの分を表にした物、AM＝管理者の分 */const AF=['cr','own','hel','ow','eq'],RL=s=>s.ad?Object.assign({},s,s.az||{}):s,AM=s=>{if(!s.ad)return s.az||null;const o={};for(const k of AF)o[k]=s[k];return o;};
+  /* 合わせる：a いまの端末の物、b 控え。nw＝端末が空になってから遊んだ分・別の人として遊んでいた分（重なりが無いので足す）。nw でないときは、同じ物から分かれた分（良いほう）。
+     クレジットは、前に合わせたとき（c0）からの増え減りを足す：片方で買い物、もう片方で獲得、でも正しくなる */
+  function mix(a,b,nw,c0){b=Object.assign({},b);if(b._s!==SZ)for(const k of DV)delete b[k];const o=Object.assign({},b,a),two=(k,f)=>{if(a[k]&&b[k])o[k]=JSON.stringify(f(P(a[k]),P(b[k])));},add=(x,y)=>nw?(+x||0)+(+y||0):Math.max(+x||0,+y||0),un=(x,y)=>[...new Set((y||[]).concat(x||[]))],lo=(x,y)=>x&&y?Math.min(x,y):x||y||0,
+    each=(A,B,f)=>{const R={};for(const k of new Set(Object.keys(B||{}).concat(Object.keys(A||{}))))R[k]=f((A||{})[k],(B||{})[k]);return R;},rec=f=>(A,B)=>each(A,B,(p,q)=>each(p,q,(x,y)=>x&&y?f(x,y):x||y)),late=(x,y,f)=>!x||!y?x||y:x.d===y.d?f(x,y):x.d>y.d?x:y;
+    /* 自己ベスト：速いほうのタイムと、その通過の記録 */two('islRec',rec((x,y)=>{const w=x.t&&(!y.t||x.t<=y.t)?x:y,h=x.h||[],g=y.h||[];return Object.assign({},y,x,{n:add(x.n,y.n),t:w.t,tr:w.tr,h:(nw?g.concat(h):h.length>=g.length?h:g).slice(-20)});}));
+    two('gpRec',rec((x,y)=>{const e=Object.assign({},y,x,{n:add(x.n,y.n)}),t=new Set(),h=(x.h||[]).concat(y.h||[]).filter(q=>q&&!t.has(q.t)&&t.add(q.t)).sort((p,q)=>q.t-p.t).slice(0,8);for(const k of ['best','lap']){const v=lo(x[k],y[k]);if(v)e[k]=v;}if(h.length)e.h=h;return e;}));
+    two('awSt',(A,B)=>({g:un(A.g,B.g),s:un(A.s,B.s)}));two('trSt',(A,B)=>({g:each(A.g,B.g,lo),s:each(A.s,B.s,lo)}));two('trOn',(A,B)=>{const m={};for(const q of (B.L||[]).concat(A.L||[]))if(!m[q[0]]||q[1]<=m[q[0]][1])m[q[0]]=q;return Object.assign({},B,A,{L:Object.values(m),s:each(A.s,B.s,lo),c:each(A.c,B.c,lo)});});
+    two('nwSeen',(A,B)=>un(Array.isArray(B)?B:[],Array.isArray(A)?A:[]));
+    /* クレジットと持ち物。はじめの 10,000 は、足すときに 1 回分だけにする */two('hmS',(A0,B0)=>{const A=RL(A0),B=RL(B0),q=Object.assign({},B,A),pc=(x,y)=>late(x,y,(x,y)=>Object.assign({},y,x,{p:(x.p||[]).map((v,i)=>Math.max(v||0,(y.p||[])[i]||0)),c:(x.c||[]).map((v,i)=>v||(y.c||[])[i]||0),a:x.a||y.a||0,x:Object.assign({},y.x,x.x)})),z=nw?10000:c0;
+      q.cr=z===undefined||z===null||isNaN(z)?Math.max(A.cr||0,B.cr||0):Math.max(0,(A.cr||0)+(B.cr||0)-z);q.own=un(A.own,B.own);q.ow={};q.eq={};for(const k of 'wsg'){q.ow[k]=un((A.ow||{})[k],(B.ow||{})[k]);q.eq[k]=(A.eq||{})[k]||(B.eq||{})[k]||'';}q.hel=A.hel||B.hel||'';q.look=A.look||B.look||'';
+      q.win=add(A.win,B.win);q.rt=add(A.rt,B.rt);if(A.rf||B.rf)q.rf=add(A.rf,B.rf);q.fd=Math.min(A.fd||1,B.fd||1);q.gf=Object.assign({},A.gf,B.gf);q.log={d:(A.log||{}).d>((B.log||{}).d||'')?A.log.d:(B.log||{}).d||'',n:add((A.log||{}).n,(B.log||{}).n)};q.b=each(A.b,B.b,(x,y)=>x&&y?{d:add(x.d,y.d),la:Math.max(x.la||0,y.la||0)}:x||y);
+      if(A.z&&B.z)q.z=each(A.z,B.z,(x,y)=>Array.isArray(x)?x.map((v,i)=>add(v,(y||[])[i])):add(x,y));if(A.z&&B.z)q.z.mx=Math.max(A.z.mx||0,B.z.mx||0);const m=pc(A.ms,B.ms),w=pc(A.wk,B.wk);if(m)q.ms=m;if(w)q.wk=w;/* 管理者：いま管理者なら、その分を表に、ふつうの分（合わせた物）を裏へ */const ma=AM(A0)||AM(B0),on=A0.ad||nw&&B0.ad;delete q.az;q.ad=on&&ma?1:0;if(ma){const c={};for(const k of AF)c[k]=q[k];q.az=q.ad?c:ma;if(q.ad)Object.assign(q,ma);}else delete q.ad;return q;});
+    return o;}
+  /* 控えから戻した・引き継いだあとの、ひとこと（ホームを開いたときに 1 回） */
+  X.said=()=>{const b=ss('svB');if(b)ss('svB',null);return b==='m'?J('データを引き継ぎました','Data transferred'):b==='b'?J('前の記録を戻しました','Your progress was restored'):'';};
+  const all=()=>{const o={};for(const k of K){const v=ls(k);if(v!==null)o[k]=v;}try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(KP.test(k))o[k]=ls(k);}}catch(e){}return o;},put=o=>{for(const k in o)if(K.includes(k)||KP.test(k))ls(k,o[k]);},crOf=o=>{const c=RL(P(o.hmS)).cr;return c===undefined?null:String(c);},hs=s=>{let h=2166136261,g=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h=Math.imul(h^c,16777619);g=Math.imul(g,33)^c;}return (h>>>0).toString(36)+(g>>>0).toString(36);};
+  /* 縮める（gzip）。使えない端末では、そのまま送る */const pipe=async(u,T)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(T)).arrayBuffer()),
+    pack=async o=>{let u=new TextEncoder().encode(JSON.stringify(o)),c='j';if(window.CompressionStream)try{u=await pipe(u,new CompressionStream('gzip'));c='z';}catch(e){}let s='';for(let i=0;i<u.length;i+=8190)s+=String.fromCharCode.apply(null,u.subarray(i,i+8190));return c+btoa(s);},
+    unp=async s=>{const b=atob(s.slice(1));let u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);if(s.charAt(0)==='z')u=await pipe(u,new DecompressionStream('gzip'));return JSON.parse(new TextDecoder().decode(u));};
+  X.pack=pack;X.unp=unp;
+  const api=async(p,o)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch('/api/'+p,Object.assign({signal:c.signal,cache:'no-store'},o));return Object.assign({st:r.status},await r.json());}finally{clearTimeout(t);}},post=(p,q,o)=>{const b=JSON.stringify(q);return api(p,Object.assign({method:'POST',headers:{'content-type':'application/json'},body:b},o&&b.length<60000?o:{}));};
+  let tm=0,wt=0,bz=null;const fresh=!['svR','hmS','islRec','gpRec','awSt'].some(k=>ls(k)!==null);
+  /* 預ける：つながらなかったときは svN を残し、次の機会か、次に開いたときに送る。返り＝サーバーといまの中身がそろったか */
+  function push(o1){clearTimeout(tm);wt=0;return bz||(bz=(async()=>{let ok=false;try{for(let i=0;i<3;i++){const o=all(),h=hs(JSON.stringify(o)),r=+ls('svR')||0;if(r&&h===ls('svH')){ls('svN',null);ok=true;break;}const L=(ls('svP')||'').split(',').filter(x=>x&&x!==h);ls('svP',L.concat(h).slice(-4).join(','));const q=await post('save',{id:WR.id,n:WR.name||'',r:r,d:await pack(Object.assign({_s:SZ,_n:WR.name||''},o))},o1);
+        if(q.ok){ls('svR',String(q.r));ls('svH',h);ls('svC',crOf(o));ls('svN',null);ls('svP',null);ok=true;break;}if(q.err!=='old'||!q.d)break;const b=await unp(q.d),c=ls('svC'),b1=Object.assign({},b);delete b1._s;delete b1._n;const h1=hs(JSON.stringify(b1));
+        /* 控えが、さっき自分が送った物だった（届いていたのに、返事だけが戻らなかった）：合わせずに、続きから送る。合わせると、増えた分を 2 回足してしまう */if((ls('svP')||'').split(',').includes(h1)){ls('svR',String(q.r));ls('svH',h1);ls('svC',crOf(b));continue;}
+        put(mix(all(),b,!r,c===null?null:+c));ls('svR',String(q.r));ls('svH',null);ls('svC',crOf(b));HOM.re();}}catch(e){}return ok;})().finally(()=>{bz=null;}));}
+  /* 控えを、この端末へ */
+  async function back(q,mv){if(!q||!q.d)return false;const b=await unp(q.d),nw=!(mv&&mv===WR.id),c=ls('svC');put(mix(all(),b,nw,c===null?null:+c));ls('svR',String(q.r));ls('svH',null);ls('svP',null);ls('svC',crOf(b));ss('svB',mv?'m':'b');/* 保存できない端末では、読み直しを繰り返さない */return ls('svR')===String(q.r);}
+  /* 戻したあと：タイトルが出ているうちなら、読み直すのがいちばん確か。もう進んでいたら、その場で入れ替える */
+  const done=()=>{if(window.__ttl&&window.__ttl.on&&window.__ttl.on())location.reload();else HOM.re();};
+  const bad=q=>Object.assign(new Error(q.err||'net'),{n:q.n,t:q.t});async function take(c){const q=await post('move',{c:c,m:WR.id});if(!q.ok||!/^[0-9a-f]{32}$/.test(q.id||''))throw bad(q);let n=q.n||'';if(!n&&q.d)n=(await unp(q.d))._n||'';await back(q,q.id);ls('wrId',q.id);ls('wrName',n||null);ls('svN','1');ls('svA','1');ss('svB','m');return q;}
+  if(X.on){X.touch=ms=>{ls('svN','1');wt=1;clearTimeout(tm);tm=setTimeout(push,ms||3500);};
+    /* 送る前に閉じられたとき：裏に回ったところで、すぐ送る */document.addEventListener('visibilitychange',()=>{if(document.hidden&&wt)push({keepalive:true});});
+    /* 新しい住所へ送り出す（元の住所で） */X.move=async to=>{let h='';try{if(!fresh||WR.had){await push();const q=await post('move',{id:WR.id,s:1});if(q.c)h='#mv='+q.c;}}catch(e){}location.replace(to+h);};
+    (async()=>{const m=/[#&]mv=([0-9A-Za-z]{12})(?:&|$)/.exec(location.hash);
+      if(m){try{history.replaceState(null,'',location.pathname+location.search);await take(m[1]);location.reload();}catch(e){}return;}
+      if(window.MV_TO&&new URL(window.MV_TO).host!==location.host){X.move(window.MV_TO);return;}
+      /* 端末から消えていて、Cookie に前の番号が残っている：控えを戻す */if(fresh&&WR.had){try{const q=await api('save',{headers:{'x-id':WR.id}});if(await back(q))done();}catch(e){}return;}
+      if(ls('svN'))X.touch(9000);})();}
+
+  /* ---------- 引き継ぎの画面 ----------（設定の「データの引き継ぎ」／iPhone のホーム画面のアプリを、はじめて開いたとき） */
+  let D=null;const num=n=>String(n).replace(/\B(?=(\d{3})+$)/g,','),cut=c=>c.replace(/(.{4})(?=.)/g,'$1 '),MN=t=>Math.max(1,Math.ceil(t/6e4)),ER=e=>{const m=e&&e.message;if(m==='lock')return J('3回まちがえたため、あと'+MN(e.t)+'分は入力できません','Too many tries. Try again in '+MN(e.t)+' min');return m==='code'?J('コードがちがいます','Wrong code')+(e.n?J('（あと'+e.n+'回）',' ('+e.n+(e.n>1?' tries':' try')+' left)'):''):m==='busy'?J('混み合っています。少し待ってください','Busy. Please try again shortly'):J('通信できません','No connection');};
+  const sleep=t=>new Promise(r=>setTimeout(r,t)),AB=/[^2-9A-HJKMNP-Z]/g,
+    /* 検証環境には、つなぐ先が無い。動きだけを見せる */mk=async()=>{if(demo){await sleep(400);return {c:'K7P49XMQT2HB'};}if(!await push())throw new Error('net');const q=await post('move',{id:WR.id});if(!q.c)throw new Error(q.err||'net');return q;},
+    look=async c=>{if(demo){await sleep(400);return {n:'KEN',cr:48500};}const q=await post('move',{c:c,m:WR.id,p:1});if(!q.ok)throw bad(q);const o=q.d?await unp(q.d):{},s=RL(P(o.hmS));return {n:q.n||o._n||s.nm||'',cr:s.cr};};
+  X.open=(tab,first)=>{if(D||!X.ok)return;const d=D=document.createElement('dialog');d.className='wa sv';d.dataset.nolg=1;const T=J('データの引き継ぎ','Transfer data');d.setAttribute('aria-label',T);let iv=0,sq=0;
+    d.innerHTML='<div class="wa-b"><h2>'+T+'</h2><div class="sv-t" role="tablist"><button type="button" role="tab" data-t="0">'+J('コードを表示','Show code')+'</button><button type="button" role="tab" data-t="1">'+J('コードを入力','Enter code')+'</button></div><section></section></div><button type="button" class="wa-x" aria-label="'+J('閉じる','Close')+'"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
+    const S=d.querySelector('section'),q=s=>S.querySelector(s),close=()=>{if(D!==d)return;D=null;clearInterval(iv);if(window.__waX===close)window.__waX=null;d.classList.remove('on');setTimeout(()=>d.remove(),200);for(const t of [60,350])setTimeout(()=>{try{scrollTo(0,0);document.documentElement.scrollTop=document.body.scrollTop=0;}catch(e){}},t);};window.__waX=close;
+    /* コードを出す */
+    async function show(){const n=++sq;clearInterval(iv);S.innerHTML='<p class="sv-c ld"><b>'+cut('············')+'</b></p><p class="wa-e sv-m" role="status"></p><button type="button" class="wa-ok" disabled>'+J('コピー','Copy')+'</button>';const B=q('.wa-ok'),M=q('.sv-m');
+      let r=null;try{r=await mk();}catch(e){if(n!==sq||D!==d)return;M.textContent=ER(e);M.classList.add('er');B.textContent=J('もう一度','Try again');B.disabled=false;B.onclick=()=>{ISN.ui('ok');show();};return;}if(n!==sq||D!==d)return;
+      q('.sv-c').classList.remove('ld');q('.sv-c b').textContent=cut(r.c);q('.sv-c').setAttribute('aria-label',[...r.c].join(' '));B.disabled=false;
+      M.innerHTML=J('控えておくと、紛失や故障のときも戻せます','Keep it safe to restore after loss or damage');
+      B.onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(r.c);}catch(e){ok=false;}ISN.ui(ok?'ok':'sel');B.textContent=ok?J('コピーしました','Copied'):J('コピーできません','Couldn\'t copy');setTimeout(()=>{if(B.isConnected)B.textContent=J('コピー','Copy');},1600);};}
+    /* コードを入れる → 何が移るかを見せる → 引き継ぐ */
+    function ent(v,er){++sq;clearInterval(iv);S.innerHTML='<form novalidate autocomplete="off"><div class="wa-i"><input class="wa-t" type="text" inputmode="text" enterkeyhint="done" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="30" aria-label="'+J('コードを入力','Enter code')+'" placeholder="'+J('12文字のコード','12-character code')+'"></div><p class="wa-e" role="status"></p>'+(first?'<p class="sv-h">'+J('コードは、ブラウザーの<br>設定 → データの引き継ぎ で表示','In your browser, open<br>Settings → Transfer data for the code')+'</p>':'')+'<button type="submit" class="wa-ok" disabled>'+J('決定','OK')+'</button></form>';
+      const I=q('input'),E=q('.wa-e'),B=q('.wa-ok');let cp=0,sv=0;const cl=s=>String(s||'').normalize('NFKC').toUpperCase().replace(AB,'').slice(0,12),lk=()=>+(ls('svL')||0)-Date.now(),fix=()=>{if(!cp){const t=cut(cl(I.value));if(t!==I.value){const e=I.selectionStart===I.value.length;I.value=t;if(!e)try{I.setSelectionRange(t.length,t.length);}catch(x){}}}const w=lk();if(w>0){I.disabled=true;E.textContent=ER({message:'lock',t:w});}else if(I.disabled){I.disabled=false;E.textContent='';}B.disabled=!!sv||w>0||cl(I.value).length!==12;};iv=setInterval(()=>{if(I.disabled)fix();},5000);
+      I.addEventListener('compositionstart',()=>{cp=1;});I.addEventListener('compositionend',()=>{cp=0;fix();});I.addEventListener('input',()=>{E.textContent='';fix();});I.value=v||'';fix();if(er)E.textContent=er;
+      q('form').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();cp=0;fix();if(B.disabled)return;const c=cl(I.value),n=sq;sv=1;fix();let r=null;try{r=await look(c);}catch(e){if(n!==sq)return;sv=0;if(e.message==='lock')ls('svL',String(Date.now()+(e.t||36e5)));fix();E.textContent=ER(e);ISN.ui('back');return;}if(n===sq&&D===d){I.blur();ISN.ui('ok');conf(c,r);}});
+      try{I.focus({preventScroll:true});}catch(e){}}
+    function conf(c,r){++sq;const mine=K.some(k=>/^(islRec|gpRec|hmS)$/.test(k)&&ls(k)!==null)&&!first;S.innerHTML='<div class="sv-d"><b></b><p><i></i><span></span><small>CR</small></p></div><p class="wa-e sv-m" role="status">'+(mine?J('この端末の記録と合わせます','Merged with this device'):'')+'</p><button type="button" class="wa-ok">'+J('引き継ぐ','Transfer')+'</button><button type="button" class="sv-b">'+J('戻る','Back')+'</button>';q('.sv-d b').textContent=r.n||'RIDER';if(HOM.CI){if(HOM.vars)HOM.vars();q('.sv-d i').innerHTML=HOM.CI(22);}q('.sv-d span').textContent=num(r.cr===undefined?10000:r.cr);
+      const B=q('.wa-ok');B.onclick=async()=>{B.disabled=true;q('.sv-b').hidden=true;try{if(!demo)await take(c);}catch(e){ent(c,ER(e));return;}ISN.ui('ok');if(demo){close();return;}location.reload();};q('.sv-b').onclick=()=>{ISN.ui('back');ent(c);};}
+    /* はじめて開いたとき：遊んでいたデータがあるか */
+    function ask(){d.querySelector('.sv-t').hidden=true;d.querySelector('.wa-x').hidden=true;S.innerHTML='<p class="sv-q">'+J('ブラウザーで遊んだデータを<br>引き継ぎますか？','Bring over your data<br>from the browser?')+'</p><button type="button" class="wa-ok">'+J('引き継ぐ','Transfer')+'</button><button type="button" class="sv-b">'+J('はじめから','Start fresh')+'</button>';q('.wa-ok').onclick=()=>{ISN.ui('ok');d.querySelector('.wa-x').hidden=false;ent();};q('.sv-b').onclick=()=>{ISN.ui('ok');ls('svA','1');close();first();};}
+    const go=t=>{for(const b of d.querySelectorAll('.sv-t button'))b.setAttribute('aria-selected',String(+b.dataset.t===t));t?ent():show();};d.querySelector('.sv-t').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.getAttribute('aria-selected')==='true')return;ISN.ui('sel');go(+b.dataset.t);});
+    d.querySelector('.wa-x').addEventListener('click',()=>{ISN.ui('back');if(first)ask();else close();});for(const t of ['pointerdown','pointerup','touchstart','touchend','click','mousedown','wheel','keydown'])d.addEventListener(t,e=>e.stopPropagation());
+    document.body.appendChild(d);/* 設定は、いちばん手前の層（モーダル）に出ている。その上に重ねる */try{d.showModal();}catch(e){d.setAttribute('open','');}d.addEventListener('cancel',e=>{e.preventDefault();if(!first)close();});if(first)ask();else go(tab||0);void d.offsetWidth;d.classList.add('on');};
+  /* iPhone のホーム画面のアプリは、Safari と保存場所が別。何も無い状態で開いたときだけ、START を押したところで 1 回聞く */
+  const need=()=>X.on&&(navigator.standalone===true||window.__svS)&&fresh&&!WR.had&&ls('svA')===null;
+  if(X.on){const T=$('ttl');if(T)T.addEventListener('click',e=>{if(!need()||window.__ttl&&window.__ttl.gate&&window.__ttl.gate())return;const b=e.target.closest&&e.target.closest('.tt-go');if(!b||(b.dataset.m||'h')!=='i')return;e.stopImmediatePropagation();e.preventDefault();ISN.ui('ok');X.open(1,()=>b.click());},true);}
+  /* 設定の行 */
+  if(X.ok){const r=$('rowSv');if(r){r.hidden=false;$('dlgSet').classList.add('sv8');$('setSv').addEventListener('click',()=>{ISN.ui('ok');X.open(ls('islRec')===null&&ls('gpRec')===null?1:0);});}}
+  return X;})();
+/* ---------- ヘルメット：商品の一覧と、作る所（どちらも、ここ 1 か所） ----------
    形は 3 つ（k）：r 標準（丸い）・s スポーツ・x レーシング（尾と大きな口）・d ダイヤ（x の形を、平らなカット面で囲んだ物）
    柄は絵（色とつや）。形も絵も helm/ で作る（helm/shp.py 形・helm/paint.py 柄・helm/pack.py 画面用の束）。v シールドの色、price 値段（CR）、n 呼び名［日本語, 英語］
    商品を足すとき：helm/paint.py に柄を足して束を作り、L に 1 行足す。ショップ・ホーム・リプレイは、そのままで新しい物が出る */
