@@ -4086,7 +4086,7 @@ else
   const GL = `
   uniform sampler2D uTk; uniform float uTkOn, uExpo, uSpD, uAmb; uniform vec3 uRim, uRc; uniform mat3 uBk; uniform vec3 uEb; uniform vec4 uSv, uSs; float lsL = 1., lsGr = 1., lsVs = 1.;
   // ---- 焼き付けた質感（LSX-R1_look.bin）：写真と同じ目の位置から見た、光・地の色・細かい凹凸を、部品の元の位置から引いて貼る
-  float lsK = 0., lsV = 1., lsO1 = 0.; vec3 lsA = vec3( 0. ), lsCn = vec3( 0. ); uniform float uLon; uniform vec3 uLk;
+  float lsK = 0., lsV = 1., lsO1 = 0.; vec3 lsA = vec3( 0. ), lsCn = vec3( 0. ); uniform float uLon; uniform vec3 uLk; uniform vec2 uFl;
   #ifdef LS_LOOK
   #if __VERSION__ >= 300
   #define LSL( t, u ) textureLod( t, u, 0. )
@@ -4252,7 +4252,11 @@ else
     #endif
     radiance *= 1. - lsK; iblIrradiance *= 1. - lsK;
     #ifdef LS_SKIN
-    iblIrradiance *= 1. + 2.6 * vFi * ( 1. - smoothstep( .012, .09, dot( diffuseColor.rgb, vec3( .3, .59, .11 ) ) ) );
+    if ( vFi > 0. ) { vec3 L = vec3( .3, .59, .11 ); float dk = 1. - smoothstep( .012, .09, dot( diffuseColor.rgb, L ) ), e = 3.1416 * uFl.x * dot( uLk, L ) * mix( .55, 1., .5 + .5 * ( uBk * geometry.normal ).y ), r = e / max( dot( iblIrradiance, L ), 1e-5 ); iblIrradiance *= mix( 1., r * ( 1. + uFl.y * dk ), vFi ); r = mix( 1., min( r, 1. ), vFi ); radiance *= r;
+    #ifdef CLEARCOAT
+    clearcoatRadiance *= r;
+    #endif
+    }
     #endif`)(c); c.fragmentShader = c.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directSpecular *= mix( .42, 1., metalnessFactor ); reflectedLight.directSpecular /= 1. + 1.6 * ( 1. - metalnessFactor ) * reflectedLight.directSpecular; reflectedLight.directDiffuse *= .85; reflectedLight.indirectDiffuse += lsK * uLk * lsA * ( 1. - .5 * lsMg ); reflectedLight.indirectSpecular += lsK * .5 * lsMg * lsMr * material.specularColor;'); };
   /* スクリーンの縁：透明な板の丸い切り口。まわりの光を集めて明るく見える。こちらを向いた所に白い線が走り、端へ行くほど暗い */
   const rim = c => { c.fragmentShader = c.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { vec3 v = normalize( vViewPosition ); float k = clamp( dot( normal, normalize( v + vec3( - .10, .34, 0. ) ) ), 0., 1. ); vec3 c = mix( vec3( .10, .11, .17 ), vec3( .62, .64, .76 ), smoothstep( .12, .40, k ) ); c = mix( c, vec3( .20, .21, .30 ), smoothstep( .50, .66, k ) ); c = mix( c, vec3( 1.10, 1.11, 1.18 ), smoothstep( .84, .96, k ) ); totalEmissiveRadiance += c * uRc * uRim * ( .45 + .8 * diffuseColor.rgb / .42 ); }'); };      // 磨いたアクリルの縁：明るい線と暗い線が並んで見える
@@ -4272,7 +4276,7 @@ else
     try {
       const b = await new Promise((ok, ng) => { const l = new T.FileLoader(); l.setResponseType('arraybuffer'); l.load(u, ok, undefined, ng); }), v = new DataView(b); if (v.getUint32(0, true) !== 0x4c58534c) return null; const n = v.getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); let o = 8 + n; h.img = {}; h.u = { uLon: { value: 0 }, uL0: { value: null }, uL1: { value: null }, uL2: { value: null }, uLm: { value: new T.Vector3(h.amax, h.lmax, h.nmax) } };
       const dec = async q => { try { return await createImageBitmap(q, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch (e) { return await new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = URL.createObjectURL(q); }); } };
-      await Promise.all(h.parts.map(([k, z]) => { if (k === 'glb') { h.glb = b.slice(o, o + z); o += z; return 0; } const q = new Blob([new Uint8Array(b, o, z)], { type: 'image/webp' }); o += z; return dec(q).then(i => { h.img[k] = i; }); })); h.step = 0; h.rt = []; h.use = []; return h;
+      await Promise.all(h.parts.map(([k, z]) => { if (k === 'glb') { h.glb = b.slice(o, o + z); o += z; return 0; } if (b.cv && b.cv[k]) { h.img[k] = b.cv[k]; o += z; return 0; } const q = new Blob([new Uint8Array(b, o, z)], { type: 'image/webp' }); o += z; return dec(q).then(i => { h.img[k] = i; }); })); if (b.cvp) h.pal = b.cvp; h.step = 0; h.rt = []; h.use = []; return h;
     } catch (e) { return null; }
   }
   /* 1 コマに 1 枚ずつ詰める（一度にやると、その 1 コマだけ長く止まるため） */
@@ -4334,7 +4338,7 @@ else
     X.lite = !!opt.lite; Object.assign(X.want, opt.wear); const w0 = opt.arms === false ? null : Object.assign({}, X.want), [m, far, lk, g0, s0] = await Promise.all([get(bk.ride + L + '.glb'), get(bk.far + '.glb'), opt.look === false ? null : lookLoad(url(bk.look + L + '.bin')), w0 && item('glove', w0.glove), w0 && item('suit', w0.suit)]); LK = lk; X.cur = id; BK = bk; lkC = CAN(bk); lkW = CAN(BIKES['yzf-r1-2026']); X.lookOn = opt.look !== false;
     const S = X.scene = new T.Scene(); spin = new T.Group(); tilt = new T.Group(); spin.add(tilt); S.add(spin);
     // 映り込みの強さ。塗装の空の映り込みは、白っぽくならないよう弱める（景色の映り込みが使えるときは、そちらに替わる）
-    TK = { uTk: { value: null }, uTkOn: { value: 0 }, uExpo: exp, uSpD: { value: .4 }, uAmb: { value: X.amb }, uRim: { value: new T.Color(0, 0, 0) }, uRc: { value: new T.Vector3(...(bk.rimc || [1, 1, 1])) }, uBk: { value: new T.Matrix3() }, uEb: { value: new T.Vector3() }, uLon: { value: 0 }, uLk: { value: new T.Vector3(1, 1, 1) }, uGl: { value: new T.Vector3(0, 1, 0) }, uV2C: { value: new T.Matrix3() }, uC2V: { value: new T.Matrix3() }, uB0: { value: new T.Vector3(...bk.box[0]) }, uB1: { value: new T.Vector3(...bk.box[1]) }, uCap: { value: bk.cap }, uCo: { value: new T.Vector2(...(bk.coat || [.09, .11])) }, uSf: { value: bk.soft || 0 }, uSv: { value: new T.Vector4(...(bk.silver || [0, 0, 0, 0]).slice(0, 4)) }, uSs: { value: new T.Vector4(...(bk.silver || [0, 0, 1, 1]).slice(-4)) }, ...Object.fromEntries(['uGc', 'uGu', 'uGw', 'uGs'].map((k, i) => [k, { value: bk.lamp.map(l => new T.Vector3(...l[i])) }])) };
+    TK = { uTk: { value: null }, uTkOn: { value: 0 }, uExpo: exp, uSpD: { value: .4 }, uAmb: { value: X.amb }, uRim: { value: new T.Color(0, 0, 0) }, uRc: { value: new T.Vector3(...(bk.rimc || [1, 1, 1])) }, uBk: { value: new T.Matrix3() }, uEb: { value: new T.Vector3() }, uLon: { value: 0 }, uLk: { value: new T.Vector3(1, 1, 1) }, uFl: X.fl = X.fl || { value: new T.Vector2(1, 2.6) }, uGl: { value: new T.Vector3(0, 1, 0) }, uV2C: { value: new T.Matrix3() }, uC2V: { value: new T.Matrix3() }, uB0: { value: new T.Vector3(...bk.box[0]) }, uB1: { value: new T.Vector3(...bk.box[1]) }, uCap: { value: bk.cap }, uCo: { value: new T.Vector2(...(bk.coat || [.09, .11])) }, uSf: { value: bk.soft || 0 }, uSv: { value: new T.Vector4(...(bk.silver || [0, 0, 0, 0]).slice(0, 4)) }, uSs: { value: new T.Vector4(...(bk.silver || [0, 0, 1, 1]).slice(-4)) }, ...Object.fromEntries(['uGc', 'uGu', 'uGw', 'uGs'].map((k, i) => [k, { value: bk.lamp.map(l => new T.Vector3(...l[i])) }])) };
     const inSteer = o => { for (; o; o = o.parent) if (o.name === 'steering') return true; return false; };
     m.traverse(o => {
       if (!o.isMesh) return; let M = o.material; const n = M.name; o.receiveShadow = !M.transparent; let k = null; if (LK && (/^paint/.test(n) || n === 'palette' || /^g_/.test(n))) { M = o.material = M.clone(); k = lookOf(LK, inSteer(o) ? 'steer' : 'body', o); } M.envMapIntensity = X.fill * (n === 'paint_in' ? X.pin : /^paint/.test(n) ? .30 : n === 'dash_screen' ? .22 : 1);
