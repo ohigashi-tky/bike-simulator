@@ -38,8 +38,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="LEAN SIXTY">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,600;1,700;1,800&family=Michroma&display=swap">
-<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=359;</script>
-<link rel="preload" as="script" href="/a/app.4e8540a096.js">
+<script>window.TTL_VSRC=["/title-h265.02b0dbf22d.mp4","/title-h264.da0efa787c.mp4"];window.WR_ON=360;</script>
+<link rel="preload" as="script" href="/a/app.65a82678f9.js">
 <style>
 :root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (display-mode:standalone){:root{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}}
@@ -1670,7 +1670,12 @@ html:lang(en) .hbp-sp span{width:84px;white-space:nowrap}
 .hbp-bd{position:absolute;left:18px;right:18px;top:calc(var(--sT) + 207px);display:flex;gap:8px}
 /* ボタンではない札は、ただの横長の四角（押せる物だけ、斜めの板にする） */
 .hbp-bd span{flex:1;height:32px;text-align:center;font:700 13px/32px var(--jp);white-space:nowrap;border-radius:4px;background:rgba(9,10,13,.60)}
-.hbp-bd.in span{animation:bpb .42s cubic-bezier(.2,.9,.3,1) both}
+/* 左半分＝クラス（名前は枠なし、数字は白い札）、右半分＝バイクの種類。名前と札の左の端は、上の性能の名前と棒にそろえる */
+.hbp-bd p{flex:1;min-width:0;display:flex;align-items:center;gap:12px}
+.hbp-bd i{flex:none;width:62px;margin-left:6px;font:700 13px/1 var(--jp);text-shadow:0 1px 4px #000}
+@media (min-width:360px){html:lang(en) .hbp-bd i{width:84px}}
+.hbp-bd b{flex:1;min-width:0;height:32px;text-align:center;font:700 21px/32px var(--nu);letter-spacing:.04em;border-radius:4px;background:#eef0ec;color:#0b0c0e}
+.hbp-bd.in b,.hbp-bd.in span{animation:bpb .42s cubic-bezier(.2,.9,.3,1) both}
 .hbp-bd.in span:nth-child(2){animation-delay:.07s}
 @keyframes bpb{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0)}}
 .hbp .hbp-sw{top:calc(var(--sT) + 250px);bottom:calc(var(--b0) + 200px)}
@@ -1682,7 +1687,7 @@ html:lang(en) .hbp-sp span{width:84px;white-space:nowrap}
 .hbp-rc span{display:block;font:700 11.5px/1.2 var(--jp);color:#aeb5bd}
 .hbp-rc b{display:block;margin-top:5px;font-size:26px;font-weight:600;line-height:1.1}
 .hbp-rc small{font-size:15px}
-@media (max-height:700px) and (orientation:portrait){.hbp-sp{top:calc(var(--sT) + 54px);gap:9px}.hbp-bd{top:calc(var(--sT) + 176px)}.hbp-bd span{height:30px;line-height:30px}.hbp .hbp-dt{bottom:calc(var(--b0) + 166px)}.hbp .hbp-in>h3{bottom:calc(var(--b0) + 130px)}.hbp-rc{bottom:calc(var(--b0) + 68px)}}
+@media (max-height:700px) and (orientation:portrait){.hbp-sp{top:calc(var(--sT) + 54px);gap:9px}.hbp-bd{top:calc(var(--sT) + 176px)}.hbp-bd b,.hbp-bd span{height:30px;line-height:30px}.hbp .hbp-dt{bottom:calc(var(--b0) + 166px)}.hbp .hbp-in>h3{bottom:calc(var(--b0) + 130px)}.hbp-rc{bottom:calc(var(--b0) + 68px)}}
 /* ヘルメット */
 .hhp-st{position:absolute;left:50%;top:calc(var(--sT) + (100% - var(--sT) - var(--sB) - 220px)*.5 + 30px);width:0;height:0}
 .hhp-st img{position:absolute;width:calc(300px*var(--k));height:calc(300px*var(--k));left:calc(-150px*var(--k));top:calc(-150px*var(--k));max-width:none;will-change:transform;-webkit-user-drag:none}
@@ -3524,7 +3529,7 @@ function makeSim(b){
 /*PHYS-END*/
 </script>
 
-<script src="/a/app.4e8540a096.js"></script>
+<script src="/a/app.65a82678f9.js"></script>
 <script>if(window.__ttl&&window.__ttl.vid)window.__ttl.vid();</script>
 <script>window.TTL_BGM="@bgmT/0";if(window.__ttl&&window.__ttl.auto)window.__ttl.auto();</script>
 <script>window.RIDE_BGM={i:"@bgmR/0",m:"@bgmR/1"};if(window.__rb&&window.__ttl&&window.__ttl.on&&!window.__ttl.on())window.__rb.start();</script>
