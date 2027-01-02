@@ -9766,12 +9766,13 @@ const NWS=(()=>{const ON=/*NEWS*/1,X={on:0,i:0},CT={n:{n:['お知らせ','Notice
     {id:'2027-01-bonus2',was:'2027-01-bonus1',d:'2027.01.02',k:'n',t:['1/4〜1/17 のログインボーナス','Login bonus, Jan 4 – 17'],s:[
       {h:['1/4〜1/17 のログインボーナス','Login bonus, Jan 4 – 17'],p:[['期間中に 7 日ログインすると、|「猫耳ヘルメット（非売品）」が|もらえます。','Log in on any 7 days to get the Cat-Ear Helmet (not for sale).']],img:'n'},
       {h:['ログインボーナスの始まり方','How it works'],p:[['1/4 からは 2 週間ごとに、|全員が 1 日目から始まります。','From Jan 4, everyone starts again from day 1 every two weeks.'],['いまの分は 1/3 までです。','The current one ends on Jan 3.']]}]},
-    {id:'2027-01-update9',was:'2027-01-update8',d:'2027.01.02',k:'u',t:['ウェアの色違いとショップ','Gear colours and shop'],s:[
+    {id:'2027-01-update10',was:'2027-01-update9',d:'2027.01.02',k:'u',t:['ウェアの色違いとショップ','Gear colours and shop'],s:[
       {h:['ウェア・グローブ・シューズの色違い','Colours for your gear'],p:[['ショップの大きい画面で、|色を選べます。','Pick a colour on the item screen in the shop.'],['1 色 500 CR。買った色は、|いつでも替えられます。','Each colour costs 500 CR. Once you own it, switch any time.']],img:'o'},
       {h:['リプレイ','Replays'],p:[['車体の動きを|なめらかにしました。','The bike now moves more smoothly in replays.']]},
       {h:['ショップ','Shop'],p:[['左右に送ると、|同じ種類の次の棚が|見られます。','Swipe sideways to see the next shelf of the same kind.'],['ヘルメットに、|非売品の棚を追加しました。','Helmets now have a shelf for items that are not for sale.']]},
       {h:['タイムアタックを改善','Time attack'],p:[['榛名と奥多摩の CPU の速さを、|車種に合わせて見直しました。','CPU riders on Haruna and Okutama now match the pace of your bike.']]},
-      {h:['コース詳細とバイク変更','Course and bike screens'],p:[['コース詳細の背景を、|走行中の写真にしました。','Course screens now show photos of riding there.'],['バイクを替えると、|エンジンの始動音が鳴ります。','Switching bikes now plays the engine starting up.']]}]},
+      {h:['コース詳細とバイク変更','Course and bike screens'],p:[['コース詳細の背景を、|走行中の写真にしました。','Course screens now show photos of riding there.'],['バイクを替えると、|エンジンの始動音が鳴ります。','Switching bikes now plays the engine starting up.']]},
+      {h:['タイトルの映像','Title movie'],p:[['タイトル画面の映像を|新しくしました。','The title screen has a new movie.']]}]},
     {id:'2027-01-update5',was:'2027-01-update4',d:'2027.01.01',k:'u',t:['新しいウェアと、バイクの3Dモデル','New riding gear and bike models'],s:[
       {h:['動作を軽量化','Smoother riding'],p:[['走行中の描き方を見直して、|動作を軽くしました。','Riding now runs more smoothly.']]},
       {h:['月間トロフィーの決め方','Monthly trophies'],p:[['1 月分から、|区間ごとの上位 3 人に贈ります。','From January, the top 3 riders in each section win a trophy.'],['車種の限界を|より引き出したタイムが|上位になります。','You rank higher the closer you get to your bike’s limit.']]},
