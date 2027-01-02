@@ -9753,7 +9753,7 @@ const SHW=(()=>{const D={"o":["wal","opa"],"n":{"wal":["ウォールナット","
 const NWS=(()=>{const ON=/*NEWS*/1,X={on:0,i:0},CT={n:{n:['お知らせ','Notices'],p:['過去のお知らせ','Past notices'],o:['ほかのお知らせ','More notices']},u:{n:['アップデート','Updates'],p:['過去のアップデート','Past updates'],o:['ほかのアップデート','More updates']}},
   ND=[
     {id:'2027-01-bonus2',was:'2027-01-bonus1',d:'2027.01.02',k:'n',t:['1/4〜1/17 のログインボーナス','Login bonus, Jan 4 – 17'],s:[
-      {h:['1/4〜1/17 のログインボーナス','Login bonus, Jan 4 – 17'],p:[['期間中に 7 日ログインすると、|「猫耳ヘルメット（非売品）」が|もらえます。','Log in on any 7 days to get the Cat-Ear Helmet (not for sale).'],['続けて 7 日でなくても|大丈夫です。','The days do not have to be in a row.']],img:'n'},
+      {h:['1/4〜1/17 のログインボーナス','Login bonus, Jan 4 – 17'],p:[['期間中に 7 日ログインすると、|「猫耳ヘルメット（非売品）」が|もらえます。','Log in on any 7 days to get the Cat-Ear Helmet (not for sale).']],img:'n'},
       {h:['ログインボーナスの始まり方','How it works'],p:[['1/4 からは 2 週間ごとに、|全員が 1 日目から始まります。','From Jan 4, everyone starts again from day 1 every two weeks.'],['いまの分は 1/3 までです。','The current one ends on Jan 3.']]}]},
     {id:'2027-01-update8',was:'2027-01-update7',d:'2027.01.02',k:'u',t:['ウェアの色違いとショップ','Gear colours and shop'],s:[
       {h:['ウェア・グローブ・シューズの色違い','Colours for your gear'],p:[['ショップの大きい画面で、|色を選べます。','Pick a colour on the item screen in the shop.'],['1 色 500 CR。買った色は、|いつでも替えられます。','Each colour costs 500 CR. Once you own it, switch any time.']],img:'o'},
