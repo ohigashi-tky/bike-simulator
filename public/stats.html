@@ -143,7 +143,7 @@ const PRE=()=>{const y=plus(T,-1),c=(a,b)=>{a=a<q.first?q.first:a;return a>b?[T,
 const pname=()=>{const p=PRE().find(x=>x[0]===PK);return p?p[1]:one()?'1日':gap(P.a,P.b)+1+'日間';};
 
 /* ---- GA4 から取る分（流入・プレイ・動作）。期間ごとに控え、届いたら描き直す ---- */
-const GC={},GE={denied:'権限がありません',auth:'鍵が使えません',quota:'取得の上限に達しました。しばらくすると戻ります',property:'プロパティが見つかりません',before:'この期間は、GA4 で数え始める前です'};
+const GC={},GE={denied:'権限がありません',auth:'鍵が使えません',quota:'取得の上限に達しました。しばらくすると戻ります',wait:'Google 側で断られました。数分で取り直します',google:'Google から返事がありません。数分で取り直します',property:'プロパティが見つかりません',before:'この期間は、GA4 で数え始める前です'};
 const post=async o=>{const r=await fetch('/api/stats',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({k:K,...o})}),j=await r.json();if(!r.ok)throw new Error(j.err);return j;};
 const ga=s=>{const k=s+P.a+P.b,c=GC[k];if(q.ga&&!(c&&(c.b||Date.now()-c.t<(c.o&&c.o.v?3e5:6e4)))){const e=GC[k]={t:Date.now(),b:1,o:c&&c.o};post({s,a:P.a,b:P.b}).then(o=>{e.o=o;},()=>{e.o=e.o||{err:'net'};}).finally(()=>{e.b=0;if(k===s+P.a+P.b)draw();});}return GC[k]&&GC[k].o;};
 const no=t=>'<p class="no">'+t+'</p>',need=(o,ok,h)=>!q.ga?no('GA4 をつなぐと出ます'):!o?no('読み込み中'):!o.v?no(GE[o.err]||'GA4 から取れませんでした'):!ok(o.v)?no(today()?'集計中':'この期間の記録はありません'):h(o.v);
