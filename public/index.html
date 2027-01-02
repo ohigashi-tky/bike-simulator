@@ -38,8 +38,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="LEAN SIXTY">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,600;1,700;1,800&family=Michroma&display=swap">
-<script>window.TTL_VSRC=["/title-h265.d7d446d3e1.mp4","/title-h264.827552f578.mp4"];window.WR_ON=376;</script>
-<link rel="preload" as="script" href="/a/app.716eeda917.js">
+<script>window.TTL_VSRC=["/title-h265.d7d446d3e1.mp4","/title-h264.827552f578.mp4"];window.WR_ON=377;</script>
+<link rel="preload" as="script" href="/a/app.087022095f.js">
 <style>
 :root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (display-mode:standalone){:root{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}}
@@ -1729,10 +1729,11 @@ html:lang(en) .hbp-sp span{width:84px;white-space:nowrap}
 .hsp-w::-webkit-scrollbar{display:none}
 /* 棚の外：壁の端の色を横へ延ばし、遠くは暗く */
 .hsp-w{background:var(--eg) 0 var(--sy)/100% calc(844px*var(--sk)) no-repeat local,var(--fl)}
-.hsp-w.wd{background:linear-gradient(90deg,rgba(7,8,10,.82),rgba(7,8,10,0) 27%,rgba(7,8,10,0) 73%,rgba(7,8,10,.82)) local,var(--eg) 0 var(--sy)/100% calc(844px*var(--sk)) no-repeat local,var(--fl)}
+.hsp-g{display:contents}.hsp-w.wd .hsp-g{display:flex;flex:none}.hsp-e{flex:none;width:0}
+.hsp-o{display:none;position:absolute;top:0;bottom:0;left:0;width:calc(50% - var(--gw,390px)/2);pointer-events:none;background:linear-gradient(90deg,rgba(7,8,10,.82),rgba(7,8,10,0));transition:width .26s}.hsp-o.r{left:auto;right:0;background:linear-gradient(270deg,rgba(7,8,10,.82),rgba(7,8,10,0))}.hsp-w.wd~.hsp-o{display:block}/* 広い画面：いまの種類の両どなりは、端へ行くほど暗く */
 .hsp-w,.hsp-w *{touch-action:pan-x pan-y}
 .hsp-w.zm{transform:scale(1.9);opacity:0;pointer-events:none}
-.hsp-s{position:relative;flex:none;width:var(--sw);height:var(--sv);overflow:hidden;scroll-snap-align:center}
+.hsp-s{position:relative;flex:none;width:var(--sw);height:var(--sv);overflow:hidden;scroll-snap-align:center;scroll-snap-stop:always}.hsp-g.g{scroll-snap-align:center;scroll-snap-stop:always}.hsp-g.g .hsp-s{scroll-snap-align:none}
 .hsp-v{position:absolute;left:50%;margin-left:calc(-195px*var(--sk));top:0;width:calc(390px*var(--sk));height:calc(844px*var(--sk));transform:translateY(var(--sy))}
 .hsp-v>img{position:absolute;inset:0;width:100%;height:100%;max-width:none;-webkit-user-drag:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}/* 左右の端の壁を、まわりの壁になじませる */
 .hsp-v>h3{position:absolute;left:0;right:0;top:calc(95px*var(--sk));text-align:center;font:800 calc(17px*var(--sk))/calc(40px*var(--sk)) var(--jp);letter-spacing:.16em;text-indent:.16em;color:#fff7e8;text-shadow:0 0 5px rgba(255,226,176,.75),0 0 18px rgba(255,204,130,.45)}
@@ -1910,6 +1911,9 @@ html:lang(en) .hbp-sp span{width:84px;white-space:nowrap}
 .hrk-s button::before{content:"";position:absolute;inset:0;z-index:-1;border:solid transparent;border-width:0 14px;border-image:var(--h-ds) 9 96 9 96 fill/0 28px stretch}
 .ho .hrk-s button[aria-pressed=true]{color:#12140a}
 .hrk-s button[aria-pressed=true]::before{border-image-source:var(--h-ls)}
+/* 斜めのボタンの絵は、左・中・右の 3 枚をつないで描く。幅が半端な数だと、つなぎ目に細い線が見えるので、同じ色を下に敷いて隠す */
+.ho-pf::before,.hsp-t button::before,.hrk-s button::before{background:linear-gradient(#15171a,#0a0c0e) 50%/calc(100% - 60px) calc(100% - 1px) no-repeat border-box}
+.hbt::before,.hsp-t button::after,.hrk-s button[aria-pressed=true]::before{background:linear-gradient(#d2fd63,#a2cd31) 50%/calc(100% - 60px) calc(100% - 1px) no-repeat border-box}
 .hrk-3{display:flex;align-items:flex-end;padding:0 12px;min-height:0}
 .hrk-3 div{flex:1;text-align:center;padding-bottom:10px}
 .hrk-3 canvas{display:block;width:84px;height:112px;margin:0 auto -4px}
@@ -3567,7 +3571,7 @@ function makeSim(b){
 /*PHYS-END*/
 </script>
 
-<script src="/a/app.716eeda917.js"></script>
+<script src="/a/app.087022095f.js"></script>
 <script>if(window.__ttl&&window.__ttl.vid)window.__ttl.vid();</script>
 <script>window.TTL_BGM="@bgmT/0";if(window.__ttl&&window.__ttl.auto)window.__ttl.auto();</script>
 <script>window.RIDE_BGM={i:"@bgmR/0",m:"@bgmR/1"};if(window.__rb&&window.__ttl&&window.__ttl.on&&!window.__ttl.on())window.__rb.start();</script>
