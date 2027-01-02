@@ -1158,13 +1158,14 @@ const scene=(function(){
     const A=new Float32Array(260),T=v=>{const x=Math.max(0,Math.min(X.length-1.001,v*2)),i=x|0;return X[i]+(X[i+1]-X[i])*(x-i);},top=(X.length-1)*.5;for(let i=0;i<260;i++){const v=i*.5,w=Math.min(2.5+.09*v,.6+.5*Math.max(0,top-v)),lo=Math.max(0,v-w),hi=Math.min(top,v+w);A[i]=v>=top-.25?0:hi>lo?(hi-lo)/Math.max(.05,T(hi)-T(lo)):0;}return REAL[b.id]={A:A,vm:Math.max(40,Math.min(122,vm))};}
   /* k 加速の倍率、u 最高速の倍率（速さの目盛りごと伸ばす） */const rcTune=(b,k,u)=>{const R=rcReal(b),A=new Float32Array(260);for(let i=0;i<260;i++){const x=Math.min(258,i/u),j=x|0;A[i]=k*(R.A[j]+(R.A[j+1]-R.A[j])*(x-j));}return {A:A,vm:Math.min(122,R.vm*u)};};
   /* 区間を走りながら始めるときの速さ。端のある道（峠）は、助走も道の中に収まる速さまで */const rcV0=a=>Math.min(ISD.op?Math.max(8,(a-14)/3.4):99,ISD.rl?47:62,.9*Math.min(isI(IR.VA,a-150),isI(IR.VA,a-60),isI(IR.VA,a),isI(IR.VA,a+80)));
-  /* 峠の区間ごとの、相手と自分の見込みの表。
-     ・1 区間目：全線の表は止まった所から始まるので、走りながら線を越える表を別に作る（止まっている相手に追突しない。タイムの条件も自分と同じ）
-     ・ほとんど直線の区間：相手の差はカーブとブレーキでつくので、そのままだと 49 人が横並びで自分より速い。まん中の選手が、自分の車で上手に走ったときより 2.5% 遅いところに来るまで、遅い側を遅くして幅を持たせる（ほかの区間と同じ手応え） */
-  function rcVar(c){if(!ISD.op||!c||!c.roll||!RC.F||!RC.P)return null;const M=RC.TB,k=bike.id+'|'+c.id;if(M[k])return M[k];const q=M[bike.id],fl=RCO.find(x=>x.f)||RCO[0],o={F:RC.F,W:RC.W,me:{V:RC.V,T:RC.T}};
-    if(Math.abs(c.a-fl.a)<1){const ro=rcV0(c.a);o.F=rcTab(q.a,q.f,undefined,ro);o.W=rcTab(q.a,q.w,undefined,ro);o.me=rcTab(islAcc(bike),IR.VT,undefined,ro);}
-    const X=T=>rcX(T,c.b-.01)-rcX(T,c.a),tf=X(o.F.T),tw=X(o.W.T),e=RC.P[RC.P.length>>1].q,R=typeof rcReal==='function'?rcReal(bike):islAcc(bike),my=X(rcTab(R,islVT(15.2,10,R.vm),undefined,Math.abs(c.a-fl.a)<1?rcV0(c.a):0).T),go=1.025*my;
-    if(e>.02&&tf+(tw-tf)*e<go){const z=Math.min(1.25,(tf+(go-tf)/e)/tw);if(z>1)o.W={V:o.W.V.map(v=>v/z),T:o.W.T.map(t=>t*z)};}return M[k]=o;}
+  /* 峠の相手の速さ（v380 で直した）：自分の車種で、まあまあうまく走ったときのタイム（横 13.2・ブレーキ 9.5 m/s²、自分の車の本当の伸び）を 1 として、1 位 .975・5 位 1.00・10 位 1.02・まん中 1.06・最下位 1.15。車種ごとに、その車で出せるタイムから決まる。
+     前は、どの車種も 1 割 5 分強い加速と、自分より高いグリップで走るレース車のタイムだったので、まん中の選手でも、自分の車のほぼ限界だった（遊んだ人の、いちばん速いタイムでも 24 位。まん中の人は最下位） */
+  const RCTA=[.975,.888],rcTg=e=>RCTA[0]+RCTA[1]*(e.r/RC.P[0].r-1),rcMe=ro=>{const R=rcReal(bike);return rcTab(R,islVT(13.2,9.5,R.vm),undefined,ro);},rcSp=(T,c)=>rcX(T,c.b-.01)-rcX(T,c.a);
+  /* 峠の区間ごとの、相手と自分の見込みの表。1 区間目：全線の表は止まった所から始まるので、走りながら線を越える表を別に作る（止まっている相手に追突しない。タイムの条件も自分と同じ）。
+     どの区間でも、順位とタイムの関係が上の目安どおりになるように、速い走り F と遅い走り W の時間を合わせる（e.q は全線で決めた割合なので、そのままだと、直線の多い区間と曲がりくねった区間で手応えが変わる） */
+  function rcVar(c){if(!ISD.op||!c||!c.roll||!RC.F||!RC.P)return null;const M=RC.TB,k=bike.id+'|'+c.id;if(M[k])return M[k];const q=M[bike.id],fl=RCO.find(x=>x.f)||RCO[0],o={F:RC.F,W:RC.W,me:{V:RC.V,T:RC.T}};let ro=0;
+    if(Math.abs(c.a-fl.a)<1){ro=rcV0(c.a);o.F=rcTab(q.a,q.f,undefined,ro);o.W=rcTab(q.a,q.w,undefined,ro);o.me=rcTab(islAcc(bike),IR.VT,undefined,ro);}
+    const my=rcSp(rcMe(ro).T,c),q0=RC.qa,q1=RC.qb,d=RCTA[1]*my/q1,f=RCTA[0]*my-q0*d,zf=f/rcSp(o.F.T,c),zw=(f+d)/rcSp(o.W.T,c),sc=(t,z)=>({V:t.V.map(v=>v/z),T:t.T.map(x=>x*z)});o.F=sc(o.F,zf);o.W=sc(o.W,zw);o.z=[zf,zw];return M[k]=o;}
   const rcK=q=>RC.rv?q===RC.F?RC.rv.F:RC.rv.W:q;
   function rcBase(){const q=rcTab(islAcc(bike),IR.VT);RC.V=q.V;RC.T=q.T;RC.base=q.T[ISD.N];
     /* 相手の走り：自分の車種をレース用に仕立てた車（約 1 割軽く、少し力があり、最高速も少し高い）で、いちばん速い走り F と、ゆっくりめの走り W。選手はその間のどこか（直線はみんな速く、差はおもにカーブとブレーキでつく）。kb＝R1 とのタイムの比 */
@@ -1173,7 +1174,8 @@ const scene=(function(){
     /* 49 人の割合：全周と、区間ごとの得意・不得意 */
     if(!RC.P){const P=RC.P=[],r=rcRnd(20260612);for(let i=0;i<49;i++){const p=i+1;let k=0;while(k<RCD.length-2&&RCD[k+1][0]<p)k++;const a=RCD[k],b=RCD[k+1],t=a[1]+(b[1]-a[1])*(p-a[0])/(b[0]-a[0])+(i?(r()-.5)*Math.min(6,2+i*.12):0);const w=[0,0,0,0,0].map(()=>(r()-.5)*.022);r();r();P.push({n:RCN[i],c:RCNAT[i],r:t,w:w,w0:w.slice(),p:5+i*7%16});}
 P.sort((x,y)=>x.r-y.r);}
-    if(ISD.k){const c=RCO.find(q=>q.f)||RCO[0],f=rcX(RC.F.T,c.b-.01)-rcX(RC.F.T,c.a),w=rcX(RC.W.T,c.b-.01)-rcX(RC.W.T,c.a);for(const e of RC.P)e.q=(f*(1.012+(e.r/RC.P[0].r-1)*.62)-f)/(w-f);}else{const fN=RC.F.T[ISD.N],wN=RC.W.T[ISD.N];for(const e of RC.P){e.q=(e.r*RC.kb-fN)/(wN-fN);const s=RCO.slice(1).map(c=>rcTE(e,c.b-.01)-rcTE(e,c.a));let m=0,W=0;for(let i=0;i<5;i++){m+=e.w0[i]*s[i];W+=s[i];}for(let i=0;i<5;i++)e.w[i]=e.w0[i]-m/W;}}}
+    if(ISD.op){/* 峠 */const c=RCO.find(q=>q.f)||RCO[0],f=rcSp(RC.F.T,c),w=rcSp(RC.W.T,c),my=rcSp(rcMe(0).T,c);RC.qa=(RCTA[0]*my-f)/(w-f);RC.qb=RCTA[1]*my/(w-f);for(const e of RC.P)e.q=(rcTg(e)*my-f)/(w-f);}
+    else if(ISD.k){const c=RCO.find(q=>q.f)||RCO[0],f=rcX(RC.F.T,c.b-.01)-rcX(RC.F.T,c.a),w=rcX(RC.W.T,c.b-.01)-rcX(RC.W.T,c.a);for(const e of RC.P)e.q=(f*(1.012+(e.r/RC.P[0].r-1)*.62)-f)/(w-f);}else{const fN=RC.F.T[ISD.N],wN=RC.W.T[ISD.N];for(const e of RC.P){e.q=(e.r*RC.kb-fN)/(wN-fN);const s=RCO.slice(1).map(c=>rcTE(e,c.b-.01)-rcTE(e,c.a));let m=0,W=0;for(let i=0;i<5;i++){m+=e.w0[i]*s[i];W+=s[i];}for(let i=0;i<5;i++)e.w[i]=e.w0[i]-m/W;}}}
   const rcX=(T,s)=>{const L=ISD.LAP,k=Math.floor(s/L),x=(s-k*L)/ISD.ds,i=Math.min(ISD.N-1,x|0);return k*(T[ISD.N]-(ISD.k==='circuit'?0:2))+T[i]+(T[i+1]-T[i])*(x-i);},rcT=s=>rcX((RC.rv?RC.rv.me:RC).T,s);
   /* 選手 e の走り：道のり → 時間、時間 → 道のり、速さ */
   const rcTE=(e,s)=>{const a=rcX(rcK(RC.F).T,s);return a+(rcX(rcK(RC.W).T,s)-a)*e.q;};
@@ -9750,12 +9752,13 @@ const SHW=(()=>{const D={"o":["wal","opa"],"n":{"wal":["ウォールナット","
    ON＝0 のあいだは、ベルごと出さない（確認用のアーティファクトだけ 1 にする） */
 const NWS=(()=>{const ON=/*NEWS*/1,X={on:0,i:0},CT={n:{n:['お知らせ','Notices'],p:['過去のお知らせ','Past notices'],o:['ほかのお知らせ','More notices']},u:{n:['アップデート','Updates'],p:['過去のアップデート','Past updates'],o:['ほかのアップデート','More updates']}},
   ND=[
-    {id:'2027-01-bonus1',d:'2027.01.02',k:'n',t:['1/4〜1/10 のログインボーナス','Login bonus, Jan 4 – 10'],s:[
-      {h:['1/4〜1/10 のログインボーナス','Login bonus, Jan 4 – 10'],p:[['7日目に|「猫耳ヘルメット（非売品）」が|もらえます。','Day 7 gives you the Cat-Ear Helmet (not for sale).'],['期間中に 1 回でも|ログインボーナスを受け取ると、|7日目が 1/11 以降でも|もらえます。','Claim a login bonus at least once during these dates, and day 7 is still the helmet even if it comes later.']],img:'n'}]},
-    {id:'2027-01-update7',was:'2027-01-update6',d:'2027.01.02',k:'u',t:['ウェアの色違いとショップ','Gear colours and shop'],s:[
+    {id:'2027-01-bonus1',d:'2027.01.02',k:'n',t:['1/10 までのログインボーナス','Login bonus until Jan 10'],s:[
+      {h:['1/10 までのログインボーナス','Login bonus until Jan 10'],p:[['7日目に|「猫耳ヘルメット（非売品）」が|もらえます。','Day 7 gives you the Cat-Ear Helmet (not for sale).'],['1/10 までに 1 回でも|ログインボーナスを受け取ると、|7日目が 1/11 以降でも|もらえます。','Claim a login bonus at least once by Jan 10, and day 7 is still the helmet even if it comes later.']],img:'n'}]},
+    {id:'2027-01-update8',was:'2027-01-update7',d:'2027.01.02',k:'u',t:['ウェアの色違いとショップ','Gear colours and shop'],s:[
       {h:['ウェア・グローブ・シューズの色違い','Colours for your gear'],p:[['ショップの大きい画面で、|色を選べます。','Pick a colour on the item screen in the shop.'],['1 色 500 CR。買った色は、|いつでも替えられます。','Each colour costs 500 CR. Once you own it, switch any time.']],img:'o'},
       {h:['リプレイ','Replays'],p:[['車体の動きを|なめらかにしました。','The bike now moves more smoothly in replays.']]},
-      {h:['ショップ','Shop'],p:[['左右に送ると、|同じ種類の次の棚が|見られます。','Swipe sideways to see the next shelf of the same kind.'],['ヘルメットに、|非売品の棚を追加しました。','Helmets now have a shelf for items that are not for sale.']]}]},
+      {h:['ショップ','Shop'],p:[['左右に送ると、|同じ種類の次の棚が|見られます。','Swipe sideways to see the next shelf of the same kind.'],['ヘルメットに、|非売品の棚を追加しました。','Helmets now have a shelf for items that are not for sale.']]},
+      {h:['タイムアタックを改善','Time attack'],p:[['榛名と奥多摩の CPU の速さを、|車種に合わせて見直しました。','CPU riders on Haruna and Okutama now match the pace of your bike.']]}]},
     {id:'2027-01-update5',was:'2027-01-update4',d:'2027.01.01',k:'u',t:['新しいウェアと、バイクの3Dモデル','New riding gear and bike models'],s:[
       {h:['動作を軽量化','Smoother riding'],p:[['走行中の描き方を見直して、|動作を軽くしました。','Riding now runs more smoothly.']]},
       {h:['月間トロフィーの決め方','Monthly trophies'],p:[['1 月分から、|区間ごとの上位 3 人に贈ります。','From January, the top 3 riders in each section win a trophy.'],['車種の限界を|より引き出したタイムが|上位になります。','You rank higher the closer you get to your bike’s limit.']]},
@@ -10659,7 +10662,7 @@ const HOM=(()=>{const D={"L":["g"],"n":{"g":["ガレージ","Garage"],"p":["ピ�
   const LB=[1000,1500,2000,2500,3000,4000,5000],
     /* 特別な週の予定表：7 日目だけ、クレジットの代わりに品物になる（a 〜 b、端末の日付。h＝ヘルメットの番号。売らない物は、hel.js で ns:1）。足すときは、ここに 1 行足すだけ。ない週は、いつもの額。
        何日目かは人ごとに違うので、この期間に 1 日でも受け取った人は、その周の 7 日目が、期間を過ぎてからでも品物のまま（S.log.x に覚える）。もう持っている人は、いつもの額 */
-    LS=[{id:'270104',a:'2027-01-04',b:'2027-01-10',h:'nek'}],LN=/*LSNOW*/0,
+    LS=[{id:'270104',a:'2027-01-01',b:'2027-01-10',h:'nek'}],LN=/*LSNOW*/0,
     lhas=h=>S.own.includes(h)&&(!S.az||!S.az.own||S.az.own.includes(h)),lsp=()=>{const d=day(),x=(S.log||{}).x,L=LS.filter(q=>!lhas(q.h));return L.find(q=>q.id===x)||L.find(q=>LN||d>=q.a&&d<=q.b)||null;},
     /* 売らない物の、もらい方（ショップの、値段の所に出す） */hown=h=>{const d=day(),q=LS.filter(q=>q.h===h),p=lsp(),n=q.find(q=>d<q.a),md=s=>{const [,m,d_]=s.split('-').map(Number);return J(m+'/'+d_,['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]+' '+d_);};return p&&p.h===h?J('ログインボーナス 7日目にもらえます','Day 7 of the login bonus'):n?J(md(n.a)+'〜'+md(n.b)+' のログインボーナス 7日目','Login bonus day 7, '+md(n.a)+' – '+md(n.b)):J('配布終了','No longer available');};
   /* 受け取り方：下のボタンか、今日の札。札が手前へ浮いて光をため、はじけて、大きなコインと金額。最後に、ぜんぶのコインが残高へ入る */
