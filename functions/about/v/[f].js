@@ -1,8 +1,8 @@
-/* 紹介ページのプレイ動画。Pages は素材を一部分だけ返せず（Range に 200 を返す）、iPhone の Safari で再生できないので、ここで切り出して返す */
+/* 紹介ページの動画。Pages は素材を一部分だけ返せず（Range に 200 を返す）、iPhone の Safari で再生できないので、ここで切り出して返す */
 export async function onRequest({ request, env }) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405 });
   const a = await env.ASSETS.fetch(new Request(request.url));
-  if (a.status !== 200) return a;
+  if (a.status !== 200 || !/\.mp4$/.test(new URL(request.url).pathname)) return a;
   const h = new Headers({ 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=604800' }), r = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') || ''), head = request.method === 'HEAD';
   if (a.headers.get('ETag')) h.set('ETag', a.headers.get('ETag'));
   const b = await a.arrayBuffer(), n = b.byteLength;

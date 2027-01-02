@@ -4,7 +4,7 @@
 
 > LEAN SIXTY（リーン・シックスティ）は、スマホのブラウザですぐ走れる無料のバイクゲームです。iPhoneでもAndroidでもPCでも、ダウンロードと会員登録は要りません。マン島の公道、富士と鈴鹿のサーキット、奥多摩と榛名の峠を走れます。
 
-Last updated: 2026-12-31
+Last updated: 2027-01-02
 
 ## Pages
 
@@ -29,8 +29,8 @@ Last updated: 2026-12-31
 - Isle of Man (マン島): About 60 km of public roads around the island: town streets, stone-walled country lanes and a mountain section. Ride one of five sections or the full lap.
 - Fuji (富士): A main straight of almost 1.5 km into heavy braking, then a technical second half with Mt. Fuji in view.
 - Suzuka (鈴鹿): Esses, a crossover bridge, a hairpin and a fast left-hander: a course about rhythm.
-- Okutama (奥多摩): About 20 km along the Okutama Shuyu Road and over the hills from Lake Okutama, uphill or downhill.
-- Haruna (榛名): Hairpins from Lake Haruna down to Ikaho. You can also ride it uphill.
+- Okutama (奥多摩): About 20 km along the Okutama Shuyu Road and over the hills from Lake Okutama.
+- Haruna (榛名): Hairpins from Lake Haruna down to Ikaho.
 
 ## Modes
 
@@ -65,7 +65,7 @@ It is a racing game, but acceleration, top speed and gearing are calculated to m
 
 ### Are there touge (mountain pass) courses?
 
-Yes: Okutama and Haruna in Japan, both uphill and downhill.
+Yes: Okutama (uphill) and Haruna (downhill) in Japan.
 
 ### Can I just go touring?
 
