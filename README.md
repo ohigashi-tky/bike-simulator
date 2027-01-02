@@ -1,10 +1,10 @@
 # LEAN SIXTY
 
-スマホ（iPhone・Android）とPCのブラウザですぐ走れる、無料のバイクゲーム。ダウンロードと会員登録は不要。
+スマホ（iPhone・Android）とPCのブラウザですぐ走れるバイクゲーム。ダウンロードと会員登録は不要。
 
 **遊ぶ → https://leansixty.com** ／ [どんなゲームか](https://bike-simulator.pages.dev/about/)
 
-公道コースやサーキットを走る、3Dのバイクレースゲーム。マン島の周回コース（60.7km）、富士、鈴鹿、奥多摩、榛名を収録。
+マン島の公道、サーキット、峠を走る、3Dのバイクレースゲーム。
 R1・H2R・09SP・400SF に乗り、区間または全周のタイムと順位を競う。
 
 - `public/index.html` と `public/a/` の素材だけで動く（ビルド不要。世界ランキングだけは `functions/` を使う）。描画は three.js（WebGL2）

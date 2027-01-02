@@ -1,8 +1,8 @@
 # LEAN SIXTY
 
-> LEAN SIXTY is a free motorcycle game that runs right in your phone browser. iPhone, Android or PC, there is no download and no sign-up. Ride the Isle of Man road course, the Fuji and Suzuka circuits and the Okutama and Haruna mountain passes. A solo developer with 15 years of riding builds it around one question: is it fun to ride? Acceleration and top speed are calculated to match published specs and measured figures of real bikes. The roads come from public map and survey data, down to the fallen leaves and cracks on the mountain passes.
+> LEAN SIXTY is a motorcycle game that runs right in your phone or PC browser. No download, no sign-up. Ride the Isle of Man, race circuits and mountain passes. Built around one question: is it fun to ride? Even the fallen leaves and the cracks in the road are there.
 
-> LEAN SIXTY（リーン・シックスティ）は、スマホのブラウザですぐ走れる無料のバイクゲームです。iPhoneでもAndroidでもPCでも、ダウンロードと会員登録は要りません。マン島の公道、富士と鈴鹿のサーキット、奥多摩と榛名の峠を走れます。
+> LEAN SIXTY（リーン・シックスティ）は、スマホやPCのブラウザですぐ走れるバイクゲームです。ダウンロードも会員登録も要りません。マン島、サーキット、峠を走れます。自分で走って楽しいかを基準に作っています。落ち葉や路面のひび割れも再現しています。
 
 Last updated: 2027-01-02
 
@@ -10,33 +10,30 @@ Last updated: 2027-01-02
 
 - [Play (Japanese)](https://bike-simulator.pages.dev/): the game itself, starts in Japanese
 - [Play (English)](https://bike-simulator.pages.dev/en/): the game itself, starts in English
-- [About (Japanese)](https://bike-simulator.pages.dev/about/): courses, modes, bikes, controls and FAQ in Japanese
-- [About (English)](https://bike-simulator.pages.dev/en/about/): courses, modes, bikes, controls and FAQ in English
+- [About (Japanese)](https://bike-simulator.pages.dev/about/): gameplay video, courses, modes, controls and FAQ in Japanese
+- [About (English)](https://bike-simulator.pages.dev/en/about/): gameplay video, courses, modes, controls and FAQ in English
 
 ## Facts
 
-- Price: Free. No purchases (optional support)
-- Phone: iPhone, iPad and Android. Just open it in Safari or Chrome
+- Phone: iPhone, iPad and Android, in Safari or Chrome
 - PC: Windows and Mac, with the keyboard
-- Download: Not needed. Add it to your home screen to open it full screen like an app
-- Sign-up: Not needed
-- Players: 1. Compare your times in the online rankings
-- Made by: TO (X), a solo developer in Japan
+- Download and sign-up: not needed
+- Players: 1, with online rankings
 - Languages: Japanese, English
 
 ## Courses
 
-- Isle of Man (マン島): About 60 km of public roads around the island: town streets, stone-walled country lanes and a mountain section. Ride one of five sections or the full lap.
-- Fuji (富士): A main straight of almost 1.5 km into heavy braking, then a technical second half with Mt. Fuji in view.
-- Suzuka (鈴鹿): Esses, a crossover bridge, a hairpin and a fast left-hander: a course about rhythm.
-- Okutama (奥多摩): About 20 km along the Okutama Shuyu Road and over the hills from Lake Okutama.
-- Haruna (榛名): Hairpins from Lake Haruna down to Ikaho.
+- Isle of Man (マン島): Town streets, stone-walled lanes and a mountain section: public roads all the way around the island.
+- Fuji (富士): A long main straight, and corners with Mt. Fuji in view.
+- Suzuka (鈴鹿): Esses, a crossover bridge and a hairpin.
+- Okutama (奥多摩): An autumn mountain road from the lake up to the pass.
+- Haruna (榛名): Hairpins from the lake down to the town.
 
 ## Modes
 
-- Time attack: Ride against the clock. Your own best run rides along as a ghost, and you can enter your time in the online rankings.
-- Race: Start from the back of the grid. Circuits are 16 bikes over 3 laps, and the finishing order decides it.
-- Free ride and touring: No positions and no timer, just your own pace. At Okutama and Haruna you can also choose touring and cruise with the throttle alone.
+- Time attack: Your own best run rides along with you as a ghost.
+- Race: Start from the back of the grid and race for position.
+- Free ride and touring: No positions, no timer. Just your own pace.
 
 ## Bikes
 
@@ -49,35 +46,23 @@ Last updated: 2027-01-02
 
 ### Can I play without downloading anything?
 
-Yes. Open it in your browser and ride. There is nothing to download from the App Store or Google Play, no sign-up and no charge.
+Yes. Just open it in your browser. There is no sign-up either.
 
 ### Does it work on both iPhone and Android?
 
-Yes. Use Safari on iPhone and Chrome on Android. It works in portrait and landscape, and you ride with your thumbs.
+Yes. Use Safari on iPhone and Chrome on Android. It works in portrait and landscape.
 
 ### Can I play it on a PC?
 
 Yes, in a browser on Windows or Mac, with the keyboard. Game controllers are not supported.
 
-### Is it a motorcycle simulator?
-
-It is a racing game, but acceleration, top speed and gearing are calculated to match real bikes. It is not meant for riding lessons or practice.
-
-### Are there touge (mountain pass) courses?
-
-Yes: Okutama (uphill) and Haruna (downhill) in Japan.
-
-### Can I just go touring?
-
-Yes. Choose touring in free ride at Okutama or Haruna and you only need the throttle. Slowing for corners and keeping your lane are automatic.
-
 ### Is there online multiplayer?
 
-There is no live multiplayer. Race opponents are computer riders. You can compare your times with other players in the online rankings.
+There is no live multiplayer. You can compare your times in the online rankings.
 
 ### What if it runs slowly?
 
-Lower the graphics quality and frame rate in the settings. Closing other apps and tabs can also help.
+Lower the graphics quality and frame rate in the settings.
 
 ### Is it an official game of any manufacturer or circuit?
 
@@ -87,35 +72,23 @@ No. It is made by a solo developer and is not affiliated with any motorcycle man
 
 ### ダウンロードなしで遊べますか？
 
-はい。ブラウザで開くだけで走れます。App Store や Google Play からのダウンロードも、会員登録も要りません。料金もかかりません。
+はい。ブラウザで開くだけです。会員登録も要りません。
 
 ### iPhone と Android のどちらでも遊べますか？
 
-はい。iPhone は Safari、Android は Chrome で開いてください。縦画面でも横画面でも遊べて、親指だけで操作できます。
+はい。iPhone は Safari、Android は Chrome で開いてください。縦画面でも横画面でも遊べます。
 
 ### PC でも遊べますか？
 
 はい。Windows と Mac のブラウザで、キーボードで遊べます。ゲーム用のコントローラーには対応していません。
 
-### バイクのシミュレーターですか？
-
-レースゲームですが、加速、最高速、ギアは実車のスペックに合わせて計算しています。教習や運転の練習のためのものではありません。
-
-### 峠は走れますか？
-
-奥多摩と榛名の峠を走れます。どちらも上りと下りを選べます。
-
-### ツーリングはできますか？
-
-はい。奥多摩と榛名のフリー走行でツーリングを選ぶと、アクセルだけで走れます。カーブの手前の減速と車線の維持は、自動です。
-
 ### ほかの人と対戦できますか？
 
-同時に走る対戦はありません。レースの相手はコンピューターです。タイムはオンラインランキングで、ほかの人と比べられます。
+同時に走る対戦はありません。タイムはオンラインランキングで比べられます。
 
 ### 動きが重いときは？
 
-設定で画質とフレームレートを下げてください。ほかのアプリやタブを閉じると、軽くなることがあります。
+設定で画質とフレームレートを下げてください。
 
 ### メーカーやサーキットの公式ゲームですか？
 
